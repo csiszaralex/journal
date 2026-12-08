@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@10.33.0",
   "engines": {
-    "node": ">=24.0.0"
+    "node": ">=26.0.0"
   },
   "scripts": {
     "dev": "next dev --webpack",
@@ -37,7 +37,7 @@
     "@t3-oss/env-nextjs": "^0.13.11",
     "@tanstack/react-hotkeys": "^0.9.1",
     "@tanstack/react-query": "^5.99.2",
-    "better-sqlite3": "^12.9.0",
+    "better-sqlite3": "^12.11.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -74,7 +74,7 @@
     "@serwist/cli": "^9.5.7",
     "@tailwindcss/postcss": "^4",
     "@types/better-sqlite3": "^7.6.13",
-    "@types/node": "^20",
+    "@types/node": "^26.6.11",
     "@types/node-cron": "^3.0.11",
     "@types/react": "^19",
     "@types/react-dom": "^19",

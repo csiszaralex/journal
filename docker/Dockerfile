@@ -1,18 +1,20 @@
-# Stage 1 — install deps (flat/hoisted so native modules resolve correctly)
-FROM node:24-alpine AS deps
+# Base for the pnpm stages. Node 25+ ships without corepack, so install the
+# exact pnpm that package.json's "packageManager" field pins.
+FROM node:26-alpine AS pnpm
 ENV CI=true
-RUN corepack enable && corepack prepare pnpm@latest --activate
 WORKDIR /app
-COPY package.json pnpm-lock.yaml ./
+COPY package.json ./
+RUN npm install -g "$(node -p 'require("./package.json").packageManager')"
+
+# Stage 1 — install deps (flat/hoisted so native modules resolve correctly)
+FROM pnpm AS deps
+COPY pnpm-lock.yaml ./
 # node-linker=hoisted gives a flat node_modules (no symlinks into .pnpm)
 RUN echo "node-linker=hoisted" > .npmrc
 RUN pnpm install --frozen-lockfile
 
 # Stage 2 — build
-FROM node:24-alpine AS builder
-ENV CI=true
-RUN corepack enable && corepack prepare pnpm@latest --activate
-WORKDIR /app
+FROM pnpm AS builder
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # DB client opens at module eval time — directory must exist for the build to succeed
@@ -21,14 +23,14 @@ RUN mkdir -p data
 RUN SKIP_ENV_VALIDATION=1 pnpm build
 # Build worker — bundle all deps into one CJS file, only externalize native module
 RUN pnpm exec esbuild src/worker/index.ts \
-  --bundle --platform=node --target=node24 \
+  --bundle --platform=node --target=node26 \
   --format=cjs --outfile=dist/worker/index.js \
   --external:better-sqlite3
 # root package.json has "type":"module"; override for the CJS bundle
 RUN echo '{"type":"commonjs"}' > dist/package.json
 
 # Stage 3 — runtime
-FROM node:24-alpine AS runner
+FROM node:26-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 # Bind to all interfaces so the health check can reach 127.0.0.1
