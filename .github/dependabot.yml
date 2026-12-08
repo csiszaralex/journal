@@ -6,14 +6,21 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 10
+    # Minor and patch updates arrive grouped; a major update matches no group,
+    # so Dependabot opens it as its own pull request.
     groups:
       dev-dependencies:
         dependency-type: development
+        update-types: [minor, patch]
       production-dependencies:
         dependency-type: production
+        update-types: [minor, patch]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
       day: monday
+    groups:
+      github-actions:
+        patterns: ["*"]
