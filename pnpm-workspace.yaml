@@ -1,3 +1,6 @@
-ignoredBuiltDependencies:
-  - sharp
-  - unrs-resolver
+allowBuilds:
+  better-sqlite3: true
+  esbuild: false
+  msw: false
+  sharp: false
+  unrs-resolver: false

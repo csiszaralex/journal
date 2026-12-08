@@ -2,15 +2,18 @@
 # exact pnpm that package.json's "packageManager" field pins.
 FROM node:26-alpine AS pnpm
 ENV CI=true
+# Hoisted gives a flat node_modules (no symlinks into .pnpm), so native modules
+# resolve at a fixed path. Set for every pnpm stage, so the builder's pnpm sees
+# the same layout the deps stage installed. (pnpm 11+ reads only auth and
+# registry settings from .npmrc.)
+ENV pnpm_config_node_linker=hoisted
 WORKDIR /app
 COPY package.json ./
-RUN npm install -g "$(node -p 'require("./package.json").packageManager')"
+RUN npm install -g --ignore-scripts "$(node -p 'require("./package.json").packageManager')"
 
-# Stage 1 — install deps (flat/hoisted so native modules resolve correctly)
+# Stage 1 — install deps
 FROM pnpm AS deps
-COPY pnpm-lock.yaml ./
-# node-linker=hoisted gives a flat node_modules (no symlinks into .pnpm)
-RUN echo "node-linker=hoisted" > .npmrc
+COPY pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 
 # Stage 2 — build
