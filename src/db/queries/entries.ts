@@ -1,7 +1,7 @@
 import { createId } from '@paralleldrive/cuid2';
 import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { daysAgoInAppTZ, shiftDaysISO, todayInAppTZ } from '@/lib/date';
+import { daysAgoInAppTZ, shiftDaysISO, journalToday } from '@/lib/date';
 import { db } from '../client';
 import {
   emotions,
@@ -651,7 +651,7 @@ export function getCurrentStreak(): number {
 export type StreakInfo = { streak: number; wroteToday: boolean };
 
 export function getStreakInfo(): StreakInfo {
-  const todayStr = todayInAppTZ();
+  const todayStr = journalToday();
 
   const dateRowSchema = z.object({ entry_date: z.string() });
   const rawRows = db.all(
@@ -701,7 +701,7 @@ export type GapInfo = { lastDailyDate: string | null; gapDays: number };
  * Summaries are ignored: writing one must not make the gap look closed.
  */
 export function getGapInfo(): GapInfo {
-  const todayStr = todayInAppTZ();
+  const todayStr = journalToday();
   const rowSchema = z.object({ last_date: z.string().nullable() });
   const rawRow = db.get(
     sql`

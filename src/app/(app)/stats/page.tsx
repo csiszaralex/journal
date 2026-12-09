@@ -4,7 +4,7 @@ import { requirePageSession } from '@/lib/auth';
 import { StatsCharts } from '@/components/journal/StatsCharts';
 import { getDailyStats, getFirstEntryDate, getOverallStats } from '@/db/queries/entries';
 import { getDict } from '@/i18n/request';
-import { daysAgoInAppTZ, formatISODay, todayInAppTZ } from '@/lib/date';
+import { daysAgoInAppTZ, formatISODay, journalToday } from '@/lib/date';
 
 /** How many days the two charts cover, inclusive of today. */
 const CHART_DAYS = 90;
@@ -12,7 +12,7 @@ const CHART_DAYS = 90;
 export default async function StatsPage() {
   await requirePageSession();
   const d = await getDict();
-  const today = todayInAppTZ();
+  const today = journalToday();
   // Inclusive of today, hence the −1. Named rather than written twice: the
   // chart heading states the same window in words and must not drift from it.
   const chartFromStr = daysAgoInAppTZ(CHART_DAYS - 1);

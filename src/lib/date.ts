@@ -50,9 +50,22 @@ export function isISOMonth(value: string | undefined): value is string {
   return value !== undefined && /^\d{4}-\d{2}$/.test(value) && isISODay(value + '-01');
 }
 
-/** Today in APP_TZ, as yyyy-MM-dd. */
-export function todayInAppTZ(): string {
-  return dayInAppTZ(new Date());
+/**
+ * The hour a journal day starts at, in APP_TZ. Before it, it still counts as
+ * the previous day: at 01:30 you are writing about the evening you are still
+ * in, not about the day that has barely begun. The one place this is decided.
+ */
+export const JOURNAL_DAY_START_HOUR = 4;
+
+/** The journal day an instant belongs to, as yyyy-MM-dd (see JOURNAL_DAY_START_HOUR). */
+export function journalDayOf(instant: Date | number): string {
+  const day = dayInAppTZ(instant);
+  return hourInAppTZ(instant) < JOURNAL_DAY_START_HOUR ? shiftDaysISO(day, -1) : day;
+}
+
+/** Today's journal day, as yyyy-MM-dd. Every "today" in the app is this. */
+export function journalToday(): string {
+  return journalDayOf(new Date());
 }
 
 /**
@@ -66,9 +79,9 @@ export function shiftDaysISO(iso: string, days: number): string {
   return format(addDays(new Date(iso + 'T00:00:00'), days), ISO_DATE);
 }
 
-/** The day `days` days before today in APP_TZ — the start of a rolling window. */
+/** The journal day `days` days before today — the start of a rolling window. */
 export function daysAgoInAppTZ(days: number): string {
-  return shiftDaysISO(todayInAppTZ(), -days);
+  return shiftDaysISO(journalToday(), -days);
 }
 
 /**

@@ -1,13 +1,13 @@
 import { getCategoryColorMap, listOpenIntentionsForToday } from '@/db/queries/intentions';
 import { getDict } from '@/i18n/request';
-import { todayInAppTZ } from '@/lib/date';
+import { journalToday } from '@/lib/date';
 import Link from 'next/link';
 import { IntentionForm } from './IntentionForm';
 import { IntentionRow } from './IntentionRow';
 
 export async function TodayIntentionsSection() {
   const d = await getDict();
-  const todayISO = todayInAppTZ();
+  const todayISO = journalToday();
   const items = listOpenIntentionsForToday(todayISO);
   const categoryColors = getCategoryColorMap();
   return (

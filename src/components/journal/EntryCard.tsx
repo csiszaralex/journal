@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { DeleteEntryButton } from "@/components/journal/DeleteEntryButton";
 import type { EntryWithVersion } from "@/db/queries/entries";
 import { useI18n } from "@/i18n/provider";
-import { dayInAppTZ, formatISODay, hourInAppTZ, shiftDaysISO } from "@/lib/date";
+import { formatISODay, journalDayOf } from "@/lib/date";
 import { cn } from "@/lib/utils";
 import { getContrastTextColor } from "@/lib/color";
 
@@ -42,14 +42,9 @@ export function EntryCard({ entry, today }: EntryCardProps) {
   const d = useI18n();
   const v = entry.version;
   const isSummary = v.kind === 'summary';
-  // Backdated = entry_date is before the day the entry was originally created.
-  // Entries written before 6am count toward the previous day — at that hour
-  // you're likely still up from the night before, not starting a new day.
-  // Both the day and the 6am cut-off are read in the app's zone: the badge
-  // compares against entry_date, which is a day in that same zone.
-  const createdDay = dayInAppTZ(entry.created_at);
-  const createdDateStr =
-    hourInAppTZ(entry.created_at) < 6 ? shiftDaysISO(createdDay, -1) : createdDay;
+  // Backdated = entry_date is before the journal day the entry was created on
+  // (journalDayOf: the small hours still count as the previous day).
+  const createdDateStr = journalDayOf(entry.created_at);
   const isBackdated = !isSummary && v.entry_date < createdDateStr;
   const isScheduled = v.entry_date > today;
   const preview = v.text.slice(0, 300);

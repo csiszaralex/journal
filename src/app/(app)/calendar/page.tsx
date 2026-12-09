@@ -12,7 +12,7 @@ import {
   type EntryWithVersion,
 } from '@/db/queries/entries';
 import { getDict } from '@/i18n/request';
-import { formatISODay, isISODay, isISOMonth, todayInAppTZ } from '@/lib/date';
+import { formatISODay, isISODay, isISOMonth, journalToday } from '@/lib/date';
 import { cn } from '@/lib/utils';
 import {
   addMonths,
@@ -48,7 +48,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
   await requirePageSession();
   const { month, day } = await searchParams;
   const d = await getDict();
-  const today = todayInAppTZ();
+  const today = journalToday();
 
   // No ?month → the month today falls in, in the app's zone. Parsing today's own
   // date string keeps the default month from flipping around midnight when the

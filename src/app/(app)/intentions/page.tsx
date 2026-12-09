@@ -10,7 +10,7 @@ import {
   listRecentlyClosed,
 } from '@/db/queries/intentions';
 import { getDict } from '@/i18n/request';
-import { todayInAppTZ } from '@/lib/date';
+import { journalToday } from '@/lib/date';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,7 +20,7 @@ const RECENTLY_CLOSED_DAYS = 30;
 export default async function IntentionsPage() {
   await requirePageSession();
   const d = await getDict();
-  const todayISO = todayInAppTZ();
+  const todayISO = journalToday();
   const open = listAllOpenIntentions(todayISO);
   const closed = listRecentlyClosed(RECENTLY_CLOSED_DAYS);
   const categories = listDistinctCategories();

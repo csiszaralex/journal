@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { SearchIcon, LoaderIcon } from "lucide-react";
 import { useI18n } from "@/i18n/provider";
-import { todayInAppTZ } from "@/lib/date";
+import { journalToday } from "@/lib/date";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -46,7 +46,7 @@ export function SearchView({
 }: SearchViewProps) {
   const d = useI18n();
   // The app's day, not the browser's — EntryCard compares it against entry_date.
-  const today = todayInAppTZ();
+  const today = journalToday();
 
   const [q, setQ] = useState(initialQ);
   const [from, setFrom] = useState(initialFrom);

@@ -5,7 +5,7 @@ import { DownloadIcon, LoaderIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { exportJsonAction, exportMarkdownAction } from "@/actions/export";
 import { useI18n } from "@/i18n/provider";
-import { todayInAppTZ } from "@/lib/date";
+import { journalToday } from "@/lib/date";
 
 function downloadBlob(content: string, filename: string, mime: string) {
   const blob = new Blob([content], { type: mime });
@@ -24,7 +24,7 @@ export function ExportButtons() {
 
   // Stamp the filename with the journal's day, so an export names the same day
   // the entries in it are filed under.
-  const dateStamp = todayInAppTZ();
+  const dateStamp = journalToday();
 
   async function handleJson() {
     setLoadingJson(true);

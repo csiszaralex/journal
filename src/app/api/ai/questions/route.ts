@@ -11,7 +11,7 @@ import type { Locale } from '@/i18n/locales';
 import { getDict, getLocale } from '@/i18n/request';
 import { withSession } from '@/lib/api-route';
 import { limitAi } from '@/lib/rate-limit';
-import { todayInAppTZ } from '@/lib/date';
+import { journalToday } from '@/lib/date';
 import { SUMMARY_HISTORY_ENTRIES } from '@/lib/summary-config';
 import { format, subDays } from 'date-fns';
 import { NextResponse } from 'next/server';
@@ -263,7 +263,7 @@ export const POST = withSession(async (req) => {
 
   // The date being written — not necessarily today, since the form supports
   // backdating. Everything (filtering, ages, gap detection) is relative to it.
-  const referenceDate = parsed.data.referenceDate ?? todayInAppTZ();
+  const referenceDate = parsed.data.referenceDate ?? journalToday();
 
   // How many prior entries to feed the AI (configurable in Settings).
   const historyEntries = getAiHistoryEntries();

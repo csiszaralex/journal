@@ -3,7 +3,7 @@
 // them without pulling in the DB client.
 
 import { differenceInCalendarDays } from 'date-fns';
-import { shiftDaysISO, todayInAppTZ } from './date';
+import { shiftDaysISO, journalToday } from './date';
 
 export const SUMMARY_GAP_DAYS_DEFAULT = 7;
 export const SUMMARY_GAP_DAYS_MIN = 3;
@@ -45,7 +45,7 @@ export type SummaryPeriod = { from: string; to: string };
  */
 export function getDefaultSummaryPeriod(
   lastDailyDate: string | null,
-  today: string = todayInAppTZ(),
+  today: string = journalToday(),
 ): SummaryPeriod {
   const to = shiftDaysISO(today, -1);
   const derivedFrom = lastDailyDate

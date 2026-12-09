@@ -18,7 +18,7 @@ import {
 import type { EntryKind, EntryWithVersion } from '@/db/queries/entries';
 import type { EntryTemplate } from '@/db/queries/templates';
 import { useI18n } from '@/i18n/provider';
-import { formatISODay, todayInAppTZ } from '@/lib/date';
+import { formatISODay, journalToday } from '@/lib/date';
 import { cn } from '@/lib/utils';
 import { makeEntryInputSchema } from '@/lib/validation';
 import { z } from 'zod';
@@ -442,7 +442,7 @@ export function EntryForm({
   const isEdit = !!entry;
   // The journal's day, not the device's: a phone in another zone must still
   // default to (and reset to) the same day the server pages call today.
-  const todayStr = todayInAppTZ();
+  const todayStr = journalToday();
   const draftSaveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The debounced draft write still waiting, so it can run at once when the page
   // is hidden or the form unmounts instead of being lost with the timer.
