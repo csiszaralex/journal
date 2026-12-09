@@ -9,7 +9,17 @@ import { getDict } from "@/i18n/request";
 export default async function DevicesPage() {
   await requirePageSession();
   const d = await getDict();
-  const subscriptions = listSubscriptions();
+  // Only what the page shows: the push keys (p256dh, auth) stay on the server.
+  const subscriptions = listSubscriptions().map((s) => ({
+    id: s.id,
+    endpoint: s.endpoint,
+    device_label: s.device_label,
+    timezone: s.timezone,
+    notify_hour: s.notify_hour,
+    notify_minute: s.notify_minute,
+    enabled: s.enabled,
+    created_at: s.created_at,
+  }));
   return (
     <>
       <h1 className="text-xl font-semibold tracking-tight">{d.devices.title}</h1>
