@@ -12,7 +12,7 @@ import {
   type EntryWithVersion,
 } from '@/db/queries/entries';
 import { getDict } from '@/i18n/request';
-import { formatISODay, todayInAppTZ } from '@/lib/date';
+import { formatISODay, isISODay, isISOMonth, todayInAppTZ } from '@/lib/date';
 import { cn } from '@/lib/utils';
 import {
   addMonths,
@@ -53,7 +53,9 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
   // No ?month → the month today falls in, in the app's zone. Parsing today's own
   // date string keeps the default month from flipping around midnight when the
   // server's zone is ahead of or behind APP_TZ.
-  const monthDate = new Date((month ? month + '-01' : today) + 'T00:00:00');
+  // Both params are hand-editable; one that is not a real month or day is
+  // ignored rather than reaching date-fns as an Invalid Date (a 500).
+  const monthDate = new Date((isISOMonth(month) ? month + '-01' : today) + 'T00:00:00');
   const monthStart = startOfMonth(monthDate);
   const monthEnd = endOfMonth(monthDate);
   const monthKey = format(monthStart, 'yyyy-MM');
@@ -100,7 +102,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
   // Mon-first: Mon=0 … Sun=6
   const firstDow = (getDay(monthStart) + 6) % 7;
 
-  const selectedDay = day ?? null;
+  const selectedDay = isISODay(day) ? day : null;
   const dayEntries = selectedDay
     ? listEntries({ from_date: selectedDay, to_date: selectedDay, page_size: 50 })
     : [];

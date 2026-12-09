@@ -11,7 +11,7 @@ import {
 } from "@/db/queries/entries";
 import { getSummaryGapDays } from "@/db/queries/settings";
 import { getDict } from "@/i18n/request";
-import { formatISODay, todayInAppTZ } from "@/lib/date";
+import { formatISODay, isISODay, todayInAppTZ } from "@/lib/date";
 import {
   firstUncoveredDay,
   getDefaultSummaryPeriod,
@@ -35,7 +35,9 @@ export default async function TodayPage({
   const { date: dateParam } = await searchParams;
   const d = await getDict();
   const today = todayInAppTZ();
-  const selectedDate = dateParam ?? today;
+  // Hand-editable: anything that is not a real day falls back to today rather
+  // than reaching date-fns as an Invalid Date (a 500).
+  const selectedDate = isISODay(dateParam) ? dateParam : today;
   const isToday = selectedDate === today;
   const existingEntry = getEntryByDate(selectedDate);
   const monthDate = new Date(selectedDate + "T00:00:00");

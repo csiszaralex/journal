@@ -5,11 +5,10 @@ import { EntryForm } from '@/components/journal/EntryForm';
 import { getGapInfo } from '@/db/queries/entries';
 import { listTemplates } from '@/db/queries/templates';
 import { getDict } from '@/i18n/request';
+import { isISODay } from '@/lib/date';
 import { getDefaultSummaryPeriod } from '@/lib/summary-config';
 
 type SearchParams = Promise<{ from?: string; to?: string }>;
-
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export default async function NewSummaryPage({ searchParams }: { searchParams: SearchParams }) {
   await requirePageSession();
@@ -27,7 +26,7 @@ export default async function NewSummaryPage({ searchParams }: { searchParams: S
   // derived start. A parseable but inverted pair gets the same clamp the derived
   // path applies to itself, rather than an error the user cannot act on.
   const { from: periodFrom, to: periodTo } =
-    from && to && ISO_DATE.test(from) && ISO_DATE.test(to)
+    isISODay(from) && isISODay(to)
       ? { from: from > to ? to : from, to }
       : derived;
 

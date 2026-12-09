@@ -31,6 +31,25 @@ export function hourInAppTZ(instant: Date | number): number {
   return Number(formatInTimeZone(instant, APP_TZ, 'H'));
 }
 
+/**
+ * Whether a string names a real calendar day as yyyy-MM-dd. The pattern alone
+ * would let 2026-13-45 through, which becomes an Invalid Date and makes
+ * date-fns throw further down; the round trip catches it.
+ */
+export function isISODay(value: string | undefined): value is string {
+  return (
+    value !== undefined &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    !Number.isNaN(new Date(value + 'T00:00:00').getTime()) &&
+    format(new Date(value + 'T00:00:00'), ISO_DATE) === value
+  );
+}
+
+/** Whether a string names a real month as yyyy-MM. */
+export function isISOMonth(value: string | undefined): value is string {
+  return value !== undefined && /^\d{4}-\d{2}$/.test(value) && isISODay(value + '-01');
+}
+
 /** Today in APP_TZ, as yyyy-MM-dd. */
 export function todayInAppTZ(): string {
   return dayInAppTZ(new Date());
