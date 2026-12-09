@@ -244,18 +244,16 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
           })}
         </div>
 
-        {/* Legend */}
+        {/* Legend: built from MOOD_BG, the colours the cells actually use, so the
+            two cannot drift apart again. The last swatch is a day with an entry
+            but no mood. */}
         <div className='mt-3 flex items-center justify-center gap-3 flex-wrap'>
           {[
-            { color: 'bg-red-500', label: '1' },
-            { color: 'bg-orange-500', label: '2' },
-            { color: 'bg-yellow-500', label: '3' },
-            { color: 'bg-green-500', label: '4' },
-            { color: 'bg-emerald-400', label: '5' },
-            { color: 'bg-muted-foreground/50', label: '—' },
+            ...Object.entries(MOOD_BG).map(([mood, color]) => ({ color, label: mood })),
+            { color: 'bg-background', label: '—' },
           ].map(({ color, label }) => (
             <div key={label} className='flex items-center gap-1'>
-              <div className={cn('size-1.5 rounded-full', color)} />
+              <div className={cn('size-2.5 rounded-sm border border-border', color)} />
               <span className='text-[10px] text-muted-foreground'>{label}</span>
             </div>
           ))}
