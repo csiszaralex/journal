@@ -118,7 +118,7 @@ Deployment of the published image is handled by the infra repo. [.github/dependa
 
 ## Docker image
 
-[docker/Dockerfile](docker/Dockerfile) — a shared `pnpm` base stage that installs the pnpm version pinned in `packageManager` (Node 26 ships without corepack), then three stages on `node:26-alpine`. `deps` installs with `node-linker=hoisted` so `better-sqlite3` native bindings resolve at a flat path. `builder` runs `pnpm build` (Next.js standalone output) and bundles the worker with esbuild into `dist/worker/index.js`, externalizing only `better-sqlite3`. `runner` copies the standalone output, worker bundle, `drizzle/` migrations, and the native-module trees; runs as the `node` user; exposes 3000. The same image serves both the web (`next start`) and worker (`node dist/worker/index.js`) containers.
+[docker/Dockerfile](docker/Dockerfile) — a shared `pnpm` base stage that installs the pnpm version pinned in `packageManager` (Node 26 ships without corepack), then three stages on `node:26-alpine`. `deps` installs with `node-linker=hoisted` so `better-sqlite3` native bindings resolve at a flat path. `builder` runs `pnpm build` (Next.js standalone output) and bundles the worker with esbuild into `dist/worker/index.js`, externalizing `better-sqlite3` (native) and `node-cron` (its ESM build needs `import.meta.url`). `runner` copies the standalone output, worker bundle, `drizzle/` migrations, and those external module trees; runs as the `node` user; exposes 3000. The same image serves both the web (`next start`) and worker (`node dist/worker/index.js`) containers.
 
 ---
 

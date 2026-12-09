@@ -24,11 +24,14 @@ COPY . .
 RUN mkdir -p data
 # Build Next.js (standalone output) — skip env validation; secrets are runtime-only
 RUN SKIP_ENV_VALIDATION=1 pnpm build
-# Build worker — bundle all deps into one CJS file, only externalize native module
+# Build worker — bundle all deps into one CJS file. Externalized: the native
+# module, and node-cron, whose ESM build resolves its daemon from
+# import.meta.url (undefined in a CJS bundle); at runtime require() loads its
+# CJS build, which finds daemon.cjs beside itself.
 RUN pnpm exec esbuild src/worker/index.ts \
   --bundle --platform=node --target=node26 \
   --format=cjs --outfile=dist/worker/index.js \
-  --external:better-sqlite3
+  --external:better-sqlite3 --external:node-cron
 # root package.json has "type":"module"; override for the CJS bundle
 RUN echo '{"type":"commonjs"}' > dist/package.json
 
@@ -59,6 +62,9 @@ COPY --from=builder /app/drizzle ./drizzle
 COPY --from=deps /app/node_modules/better-sqlite3 ./node_modules/better-sqlite3
 COPY --from=deps /app/node_modules/bindings ./node_modules/bindings
 COPY --from=deps /app/node_modules/file-uri-to-path ./node_modules/file-uri-to-path
+
+# Worker's external scheduler (no dependencies of its own)
+COPY --from=deps /app/node_modules/node-cron ./node_modules/node-cron
 
 USER node
 EXPOSE 3000
