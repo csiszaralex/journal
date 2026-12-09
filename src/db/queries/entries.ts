@@ -86,7 +86,7 @@ export type ListEntriesFilters = {
   page_size?: number;
 };
 
-function getEntryTags(versionId: string): TagSummary[] {
+export function getEntryTags(versionId: string): TagSummary[] {
   return db
     .select({
       id: tags.id,
@@ -100,7 +100,8 @@ function getEntryTags(versionId: string): TagSummary[] {
     .all();
 }
 
-function getEntryEmotions(versionId: string): EmotionSummary[] {
+// In the order the user arranged them (position), which the export keeps too.
+export function getEntryEmotions(versionId: string): EmotionSummary[] {
   return db
     .select({
       id: emotions.id,

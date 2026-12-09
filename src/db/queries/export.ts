@@ -2,21 +2,17 @@ import { asc, eq } from "drizzle-orm";
 import { db } from "../client";
 import {
   appSettings,
-  emotions,
   entries,
   entryTemplates,
   entryVersions,
-  entryVersionEmotions,
-  entryVersionTags,
   intentions,
   intentionCategoryColors,
-  tags,
   pushSubscriptions,
   auditLog,
   userProfileQa,
 } from "../schema";
 import { listEmotionsByUsage } from "./emotions";
-import { getEntryQAPairs } from "./entries";
+import { getEntryEmotions, getEntryQAPairs, getEntryTags } from "./entries";
 import { listTagsByUsage } from "./tags";
 
 export function getAllEntriesForExport() {
@@ -42,31 +38,14 @@ export function getAllEntriesForExport() {
     return {
       ...entry,
       versions: versions.map((v) => {
-        const vTags = db
-          .select({
-            id: tags.id,
-            name: tags.name,
-            display_name: tags.display_name,
-            color: tags.color,
-          })
-          .from(entryVersionTags)
-          .innerJoin(tags, eq(entryVersionTags.tag_id, tags.id))
-          .where(eq(entryVersionTags.version_id, v.id))
-          .all();
-        const vEmotions = db
-          .select({
-            id: emotions.id,
-            name: emotions.name,
-            display_name: emotions.display_name,
-            color: emotions.color,
-          })
-          .from(entryVersionEmotions)
-          .innerJoin(emotions, eq(entryVersionEmotions.emotion_id, emotions.id))
-          .where(eq(entryVersionEmotions.version_id, v.id))
-          .all();
         // The answers the user wrote to the AI's questions are their words as
         // much as the entry text, and they are versioned alongside it.
-        return { ...v, tags: vTags, emotions: vEmotions, qa_pairs: getEntryQAPairs(v.id) };
+        return {
+          ...v,
+          tags: getEntryTags(v.id),
+          emotions: getEntryEmotions(v.id),
+          qa_pairs: getEntryQAPairs(v.id),
+        };
       }),
     };
   });
