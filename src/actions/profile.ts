@@ -9,6 +9,7 @@ import {
   updateProfileQaAnswer,
 } from '@/db/queries/profile';
 import { authActionClient } from '@/lib/safe-action';
+import { PROFILE_QUESTION_MAX_LENGTH, PROFILE_QUESTIONS_PER_GENERATION } from '@/lib/profile-config';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
@@ -23,7 +24,10 @@ export const setProfileBioAction = authActionClient
 export const appendProfileQaAction = authActionClient
   .inputSchema(
     z.object({
-      questions: z.array(z.string().min(1).max(500)).min(1).max(10),
+      questions: z
+        .array(z.string().min(1).max(PROFILE_QUESTION_MAX_LENGTH))
+        .min(1)
+        .max(PROFILE_QUESTIONS_PER_GENERATION.max),
     }),
   )
   .action(async ({ parsedInput }) => {

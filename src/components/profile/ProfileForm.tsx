@@ -61,9 +61,6 @@ export function ProfileForm({ initialBio, initialQaItems }: Props) {
       const res = await fetch('/api/ai/profile-questions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          existingQuestions: qaItems.map((q) => q.question),
-        }),
       });
       const data = (await res.json()) as { questions?: string[]; error?: string };
       if (!res.ok) {
@@ -76,6 +73,8 @@ export function ProfileForm({ initialBio, initialQaItems }: Props) {
         const result = await appendProfileQaAction({ questions: newQuestions });
         if (result?.data) {
           setQaItems(result.data);
+        } else {
+          setAiError(d.common.unexpectedError);
         }
       });
     } catch {
