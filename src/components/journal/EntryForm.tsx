@@ -35,6 +35,7 @@ import { TemplateSelector } from './TemplateSelector';
 import { EntryQuestions, type QaPair } from './EntryQuestions';
 import { SummaryPeriodField } from './SummaryPeriodField';
 import { DRAFT_KEY_PREFIX, OFFLINE_QUEUE_KEY, onQueueFlushed } from '@/lib/offline';
+import { MAX_REJECTED_QUESTIONS } from '@/lib/ai/question-config';
 import { suggestEmotionsAction } from '@/actions/emotions';
 import { getEntryDatesAction } from '@/actions/entries';
 
@@ -938,6 +939,10 @@ export function EntryForm({
     handleFetchQuestions({ existingQuestions });
   }
 
+  // Every question regenerated away in this form, sent along so the model does
+  // not come back to a theme the user already turned down.
+  const rejectedQuestionsRef = useRef<string[]>([]);
+
   async function handleRegenerateOne(index: number) {
     const target = state.qaPairs[index];
     if (!target) return;
@@ -948,9 +953,15 @@ export function EntryForm({
     dispatch({ type: 'QA_REPLACE_ONE_START', index });
     try {
       const trimmed = state.textValue.trim();
-      // Tell the AI not to duplicate the questions in the OTHER slots
-      // (and also not the one being replaced).
-      const existingQuestions = state.qaPairs.map((p) => p.question);
+      // The other slots must not be duplicated; the one being replaced joins the
+      // rejected list, which the model is told to steer away from entirely.
+      const existingQuestions = state.qaPairs
+        .filter((_, i) => i !== index)
+        .map((p) => p.question);
+      rejectedQuestionsRef.current = [
+        ...rejectedQuestionsRef.current.filter((q) => q !== target.question),
+        target.question,
+      ].slice(-MAX_REJECTED_QUESTIONS);
       const res = await fetch('/api/ai/questions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -958,6 +969,7 @@ export function EntryForm({
           todayText: trimmed || undefined,
           count: 1,
           existingQuestions,
+          rejectedQuestions: rejectedQuestionsRef.current,
           referenceDate: state.entryDate,
           mode: kind,
           periodStart: isSummary ? state.periodStart : undefined,

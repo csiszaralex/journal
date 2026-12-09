@@ -16,11 +16,13 @@ import { SUMMARY_HISTORY_ENTRIES } from '@/lib/summary-config';
 import { format, subDays } from 'date-fns';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
+import { MAX_REJECTED_QUESTIONS } from '@/lib/ai/question-config';
 
 const requestSchema = z.object({
   todayText: z.string().max(4000).optional(),
   count: z.number().int().min(1).max(5).optional(),
   existingQuestions: z.array(z.string().min(1).max(500)).max(10).optional(),
+  rejectedQuestions: z.array(z.string().min(1).max(500)).max(MAX_REJECTED_QUESTIONS).optional(),
   referenceDate: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -137,6 +139,7 @@ function buildUserMessage(
   priorDays: PriorDay[],
   todayText: string | undefined,
   existingQuestions: string[] | undefined,
+  rejectedQuestions: string[] | undefined,
   count: number,
   gapThreshold: number,
   summary: {
@@ -168,6 +171,14 @@ function buildUserMessage(
   const existingSection =
     existingQuestions && existingQuestions.length > 0
       ? `\n\n## Questions already shown to the user (do NOT duplicate or paraphrase any of these):\n${existingQuestions.map((q) => `- ${q}`).join('\n')}`
+      : '';
+
+  // Without this list the model only ever saw the question currently in the
+  // slot, so regenerating swung back to the theme it had just replaced and
+  // alternated between two topics.
+  const rejectedSection =
+    rejectedQuestions && rejectedQuestions.length > 0
+      ? `\n\n## Questions the user already rejected (regenerated away). Do NOT suggest any of these, a paraphrase, or another question on the same theme; pick a different thread from the entries:\n${rejectedQuestions.map((q) => `- ${q}`).join('\n')}`
       : '';
 
   const newestPriorDate = priorDays.length > 0 ? priorDays[priorDays.length - 1].entry_date : null;
@@ -202,7 +213,7 @@ function buildUserMessage(
       }`
     : '';
 
-  return `## Today: ${referenceDate}\n\n## Previous days:\n\n${priorSection}\n\n## Today's draft (not yet saved):\n${todaySection}${existingSection}${gapSection}${noHistorySection}${summarySection}\n\n## Task\n${lang.questions.taskLine(count)}`;
+  return `## Today: ${referenceDate}\n\n## Previous days:\n\n${priorSection}\n\n## Today's draft (not yet saved):\n${todaySection}${existingSection}${rejectedSection}${gapSection}${noHistorySection}${summarySection}\n\n## Task\n${lang.questions.taskLine(count)}`;
 }
 
 function buildProfileContext(
@@ -243,7 +254,7 @@ export const POST = withSession(async (req) => {
   if (mode === 'summary' && !parsed.data.periodStart) {
     return NextResponse.json({ error: d.errors.api.invalidRequestBody }, { status: 400 });
   }
-  const { todayText, existingQuestions } = parsed.data;
+  const { todayText, existingQuestions, rejectedQuestions } = parsed.data;
   const count = parsed.data.count ?? 3;
 
   const toolResponseSchema = z.object({
@@ -324,6 +335,7 @@ export const POST = withSession(async (req) => {
     priorDays,
     todayText,
     existingQuestions,
+    rejectedQuestions,
     count,
     gapThreshold,
     summaryContext,
