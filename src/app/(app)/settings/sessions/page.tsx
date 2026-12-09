@@ -1,8 +1,8 @@
 export const dynamic = "force-dynamic";
 
-import { cookies } from "next/headers";
 import { requirePageSession } from "@/lib/auth";
-import { listSessionsForUser } from "@/db/queries/sessions";
+import { listSessionsForUser, sessionHandle } from "@/db/queries/sessions";
+import { getCurrentSessionToken } from "@/lib/session-token";
 import { listPasskeysForUser } from "@/db/queries/passkeys";
 import { formatInAppTZ } from "@/lib/date";
 import { getDict } from "@/i18n/request";
@@ -12,11 +12,8 @@ export default async function SessionsPage() {
   const userId = await requirePageSession();
   const d = await getDict();
 
-  const cookieStore = await cookies();
-  const currentToken =
-    cookieStore.get("authjs.session-token")?.value ??
-    cookieStore.get("__Secure-authjs.session-token")?.value ??
-    null;
+  const currentToken = await getCurrentSessionToken();
+  const currentHandle = currentToken ? sessionHandle(currentToken) : null;
 
   // Rendered in the journal's zone, not the server's: these are the times the
   // reader recognises as when they signed in. The pattern and the locale both
@@ -26,12 +23,12 @@ export default async function SessionsPage() {
     at ? formatInAppTZ(at, d.dates.timestamp, d.dates.locale) : null;
 
   const sessions = listSessionsForUser(userId).map((s) => ({
-    sessionToken: s.sessionToken,
+    handle: s.handle,
     name: s.name,
     userAgent: s.userAgent,
     createdAt: fmt(s.createdAt),
     expires: fmt(s.expires) ?? "—",
-    isCurrent: s.sessionToken === currentToken,
+    isCurrent: s.handle === currentHandle,
   }));
 
   const passkeys = listPasskeysForUser(userId).map((p) => ({

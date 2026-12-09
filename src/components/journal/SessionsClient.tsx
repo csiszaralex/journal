@@ -34,7 +34,7 @@ import {
 import { useI18n } from "@/i18n/provider";
 
 type SessionItem = {
-  sessionToken: string;
+  handle: string;
   name: string | null;
   userAgent: string | null;
   createdAt: string | null;
@@ -178,20 +178,20 @@ export function SessionsClient({
           <div className="space-y-3">
             {sessions.map((s) => (
               <SessionCard
-                key={s.sessionToken}
+                key={s.handle}
                 session={s}
                 isPending={isPending}
                 onRename={(name) =>
                   startTransition(async () => {
                     setError(null);
-                    const result = await renameSessionAction({ token: s.sessionToken, name });
+                    const result = await renameSessionAction({ handle: s.handle, name });
                     if (result?.serverError) {
                       reportError(new Error(result.serverError));
                       return;
                     }
                     setSessions((prev) =>
                       prev.map((x) =>
-                        x.sessionToken === s.sessionToken ? { ...x, name } : x,
+                        x.handle === s.handle ? { ...x, name } : x,
                       ),
                     );
                   })
@@ -199,13 +199,13 @@ export function SessionsClient({
                 onDelete={() =>
                   startTransition(async () => {
                     setError(null);
-                    const result = await deleteSessionAction({ token: s.sessionToken });
+                    const result = await deleteSessionAction({ handle: s.handle });
                     if (result?.serverError) {
                       reportError(new Error(result.serverError));
                       return;
                     }
                     setSessions((prev) =>
-                      prev.filter((x) => x.sessionToken !== s.sessionToken),
+                      prev.filter((x) => x.handle !== s.handle),
                     );
                   })
                 }
