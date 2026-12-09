@@ -443,6 +443,9 @@ export function EntryForm({
   // default to (and reset to) the same day the server pages call today.
   const todayStr = todayInAppTZ();
   const draftSaveRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The debounced draft write still waiting, so it can run at once when the page
+  // is hidden or the form unmounts instead of being lost with the timer.
+  const pendingDraftWriteRef = useRef<(() => void) | null>(null);
   // True once this mount's autosave effect has run once. Guards against the
   // autosave effect deleting a just-restored draft before the restore re-render
   // commits (both effects run on the same mount, restore's dispatch is async).
@@ -575,6 +578,7 @@ export function EntryForm({
       clearTimeout(draftSaveRef.current);
       draftSaveRef.current = null;
     }
+    pendingDraftWriteRef.current = null;
     localStorage.removeItem(currentDraftKey);
   }
 
@@ -725,6 +729,7 @@ export function EntryForm({
         // next render (a picker re-emitting its value is enough to re-run this).
         if (state.pendingDraft) return;
         // Edits undone — what is on screen is what is saved, nothing left to recover.
+        pendingDraftWriteRef.current = null;
         localStorage.removeItem(key);
         return;
       }
@@ -738,12 +743,14 @@ export function EntryForm({
         state.qaPairs.length > 0;
       if (!hasContent) {
         // Day cleared of content — drop any stale draft so it reopens clean.
+        pendingDraftWriteRef.current = null;
         localStorage.removeItem(key);
         return;
       }
     }
     if (draftSaveRef.current) clearTimeout(draftSaveRef.current);
-    draftSaveRef.current = setTimeout(() => {
+    const writeDraft = () => {
+      pendingDraftWriteRef.current = null;
       localStorage.setItem(
         key,
         JSON.stringify({
@@ -767,11 +774,33 @@ export function EntryForm({
           savedAt: Date.now(),
         }),
       );
-    }, 2000);
+    };
+    pendingDraftWriteRef.current = writeDraft;
+    draftSaveRef.current = setTimeout(writeDraft, 2000);
     return () => {
       if (draftSaveRef.current) clearTimeout(draftSaveRef.current);
     };
   }, [state.textValue, state.moodScore, state.energyScore, state.entryDate, state.periodStart, state.tags, state.emotions, state.qaPairs, state.pendingDraft, isEdit, isDirty, isSummary, currentDraftKey, entry]);
+
+  // Write a waiting draft at once when the page goes to the background (switching
+  // app, locking the phone, closing the PWA) or the form unmounts (navigating away):
+  // the last two seconds of typing would otherwise be lost with the timer.
+  useEffect(() => {
+    const flushDraft = () => {
+      if (draftSaveRef.current) clearTimeout(draftSaveRef.current);
+      pendingDraftWriteRef.current?.();
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') flushDraft();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pagehide', flushDraft);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', flushDraft);
+      flushDraft();
+    };
+  }, []);
 
   // Warn on tab close / reload while an edit has unsaved changes. The draft itself
   // survives either way; the prompt is the only thing that can stop the user from
