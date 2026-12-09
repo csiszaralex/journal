@@ -34,7 +34,7 @@ import { EmotionCombobox } from './EmotionCombobox';
 import { TemplateSelector } from './TemplateSelector';
 import { EntryQuestions, type QaPair } from './EntryQuestions';
 import { SummaryPeriodField } from './SummaryPeriodField';
-import { DRAFT_KEY_PREFIX, OFFLINE_QUEUE_KEY } from '@/lib/offline';
+import { DRAFT_KEY_PREFIX, OFFLINE_QUEUE_KEY, onQueueFlushed } from '@/lib/offline';
 import { suggestEmotionsAction } from '@/actions/emotions';
 import { getEntryDatesAction } from '@/actions/entries';
 
@@ -465,6 +465,9 @@ export function EntryForm({
   // resetting, so this is what tells the user the save landed — and stops a second
   // submit from queueing a duplicate recap of the same period.
   const [offlineQueued, setOfflineQueued] = useState(false);
+  // What the form held when it was queued offline, to tell whether anything was
+  // typed since (see the onQueueFlushed effect).
+  const queuedSnapshotRef = useRef<EntrySnapshot | null>(null);
 
   // Dates (yyyy-MM-dd) known to have a saved entry, cached per month ("YYYY-MM").
   // Seeded with the selected month (preloaded server-side); other months are
@@ -613,8 +616,13 @@ export function EntryForm({
       setOfflineQueued(true);
     } else {
       toast(d.entry.form.savedOffline, { duration: 4000 });
+      // The text stays on screen rather than resetting: an afterthought typed into
+      // an empty form and saved again would replace the queued entry on sync (the
+      // second create becomes an update of the first). Saving the whole text again
+      // queues all of it, so nothing is lost.
       discardDraft();
-      resetForm();
+      queuedSnapshotRef.current = stateSnapshot(state, isSummary);
+      setOfflineQueued(true);
     }
     onSuccess?.();
   }
@@ -781,6 +789,25 @@ export function EntryForm({
       if (draftSaveRef.current) clearTimeout(draftSaveRef.current);
     };
   }, [state.textValue, state.moodScore, state.energyScore, state.entryDate, state.periodStart, state.tags, state.emotions, state.qaPairs, state.pendingDraft, isEdit, isDirty, isSummary, currentDraftKey, entry]);
+
+  // Once the queue reached the server, a form that still holds exactly what was
+  // queued refreshes and shows the saved entry. One that was typed into since
+  // stays as it is: a refresh would swap it for the saved entry and drop the new
+  // text from the screen, while saving it again updates the entry with all of it.
+  const latestSnapshotRef = useRef<EntrySnapshot | null>(null);
+  useEffect(() => {
+    latestSnapshotRef.current = stateSnapshot(state, isSummary);
+  });
+  useEffect(() => {
+    if (!offlineQueued) return;
+    return onQueueFlushed(() => {
+      const queued = queuedSnapshotRef.current;
+      setOfflineQueued(false);
+      if (queued && latestSnapshotRef.current && snapshotsEqual(queued, latestSnapshotRef.current)) {
+        router.refresh();
+      }
+    });
+  }, [offlineQueued, router]);
 
   // Write a waiting draft at once when the page goes to the background (switching
   // app, locking the phone, closing the PWA) or the form unmounts (navigating away):
@@ -1392,8 +1419,10 @@ export function EntryForm({
         {errors.length > 0 ? (
           <p className='text-xs text-destructive'>{errors[0]}</p>
         ) : offlineQueued ? (
-          // Only reachable for a new summary saved offline — see handleOfflineSaved.
-          <p className='text-xs text-muted-foreground'>{d.entry.form.summaryQueuedNotice}</p>
+          // A new entry saved offline, see handleOfflineSaved.
+          <p className='text-xs text-muted-foreground'>
+            {isSummary ? d.entry.form.summaryQueuedNotice : d.entry.form.dailyQueuedNotice}
+          </p>
         ) : (
           <span />
         )}
@@ -1419,7 +1448,7 @@ export function EntryForm({
               </DialogContent>
             </Dialog>
           )}
-          <Button type='submit' disabled={isPending || offlineQueued} size='sm'>
+          <Button type='submit' disabled={isPending || (offlineQueued && isSummary)} size='sm'>
             {isPending
               ? d.common.saving
               : isEdit

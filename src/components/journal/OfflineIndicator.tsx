@@ -3,15 +3,8 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { WifiOffIcon } from 'lucide-react';
 import { useI18n } from '@/i18n/provider';
-import { flushClientQueue } from '@/lib/offline';
+import { CLIENT_QUEUE_FLUSHED_EVENT, flushClientQueue } from '@/lib/offline';
 import { SW_FLUSH_MESSAGE } from '@/lib/sw-messages';
-
-// The client queue is the safety net for when the SW wasn't controlling the
-// page (first load, hard refresh) and never queued the request itself.
-async function flushAndRefresh() {
-  const { sent } = await flushClientQueue();
-  if (sent > 0) window.location.reload();
-}
 
 function subscribe(cb: () => void) {
   window.addEventListener('online', cb);
@@ -42,7 +35,14 @@ export function OfflineIndicator() {
       navigator.serviceWorker.controller.postMessage({ type: SW_FLUSH_MESSAGE });
     }
 
-    void flushAndRefresh();
+    // The client queue is the safety net for when the SW wasn't controlling the
+    // page (first load, hard refresh) and never queued the request itself. No
+    // reload here: it closed the keyboard and threw away whatever was being typed
+    // when the connection came back. The form decides whether to refresh
+    // (onQueueFlushed in src/lib/offline.ts).
+    void flushClientQueue().then(({ sent }) => {
+      if (sent > 0) window.dispatchEvent(new Event(CLIENT_QUEUE_FLUSHED_EVENT));
+    });
   }, [offline]);
 
   if (!offline) return null;

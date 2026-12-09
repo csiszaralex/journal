@@ -1,8 +1,8 @@
 /// <reference lib="webworker" />
 import { defaultCache } from '@serwist/next/worker';
 import type { PrecacheEntry, SerwistGlobalConfig } from 'serwist';
-import { BackgroundSyncQueue, NetworkOnly, Serwist } from 'serwist';
-import { SW_FLUSH_MESSAGE, SW_SIGN_OUT_MESSAGE } from '@/lib/sw-messages';
+import { BackgroundSyncQueue, Serwist } from 'serwist';
+import { SW_FLUSH_MESSAGE, SW_QUEUE_FLUSHED_MESSAGE, SW_SIGN_OUT_MESSAGE } from '@/lib/sw-messages';
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -15,8 +15,24 @@ declare const self: ServiceWorkerGlobalScope;
 // Use BackgroundSyncQueue directly so we can call replayRequests() from the
 // message handler — BackgroundSyncPlugin wraps this class but doesn't expose
 // the instance, and two instances with the same name would throw.
+// Tells open pages that queued saves reached the server, so a form still
+// showing "queued" can refresh (see onQueueFlushed in src/lib/offline.ts).
+async function notifyQueueFlushed() {
+  const pages = await self.clients.matchAll({ type: 'window' });
+  for (const page of pages) page.postMessage({ type: SW_QUEUE_FLUSHED_MESSAGE });
+}
+
+// replayRequests throws while anything is still failing, so a notice is sent
+// only after the whole queue went through.
+async function replayAndNotify(queue: BackgroundSyncQueue) {
+  const before = (await queue.getAll()).length;
+  await queue.replayRequests();
+  if (before > 0) await notifyQueueFlushed();
+}
+
 const syncQueue = new BackgroundSyncQueue('journal-queue', {
   maxRetentionTime: 24 * 60,
+  onSync: ({ queue }) => replayAndNotify(queue),
 });
 
 const serwist = new Serwist({
@@ -26,17 +42,24 @@ const serwist = new Serwist({
   navigationPreload: true,
   runtimeCaching: [
     {
-      matcher: ({ request, url }) =>
-        request.method === 'POST' && url.pathname.startsWith('/api/sync'),
-      handler: new NetworkOnly({
-        plugins: [
-          {
-            fetchDidFail: async ({ request }) => {
-              await syncQueue.pushRequest({ request });
-            },
-          },
-        ],
-      }),
+      // Serwist registers a route for GET unless told otherwise, and the method
+      // check inside the matcher does not change that: without this line the
+      // route never ran and no offline save reached the queue.
+      method: 'POST',
+      matcher: ({ url }) => url.pathname.startsWith('/api/sync'),
+      // A save that cannot reach the server is queued, and the page is told so
+      // with { ok: true, offline: true } (EntryForm's handleOfflineSaved). Letting
+      // the network error through instead showed an error for a save that was in
+      // fact queued, and a retry then queued it twice.
+      handler: async ({ request }) => {
+        const queued = request.clone();
+        try {
+          return await fetch(request);
+        } catch {
+          await syncQueue.pushRequest({ request: queued });
+          return Response.json({ ok: true, offline: true }, { status: 202 });
+        }
+      },
     },
     ...defaultCache,
   ],
@@ -70,7 +93,7 @@ async function signOutCleanup(): Promise<number> {
 
 self.addEventListener('message', (event) => {
   if (event.data?.type === SW_FLUSH_MESSAGE) {
-    event.waitUntil(syncQueue.replayRequests());
+    event.waitUntil(replayAndNotify(syncQueue).catch(() => {}));
   }
   if (event.data?.type === SW_SIGN_OUT_MESSAGE) {
     event.waitUntil(

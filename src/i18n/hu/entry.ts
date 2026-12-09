@@ -38,6 +38,7 @@ export const entry: Entry = {
     savedOffline: 'Offline mentve — szinkronizálunk, amint újra online vagy',
     summaryQueued: 'Az összefoglaló sorban áll — szinkronizálunk, amint újra online vagy',
     summaryQueuedNotice: 'Az összefoglaló sorban áll, és szinkronizálódik, amint újra online leszel.',
+    dailyQueuedNotice: 'Sorban áll, és szinkronizálódik, amint újra online leszel. Ha még hozzáírsz, mentsd újra.',
     summarySaved: 'Összefoglaló mentve',
   },
 

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SW_SIGN_OUT_MESSAGE } from '@/lib/sw-messages';
+import { SW_QUEUE_FLUSHED_MESSAGE, SW_SIGN_OUT_MESSAGE } from '@/lib/sw-messages';
 
 /** LocalStorage key shared between EntryForm and OfflineIndicator for the client-side pending queue. */
 export const OFFLINE_QUEUE_KEY = 'offline_pending_entries';
@@ -8,7 +8,8 @@ export const OFFLINE_QUEUE_KEY = 'offline_pending_entries';
 export const DRAFT_KEY_PREFIX = 'journal_entry_draft:';
 
 /**
- * Sends the client-side queue to /api/sync. Whatever fails stays queued.
+ * Sends the client-side queue to /api/sync. Whatever fails stays queued,
+ * except what the server marks noRetry.
  * Returns how many bodies were sent and how many remain.
  */
 export async function flushClientQueue(): Promise<{ sent: number; remaining: number }> {
@@ -31,7 +32,15 @@ export async function flushClientQueue(): Promise<{ sent: number; remaining: num
         headers: { 'Content-Type': 'application/json' },
         body,
       });
-      if (!res.ok) remaining.push(body);
+      // A body the server refuses for good (noRetry: invalid, or its entry is
+      // gone) would otherwise be resent on every reconnect forever.
+      if (!res.ok) {
+        const refused = await res
+          .json()
+          .then((data: { noRetry?: boolean }) => data.noRetry === true)
+          .catch(() => false);
+        if (!refused) remaining.push(body);
+      }
     } catch {
       remaining.push(body);
     }
@@ -43,6 +52,26 @@ export async function flushClientQueue(): Promise<{ sent: number; remaining: num
     localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(remaining));
   }
   return { sent: pending.length - remaining.length, remaining: remaining.length };
+}
+
+/** Window event OfflineIndicator fires after it sent the client-side queue. */
+export const CLIENT_QUEUE_FLUSHED_EVENT = 'journal:client-queue-flushed';
+
+/**
+ * Calls back whenever queued saves have reached the server, from either queue:
+ * the service worker's (a message) or the client-side one (a window event).
+ * Returns the unsubscribe function.
+ */
+export function onQueueFlushed(callback: () => void): () => void {
+  const onSwMessage = (event: MessageEvent) => {
+    if (event.data?.type === SW_QUEUE_FLUSHED_MESSAGE) callback();
+  };
+  navigator.serviceWorker?.addEventListener('message', onSwMessage);
+  window.addEventListener(CLIENT_QUEUE_FLUSHED_EVENT, callback);
+  return () => {
+    navigator.serviceWorker?.removeEventListener('message', onSwMessage);
+    window.removeEventListener(CLIENT_QUEUE_FLUSHED_EVENT, callback);
+  };
 }
 
 const SW_REPLY_TIMEOUT_MS = 5000;

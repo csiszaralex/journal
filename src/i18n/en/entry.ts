@@ -79,6 +79,9 @@ export const entry = {
     summaryQueued: 'The summary is queued — it will sync as soon as you are back online',
     /** …and the line that then stays under the queued, still-visible form. */
     summaryQueuedNotice: 'The summary is queued and will sync as soon as you are back online.',
+    /** The line under a new daily entry saved offline: the text stays on screen,
+     *  and saving again queues the whole text, which replaces the first copy. */
+    dailyQueuedNotice: 'Queued. It will sync as soon as you are back online. If you add more, save again.',
     summarySaved: 'Summary saved',
   },
 
