@@ -26,4 +26,7 @@ export const common: Common = {
   backToSettings: 'Beállítások',
   networkError: 'Hálózati hiba történt',
   unexpectedError: 'Valami hiba történt. Próbáld újra.',
+  errorPageTitle: 'Ezt az oldalt nem sikerült betölteni',
+  errorPageBody: 'Nézd meg a kapcsolatot, és próbáld újra. Amit elmentettél, az megvan.',
+  retry: 'Újra',
 };

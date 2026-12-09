@@ -41,6 +41,10 @@ export const common = {
   backToSettings: 'Settings',
   networkError: 'Network error. Please try again.',
   unexpectedError: 'Something went wrong. Please try again.',
+  /** The app's error page (src/app/(app)/error.tsx). */
+  errorPageTitle: 'This page could not be loaded',
+  errorPageBody: 'Check your connection, then try again. Whatever you saved is safe.',
+  retry: 'Try again',
 };
 
 export type Common = typeof common;
