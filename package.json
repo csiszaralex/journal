@@ -37,7 +37,7 @@
     "@t3-oss/env-nextjs": "^0.13.11",
     "@tanstack/react-hotkeys": "^0.9.1",
     "@tanstack/react-query": "^5.108.6",
-    "better-sqlite3": "^12.11.1",
+    "better-sqlite3": "^13.2.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -68,7 +68,7 @@
   "devDependencies": {
     "@serwist/cli": "^9.6.0",
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/better-sqlite3": "^7.6.13",
+    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.11",
     "@types/node-cron": "^3.0.11",
     "@types/react": "^19.3.3",

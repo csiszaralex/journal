@@ -58,10 +58,9 @@ COPY --from=builder /app/dist ./dist
 # Drizzle migrations (migrate() runs at startup from client.ts)
 COPY --from=builder /app/drizzle ./drizzle
 
-# Native sqlite3 bindings (flat layout from hoisted install)
+# Native sqlite3 module (flat layout from hoisted install). Since v13 its
+# prebuilt binaries ship inside the package, so it needs no loader packages.
 COPY --from=deps /app/node_modules/better-sqlite3 ./node_modules/better-sqlite3
-COPY --from=deps /app/node_modules/bindings ./node_modules/bindings
-COPY --from=deps /app/node_modules/file-uri-to-path ./node_modules/file-uri-to-path
 
 # Worker's external scheduler (no dependencies of its own)
 COPY --from=deps /app/node_modules/node-cron ./node_modules/node-cron
