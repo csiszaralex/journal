@@ -2,7 +2,8 @@ import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import cron from "node-cron";
-import { format, toZonedTime } from "date-fns-tz";
+import { toZonedTime } from "date-fns-tz";
+import { journalDayOf } from "@/lib/date";
 import { and, eq, isNull } from "drizzle-orm";
 import { db } from "../db/client";
 import * as schema from "../db/schema";
@@ -71,7 +72,10 @@ async function tick() {
       }
 
       matched++;
-      const todayStr = format(zonedNow, "yyyy-MM-dd", { timeZone: sub.timezone });
+      // The device's clock decides WHEN to remind (above); the journal day
+      // decides WHICH day the reminder is about, so "already written today" is
+      // judged by the same day the entries are stored under.
+      const todayStr = journalDayOf(nowUtc);
 
       if (hasNotificationBeenSent(sub.id, todayStr)) {
         console.log(JSON.stringify({ evt: "tick.skip", reason: "already-sent", sub: sub.id, label: sub.device_label, date: todayStr }));

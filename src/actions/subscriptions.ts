@@ -9,7 +9,7 @@ import {
 import { dictionaryFor } from '@/i18n/dictionary';
 import { composeDailyNotification, localeForSubscription, sendPush } from '@/lib/push';
 import { authActionClient } from '@/lib/safe-action';
-import { formatInTimeZone } from 'date-fns-tz';
+import { journalToday } from '@/lib/date';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
@@ -92,7 +92,8 @@ export const sendScheduledPreviewAction = authActionClient
       logAudit('push.preview.fail', { subscription_id: parsedInput.id, reason: 'not-found' });
       return { ok: false, reason: 'not-found' };
     }
-    const todayStr = formatInTimeZone(new Date(), sub.timezone, 'yyyy-MM-dd');
+    // The journal day, as the worker uses it (see tick in src/worker/index.ts).
+    const todayStr = journalToday();
     // The same composition the worker sends, so the preview is the message the
     // schedule would have sent rather than an approximation of it.
     const result = await sendPush(sub, composeDailyNotification(sub, todayStr));
