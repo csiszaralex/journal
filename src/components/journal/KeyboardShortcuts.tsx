@@ -9,7 +9,7 @@ import {
 import { useI18n } from '@/i18n/provider';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 function isInInput(e: KeyboardEvent) {
   const target = e.target;
@@ -35,18 +35,7 @@ export function KeyboardShortcuts() {
     { keys: ['?'], description: d.nav.shortcuts.showHelp },
   ];
 
-  // ? — manual listener (TanStack doesn't accept '?' as a hotkey string)
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key !== '?') return;
-      if (isInInput(e)) return;
-      e.preventDefault();
-      setOpen((o) => !o);
-    }
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
-
+  useHotkey('?', (e) => { if (!isInInput(e)) setOpen((o) => !o); });
   useHotkey('H', (e) => { if (!isInInput(e)) router.push('/'); });
   useHotkey('C', (e) => { if (!isInInput(e)) router.push('/calendar'); });
   useHotkey('S', (e) => { if (!isInInput(e)) router.push('/search'); });
