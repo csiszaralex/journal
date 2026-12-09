@@ -127,12 +127,25 @@ self.addEventListener('push', (event) => {
   );
 });
 
+// Brings an already open app window to the front instead of stacking a new one
+// on every tap; opens one only when none is open.
+async function focusOrOpen(url: string) {
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const open = windows.find((w) => new URL(w.url).origin === self.location.origin);
+  if (open) {
+    await open.focus();
+    if (new URL(open.url).pathname !== url) await open.navigate(url).catch(() => {});
+    return;
+  }
+  await self.clients.openWindow(url);
+}
+
 self.addEventListener('notificationclick', (event) => {
   const { url, date } = event.notification.data as { url: string; date: string | null };
   event.notification.close();
   event.waitUntil(
     Promise.all([
-      self.clients.openWindow(url),
+      focusOrOpen(url),
       date
         ? fetch('/api/push/dismiss', {
             method: 'POST',
