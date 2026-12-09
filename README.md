@@ -102,6 +102,7 @@ What stays here:
 - **Cloudflare R2** — bucket `journal-backup` with an Object Read & Write API token, used by Litestream (configured in the infra repo).
 - **First sign-in** — a journal with no passkey registered always allows enrolling one, so a fresh deploy can be signed into without touching the database. After that, adding a device needs Settings → Registration switched on, and switched back off.
 - **Health check** — `GET /api/health` → `{"ok":true}`.
+- **Worker healthcheck** — the worker opens no port. After every tick that finishes it writes the time to `/tmp/journal-worker.heartbeat`, so the container is healthy while that file is younger than three minutes: `find /tmp/journal-worker.heartbeat -mmin -3 | grep -q .` (busybox, no Node start). A crashed or stuck tick stops the writes. The first tick runs within a minute of start, so give the check a `start_period` of at least 90s.
 
 ---
 

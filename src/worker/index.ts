@@ -1,3 +1,6 @@
+import { writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import cron from "node-cron";
 import { format, toZonedTime } from "date-fns-tz";
 import { and, eq, isNull } from "drizzle-orm";
@@ -43,6 +46,10 @@ function hasEntryToday(dateStr: string): boolean {
     .all();
   return row.length > 0;
 }
+
+// The container healthcheck checks this file's age (README, "Worker
+// healthcheck"). os.tmpdir() is /tmp in the image.
+const HEARTBEAT_PATH = join(tmpdir(), "journal-worker.heartbeat");
 
 let running = false;
 
@@ -104,6 +111,9 @@ async function tick() {
       // Lightweight heartbeat — one log per minute, but only when the minute rolls over.
       console.log(JSON.stringify({ evt: "tick.idle", enabled: subscriptions.filter(s => s.enabled).length }));
     }
+    // Written only after a tick that finished, so a crashed or stuck worker
+    // lets it go stale and the container healthcheck sees that.
+    writeFileSync(HEARTBEAT_PATH, nowUtc.toISOString());
   } finally {
     running = false;
   }
