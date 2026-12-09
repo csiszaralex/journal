@@ -1,8 +1,10 @@
 // web-push 4 is ESM with named exports only; it has no default export.
 import { sendNotification, setVapidDetails } from "web-push";
+import { countOpenIntentionsForToday } from "@/db/queries/intentions";
 import { getStoredLocale } from "@/db/queries/settings";
 import { disableSubscription, listSubscriptions } from "@/db/queries/subscriptions";
 import { env } from "@/env";
+import { dictionaryFor } from "@/i18n/dictionary";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/locales";
 import promptsData from "../../data/prompts.json";
 
@@ -111,4 +113,26 @@ export function pickDailyPrompt(date: string, locale: Locale): string | null {
     hash = (hash * 31 + date.charCodeAt(i)) >>> 0;
   }
   return pool[hash % pool.length];
+}
+
+/**
+ * The daily reminder for one device on one day: the day's prompt plus the count
+ * of open intentions, in the language resolved for the device. The worker sends
+ * this and the devices page previews it, so the preview is the real message.
+ * There is no request to negotiate a language from, so the language falls back
+ * to what the device asked for when it subscribed (localeForSubscription).
+ */
+export function composeDailyNotification(
+  subscription: { locale: string | null },
+  date: string,
+): Extract<PushPayload, { type: "daily" }> {
+  const locale = localeForSubscription(subscription.locale);
+  const d = dictionaryFor(locale);
+  const prompt = pickDailyPrompt(date, locale) ?? d.push.noPrompts;
+  return {
+    type: "daily",
+    title: "Journal",
+    body: d.push.daily(prompt, countOpenIntentionsForToday(date)),
+    date,
+  };
 }

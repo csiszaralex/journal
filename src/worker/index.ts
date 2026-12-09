@@ -11,10 +11,8 @@ import {
   hasNotificationBeenSent,
   recordNotificationSent,
 } from "../db/queries/subscriptions";
-import { sendPush, pickDailyPrompt, getPromptCount, localeForSubscription } from "../lib/push";
-import { dictionaryFor } from "@/i18n/dictionary";
+import { sendPush, getPromptCount, composeDailyNotification } from "../lib/push";
 import { storedLocale } from "@/i18n/stored";
-import { countOpenIntentionsForToday } from "@/db/queries/intentions";
 import { env } from "../env";
 
 function maskSubject(subject: string): string {
@@ -84,16 +82,8 @@ async function tick() {
         continue;
       }
 
-      // No request to negotiate a language from, so this falls back to what the
-      // device asked for when it subscribed — the app-level setting still wins
-      // wherever one has been chosen. See localeForSubscription.
-      const locale = localeForSubscription(sub.locale);
-      const d = dictionaryFor(locale);
-      const promptBody = pickDailyPrompt(todayStr, locale) ?? d.push.noPrompts;
-      const openCount = countOpenIntentionsForToday(todayStr);
-      const body = d.push.daily(promptBody, openCount);
       try {
-        const result = await sendPush(sub, { type: "daily", title: "Journal", body, date: todayStr });
+        const result = await sendPush(sub, composeDailyNotification(sub, todayStr));
         if (result.status === "sent") {
           recordNotificationSent(sub.id, todayStr);
           console.log(JSON.stringify({ evt: "tick.sent", sub: sub.id, label: sub.device_label, date: todayStr }));

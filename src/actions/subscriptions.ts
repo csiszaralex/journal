@@ -7,7 +7,7 @@ import {
   updateSubscription,
 } from '@/db/queries/subscriptions';
 import { dictionaryFor } from '@/i18n/dictionary';
-import { localeForSubscription, pickDailyPrompt, sendPush } from '@/lib/push';
+import { composeDailyNotification, localeForSubscription, sendPush } from '@/lib/push';
 import { authActionClient } from '@/lib/safe-action';
 import { formatInTimeZone } from 'date-fns-tz';
 import { revalidatePath } from 'next/cache';
@@ -93,12 +93,9 @@ export const sendScheduledPreviewAction = authActionClient
       return { ok: false, reason: 'not-found' };
     }
     const todayStr = formatInTimeZone(new Date(), sub.timezone, 'yyyy-MM-dd');
-    // Resolved exactly as the worker resolves it, so the preview is the message
-    // the schedule would have sent rather than an approximation of it.
-    const locale = localeForSubscription(sub.locale);
-    const d = dictionaryFor(locale);
-    const body = pickDailyPrompt(todayStr, locale) ?? d.push.noPrompts;
-    const result = await sendPush(sub, { type: 'daily', title: 'Journal', body, date: todayStr });
+    // The same composition the worker sends, so the preview is the message the
+    // schedule would have sent rather than an approximation of it.
+    const result = await sendPush(sub, composeDailyNotification(sub, todayStr));
     if (result.status === 'sent') {
       logAudit('push.preview.success', { subscription_id: parsedInput.id, date: todayStr });
       return { ok: true };
