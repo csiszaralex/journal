@@ -1,4 +1,5 @@
-import webpush from "web-push";
+// web-push 4 is ESM with named exports only; it has no default export.
+import { sendNotification, setVapidDetails } from "web-push";
 import { getStoredLocale } from "@/db/queries/settings";
 import { disableSubscription, listSubscriptions } from "@/db/queries/subscriptions";
 import { env } from "@/env";
@@ -9,7 +10,7 @@ let vapidConfigured = false;
 
 function ensureVapid() {
   if (vapidConfigured) return;
-  webpush.setVapidDetails(
+  setVapidDetails(
     env.VAPID_SUBJECT,
     env.VAPID_PUBLIC_KEY,
     env.VAPID_PRIVATE_KEY
@@ -32,7 +33,7 @@ export async function sendPush(
 ): Promise<SendPushResult> {
   ensureVapid();
   try {
-    await webpush.sendNotification(
+    await sendNotification(
       { endpoint: subscription.endpoint, keys: { p256dh: subscription.p256dh, auth: subscription.auth } },
       JSON.stringify(payload)
     );
