@@ -1,3 +1,4 @@
+import { requirePageSession } from '@/lib/auth';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { IntentionForm } from '@/components/journal/IntentionForm';
 import { IntentionsFilter } from '@/components/journal/IntentionsFilter';
@@ -17,6 +18,7 @@ export const dynamic = 'force-dynamic';
 const RECENTLY_CLOSED_DAYS = 30;
 
 export default async function IntentionsPage() {
+  await requirePageSession();
   const d = await getDict();
   const todayISO = todayInAppTZ();
   const open = listAllOpenIntentions(todayISO);

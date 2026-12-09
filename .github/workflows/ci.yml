@@ -34,6 +34,9 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Check page auth guards
+        run: scripts/check-page-guards.sh
+
       - name: Typecheck
         run: pnpm typecheck
 

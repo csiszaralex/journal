@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic';
 
+import { requirePageSession } from '@/lib/auth';
 import { ExportButtons } from '@/components/journal/ExportButtons';
 import { RegistrationToggle } from '@/components/journal/RegistrationToggle';
 import { TemplatesManager } from '@/components/journal/TemplatesManager';
@@ -19,6 +20,7 @@ import { listTemplates } from '@/db/queries/templates';
 import { getDict, getLocale } from '@/i18n/request';
 
 export default async function SettingsPage() {
+  await requirePageSession();
   const d = await getDict();
   const locale = await getLocale();
   const templates = listTemplates();

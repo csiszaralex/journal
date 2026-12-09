@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Smoke-test a built journal image: the web container answers /api/health,
-# and the worker container boots and is still running ten seconds later.
+# Smoke-test a built journal image: the web container answers /api/health and
+# serves no entry data without a session, and the worker container boots and
+# is still running ten seconds later.
 # Lint, typecheck and `next build` can all pass while the image breaks at
 # runtime (a bundled dependency or a native module), so CI runs this before
 # it pushes the image.
@@ -51,6 +52,35 @@ for _ in $(seq 1 30); do
 done
 [ "$web_ok" = 1 ] || fail "web did not answer /api/health within 30s"
 echo "smoke: web answers /api/health"
+
+# Auth: an RSC request without a session must not carry entry data. Seed a
+# canary entry and a session (the first page render runs the migrations), then
+# ask for the pages that show the entry the way a client-side navigation would:
+# without the session cookie the canary must be absent, with it present. The
+# second half proves the probe can see the data at all.
+canary="SMOKE-CANARY-$$"
+token="smoke-session-$$"
+docker exec "$web" curl -sS http://127.0.0.1:3000/ >/dev/null
+docker exec -e CANARY="$canary" -e TOKEN="$token" "$web" node -e '
+  const db = new (require("better-sqlite3"))(process.env.DATABASE_URL.replace("file:", ""));
+  db.pragma("foreign_keys = OFF");
+  db.prepare("INSERT INTO entries (id, created_at, current_version_id) VALUES (?, ?, ?)").run("smoke-entry", Date.now(), "smoke-version");
+  db.prepare("INSERT INTO entry_versions (id, entry_id, version_number, entry_date, text, edited_at, kind) VALUES (?, ?, 1, ?, ?, ?, ?)")
+    .run("smoke-version", "smoke-entry", "2026-05-01", process.env.CANARY, Date.now(), "daily");
+  db.prepare("INSERT INTO user (id, email) VALUES (?, ?)").run("smoke-user", "smoke@example.com");
+  db.prepare("INSERT INTO session (sessionToken, userId, expires) VALUES (?, ?, ?)").run(process.env.TOKEN, "smoke-user", Date.now() + 3600000);
+' || fail "could not seed the canary entry"
+# AUTH_URL is http, so Auth.js uses the cookie name without the __Secure- prefix.
+for path in "/?date=2026-05-01" "/entry/smoke-entry" "/entry/smoke-entry/history"; do
+  # -L follows Next's _rsc cache-busting redirect. Bodies are captured first:
+  # under pipefail, `curl | grep -q` fails on curl's SIGPIPE exactly when grep
+  # finds the canary, which would hide the leak.
+  body=$(docker exec "$web" curl -sSL -H "RSC: 1" "http://127.0.0.1:3000$path") || fail "RSC request failed: $path"
+  [[ "$body" == *"$canary"* ]] && fail "RSC request without a session returned entry data: $path"
+  body=$(docker exec "$web" curl -sSL -H "RSC: 1" -H "Cookie: authjs.session-token=$token" "http://127.0.0.1:3000$path") || fail "RSC request failed: $path"
+  [[ "$body" == *"$canary"* ]] || fail "RSC request with a session did not return the entry: $path"
+done
+echo "smoke: entry data only with a session"
 
 # Worker: it opens no port, so check it booted and did not exit.
 sleep 10

@@ -1,8 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import { auth } from "@/lib/auth";
+import { requirePageSession } from "@/lib/auth";
 import { listSessionsForUser } from "@/db/queries/sessions";
 import { listPasskeysForUser } from "@/db/queries/passkeys";
 import { formatInAppTZ } from "@/lib/date";
@@ -10,10 +9,8 @@ import { getDict } from "@/i18n/request";
 import { SessionsClient } from "@/components/journal/SessionsClient";
 
 export default async function SessionsPage() {
+  const userId = await requirePageSession();
   const d = await getDict();
-  const session = await auth();
-  if (!session?.user?.id) redirect("/sign-in");
-  const userId = session.user.id;
 
   const cookieStore = await cookies();
   const currentToken =

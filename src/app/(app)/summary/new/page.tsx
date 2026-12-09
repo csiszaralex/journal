@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic';
 
+import { requirePageSession } from '@/lib/auth';
 import { EntryForm } from '@/components/journal/EntryForm';
 import { getGapInfo } from '@/db/queries/entries';
 import { listTemplates } from '@/db/queries/templates';
@@ -11,6 +12,7 @@ type SearchParams = Promise<{ from?: string; to?: string }>;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export default async function NewSummaryPage({ searchParams }: { searchParams: SearchParams }) {
+  await requirePageSession();
   const { from, to } = await searchParams;
   const d = await getDict();
   const { lastDailyDate } = getGapInfo();

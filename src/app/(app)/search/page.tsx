@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic';
 
+import { requirePageSession } from '@/lib/auth';
 import { SearchView } from '@/components/journal/SearchView';
 import { getDict } from '@/i18n/request';
 
@@ -12,6 +13,7 @@ type SearchParams = Promise<{
 }>;
 
 export default async function SearchPage({ searchParams }: { searchParams: SearchParams }) {
+  await requirePageSession();
   const params = await searchParams;
   const d = await getDict();
 

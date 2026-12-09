@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic';
 
+import { requirePageSession } from '@/lib/auth';
 import { listAuditLogs } from '@/db/queries/audit';
 import { getDict } from '@/i18n/request';
 import { formatInAppTZ } from '@/lib/date';
@@ -22,6 +23,7 @@ function tryParseJson(s: string | null): unknown {
 }
 
 export default async function AuditLogPage({ searchParams }: { searchParams: SearchParams }) {
+  await requirePageSession();
   const params = await searchParams;
   const d = await getDict();
   const q = params.q ?? '';

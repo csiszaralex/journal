@@ -6,12 +6,10 @@ import { QueryProvider } from '@/components/query-provider';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { I18nProvider } from '@/i18n/provider';
 import { getLocale } from '@/i18n/request';
-import { auth } from '@/lib/auth';
-import { redirect } from 'next/navigation';
+import { requirePageSession } from '@/lib/auth';
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const session = await auth();
-  if (!session) redirect('/sign-in');
+  await requirePageSession();
 
   const locale = await getLocale();
 

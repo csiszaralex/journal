@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic';
 
+import { requirePageSession } from '@/lib/auth';
 import { StatsCharts } from '@/components/journal/StatsCharts';
 import { getDailyStats, getFirstEntryDate, getOverallStats } from '@/db/queries/entries';
 import { getDict } from '@/i18n/request';
@@ -9,6 +10,7 @@ import { daysAgoInAppTZ, formatISODay, todayInAppTZ } from '@/lib/date';
 const CHART_DAYS = 90;
 
 export default async function StatsPage() {
+  await requirePageSession();
   const d = await getDict();
   const today = todayInAppTZ();
   // Inclusive of today, hence the −1. Named rather than written twice: the

@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic';
 
+import { requirePageSession } from '@/lib/auth';
 import { EntryCard } from '@/components/journal/EntryCard';
 import { MonthSwipe } from '@/components/journal/MonthSwipe';
 import { Button } from '@/components/ui/button';
@@ -44,6 +45,7 @@ const MOOD_TEXT: Record<number, string> = {
 };
 
 export default async function CalendarPage({ searchParams }: { searchParams: SearchParams }) {
+  await requirePageSession();
   const { month, day } = await searchParams;
   const d = await getDict();
   const today = todayInAppTZ();

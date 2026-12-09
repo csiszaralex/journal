@@ -13,6 +13,8 @@ import { friendlyNameFromUA } from '@/lib/user-agent';
 import { DrizzleAdapter } from '@auth/drizzle-adapter';
 import { and, eq } from 'drizzle-orm';
 import NextAuth from 'next-auth';
+import { redirect } from 'next/navigation';
+import { cache } from 'react';
 import Passkey from 'next-auth/providers/passkey';
 import { headers } from 'next/headers';
 
@@ -113,8 +115,22 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
 });
 
+// One session lookup per request, shared by the layout and the page.
+const getSession = cache(() => auth());
+
 export async function requireUserId(): Promise<string> {
-  const session = await auth();
+  const session = await getSession();
   if (!session?.user?.id) throw new Error('Unauthorized');
+  return session.user.id;
+}
+
+// Every page under (app) calls this before it reads any data. The layout's
+// check is not enough: Next renders the page segment alongside the layout, so
+// an RSC request without a session would still carry the page's data
+// (node_modules/next/dist/docs/app/guides/authentication.md, "Layouts and
+// auth checks"). scripts/check-page-guards.sh keeps every page calling it.
+export async function requirePageSession(): Promise<string> {
+  const session = await getSession();
+  if (!session?.user?.id) redirect('/sign-in');
   return session.user.id;
 }

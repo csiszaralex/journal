@@ -1,10 +1,12 @@
 export const dynamic = 'force-dynamic';
 
+import { requirePageSession } from '@/lib/auth';
 import { ProfileForm } from '@/components/profile/ProfileForm';
 import { getProfileBio, listProfileQa } from '@/db/queries/profile';
 import { getDict } from '@/i18n/request';
 
 export default async function ProfilePage() {
+  await requirePageSession();
   const d = await getDict();
   const bio = getProfileBio();
   const qaItems = listProfileQa();

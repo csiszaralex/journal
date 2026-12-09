@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { requirePageSession } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { HistoryIcon } from "lucide-react";
@@ -13,6 +14,7 @@ export default async function EntryDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requirePageSession();
   const { id } = await params;
   const d = await getDict();
   const entry = getEntry(id);

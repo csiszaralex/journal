@@ -1,11 +1,13 @@
 export const dynamic = "force-dynamic";
 
+import { requirePageSession } from "@/lib/auth";
 import { listSubscriptions } from "@/db/queries/subscriptions";
 import { DevicesClient } from "@/components/journal/DevicesClient";
 import { env } from "@/env";
 import { getDict } from "@/i18n/request";
 
 export default async function DevicesPage() {
+  await requirePageSession();
   const d = await getDict();
   const subscriptions = listSubscriptions();
   return (

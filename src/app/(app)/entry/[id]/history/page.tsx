@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { requirePageSession } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getDict } from "@/i18n/request";
@@ -16,6 +17,7 @@ export default async function EntryHistoryPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requirePageSession();
   const { id } = await params;
   const d = await getDict();
   const entry = getEntry(id);

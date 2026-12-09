@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic';
 
+import { requirePageSession } from '@/lib/auth';
 import { CategoryColorsAdmin } from '@/components/journal/CategoryColorsAdmin';
 import { getCategoryColorMap, listAllDistinctCategories } from '@/db/queries/intentions';
 import { getDict } from '@/i18n/request';
@@ -7,6 +8,7 @@ import { ArrowLeftIcon } from 'lucide-react';
 import Link from 'next/link';
 
 export default async function CategoriesSettingsPage() {
+  await requirePageSession();
   const d = await getDict();
   const categories = listAllDistinctCategories();
   const overrides = getCategoryColorMap();

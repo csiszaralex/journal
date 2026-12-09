@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic';
 
+import { requirePageSession } from '@/lib/auth';
 import Link from 'next/link';
 import { ArrowLeftIcon } from 'lucide-react';
 import { listAllTags } from '@/db/queries/tags';
@@ -8,6 +9,7 @@ import { TagsAdminList } from '@/components/journal/TagsAdminList';
 import { getDict } from '@/i18n/request';
 
 export default async function TagsSettingsPage() {
+  await requirePageSession();
   const d = await getDict();
   const tags = listAllTags();
   const emotions = listAllEmotions();

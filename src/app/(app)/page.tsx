@@ -1,5 +1,6 @@
 export const dynamic = "force-dynamic";
 
+import { requirePageSession } from "@/lib/auth";
 import { endOfMonth, format, startOfMonth } from "date-fns";
 import {
   getEntryByDate,
@@ -30,6 +31,7 @@ export default async function TodayPage({
 }: {
   searchParams: SearchParams;
 }) {
+  await requirePageSession();
   const { date: dateParam } = await searchParams;
   const d = await getDict();
   const today = todayInAppTZ();

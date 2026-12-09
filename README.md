@@ -110,8 +110,8 @@ What stays here:
 
 [.github/workflows/ci.yml](.github/workflows/ci.yml) runs on every push and PR to `main`:
 
-1. **ci** (`ubuntu-latest`) — `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm build` (with `SKIP_ENV_VALIDATION=1`).
-2. **docker** — builds [docker/Dockerfile](docker/Dockerfile) with Buildx and runs [scripts/smoke-image.sh](scripts/smoke-image.sh) on the result: the web container must answer `/api/health`, and the worker container must boot and still run ten seconds later. On a push to `main` it then pushes `ghcr.io/<owner>/journal:latest` plus a `sha-<commit>` tag, so an image that fails the smoke test never reaches the server. Uses a `:buildcache` registry cache.
+1. **ci** (`ubuntu-latest`) — `pnpm install --frozen-lockfile`, `pnpm lint`, [scripts/check-page-guards.sh](scripts/check-page-guards.sh) (every page under `src/app/(app)` calls `requirePageSession()`), `pnpm typecheck`, `pnpm build` (with `SKIP_ENV_VALIDATION=1`).
+2. **docker** — builds [docker/Dockerfile](docker/Dockerfile) with Buildx and runs [scripts/smoke-image.sh](scripts/smoke-image.sh) on the result: the web container must answer `/api/health` and return a seeded entry to an RSC request only when it carries a session, and the worker container must boot and still run ten seconds later. On a push to `main` it then pushes `ghcr.io/<owner>/journal:latest` plus a `sha-<commit>` tag, so an image that fails the smoke test never reaches the server. Uses a `:buildcache` registry cache.
 
 Deployment of the published image is handled by the infra repo. [.github/dependabot.yml](.github/dependabot.yml) checks weekly: npm minor and patch updates arrive in grouped PRs (dev / prod), each major update in a PR of its own, and GitHub Actions updates in one group. Actions are pinned to commit SHAs with the version in a comment, which Dependabot updates together.
 
