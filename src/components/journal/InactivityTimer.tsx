@@ -3,6 +3,7 @@
 import { signOutInactiveAction } from '@/actions/auth';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/provider';
+import { clearPrivateDeviceData } from '@/lib/offline';
 import { INACTIVITY_TIMEOUT_MS, INACTIVITY_WARNING_BEFORE_MS } from '@/lib/inactivity-config';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -43,7 +44,8 @@ export function InactivityTimer() {
     }, INACTIVITY_TIMEOUT_MS - INACTIVITY_WARNING_BEFORE_MS);
 
     logoutTimerRef.current = setTimeout(() => {
-      signOutInactiveAction();
+      // Drafts survive an inactivity sign-out: half-written text is not lost to it.
+      void clearPrivateDeviceData({ keepDrafts: true }).then(() => signOutInactiveAction());
     }, INACTIVITY_TIMEOUT_MS);
   }, []);
 

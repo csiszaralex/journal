@@ -3,46 +3,14 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { WifiOffIcon } from 'lucide-react';
 import { useI18n } from '@/i18n/provider';
-import { OFFLINE_QUEUE_KEY } from '@/lib/offline';
+import { flushClientQueue } from '@/lib/offline';
+import { SW_FLUSH_MESSAGE } from '@/lib/sw-messages';
 
-import { z } from 'zod';
-
-async function flushClientQueue() {
-  const raw = localStorage.getItem(OFFLINE_QUEUE_KEY);
-  if (!raw) return;
-  let pending: string[];
-  try {
-    const parsed = z.string().array().safeParse(JSON.parse(raw));
-    if (!parsed.success) return;
-    pending = parsed.data;
-  } catch {
-    return;
-  }
-  if (!pending.length) return;
-
-  const remaining: string[] = [];
-  for (const body of pending) {
-    try {
-      const res = await fetch('/api/sync', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body,
-      });
-      if (!res.ok) remaining.push(body);
-    } catch {
-      remaining.push(body);
-    }
-  }
-
-  if (remaining.length === 0) {
-    localStorage.removeItem(OFFLINE_QUEUE_KEY);
-  } else {
-    localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(remaining));
-  }
-
-  if (remaining.length < pending.length) {
-    window.location.reload();
-  }
+// The client queue is the safety net for when the SW wasn't controlling the
+// page (first load, hard refresh) and never queued the request itself.
+async function flushAndRefresh() {
+  const { sent } = await flushClientQueue();
+  if (sent > 0) window.location.reload();
 }
 
 function subscribe(cb: () => void) {
@@ -71,12 +39,10 @@ export function OfflineIndicator() {
 
     // Tell SW to replay its IndexedDB queue (BackgroundSyncQueue).
     if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-      navigator.serviceWorker.controller.postMessage({ type: 'flush-pending' });
+      navigator.serviceWorker.controller.postMessage({ type: SW_FLUSH_MESSAGE });
     }
 
-    // Flush client-side queue — safety net for when SW wasn't controlling the
-    // page (first load / hard refresh) and the request was never queued by SW.
-    void flushClientQueue();
+    void flushAndRefresh();
   }, [offline]);
 
   if (!offline) return null;

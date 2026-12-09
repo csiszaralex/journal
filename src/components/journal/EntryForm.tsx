@@ -34,7 +34,7 @@ import { EmotionCombobox } from './EmotionCombobox';
 import { TemplateSelector } from './TemplateSelector';
 import { EntryQuestions, type QaPair } from './EntryQuestions';
 import { SummaryPeriodField } from './SummaryPeriodField';
-import { OFFLINE_QUEUE_KEY } from '@/lib/offline';
+import { DRAFT_KEY_PREFIX, OFFLINE_QUEUE_KEY } from '@/lib/offline';
 import { suggestEmotionsAction } from '@/actions/emotions';
 import { getEntryDatesAction } from '@/actions/entries';
 
@@ -274,7 +274,6 @@ interface EntryFormProps {
   defaultPeriodStart?: string;
 }
 
-const DRAFT_KEY_PREFIX = 'journal_entry_draft:';
 // Summary drafts get their own namespace: a summary can end on a day that also
 // has a daily entry, and the two must not overwrite each other's autosave.
 //

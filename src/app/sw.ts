@@ -2,6 +2,7 @@
 import { defaultCache } from '@serwist/next/worker';
 import type { PrecacheEntry, SerwistGlobalConfig } from 'serwist';
 import { BackgroundSyncQueue, NetworkOnly, Serwist } from 'serwist';
+import { SW_FLUSH_MESSAGE, SW_SIGN_OUT_MESSAGE } from '@/lib/sw-messages';
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
@@ -53,9 +54,28 @@ const serwist = new Serwist({
 
 serwist.addEventListeners();
 
+// Every runtime cache that can hold a private page or API response; the
+// precache and the static-asset caches hold only the app's own build output.
+const PRIVATE_CACHE_NAMES = ['pages', 'pages-rsc', 'pages-rsc-prefetch', 'others', 'apis', 'next-data'];
+
+async function signOutCleanup(): Promise<number> {
+  try {
+    await syncQueue.replayRequests();
+  } catch {
+    // A failed replay puts the request back in the queue; it is kept there.
+  }
+  await Promise.all(PRIVATE_CACHE_NAMES.map((name) => caches.delete(name)));
+  return (await syncQueue.getAll()).length;
+}
+
 self.addEventListener('message', (event) => {
-  if (event.data?.type === 'flush-pending') {
+  if (event.data?.type === SW_FLUSH_MESSAGE) {
     event.waitUntil(syncQueue.replayRequests());
+  }
+  if (event.data?.type === SW_SIGN_OUT_MESSAGE) {
+    event.waitUntil(
+      signOutCleanup().then((remaining) => event.ports[0]?.postMessage({ remaining })),
+    );
   }
 });
 
