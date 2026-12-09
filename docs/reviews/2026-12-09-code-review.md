@@ -77,7 +77,7 @@ Dead code: `getTodayEntryId`, `signInAction`, `updateIntentionAction`, `storedDi
 | U4 | high | `EntryForm` draft effect | Draft autosave is debounced 2s with no flush on unmount or `visibilitychange`. |
 | U5 | high, device | `InactivityTimer` | Returning from background after 30 min signs out at once with no warning; sign-in always returns to `/`. |
 | U6 | high (verified) | `next.config.ts` Permissions-Policy | `microphone=()` blocks in-app dictation. |
-| U7 | high (verified) | `src/app/layout.tsx` | `<html lang='en'>` is fixed. |
+| U7 | not a defect (corrected 2026-12-10) | `src/app/layout.tsx`, `I18nProvider` | The server-rendered `<html lang='en'>` is a placeholder: `I18nProvider` sets `document.documentElement.lang` after hydration, and the root layout stays static so the precached offline page works. The earlier "verified" checked only the layout. |
 | U8 | high | `src/app` | No `error.tsx`; failed transitions show the default English error page. |
 | U9 | medium | worker, `sw.ts` notificationclick | The notification's daily question is lost on tap; it always opens a new window. |
 | U10 | medium, device | no `viewport` export | Safe-area insets are probably 0 on iOS. |
