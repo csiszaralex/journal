@@ -1117,13 +1117,15 @@ export function EntryForm({
           discardDraft();
           // A new summary is written on its own route, so resetting would leave
           // a blank today→today form with no sign the save worked. Land on the
-          // saved entry instead. Daily entries stay put: the home page re-keys
-          // the form on the saved entry's id.
+          // saved entry instead. A daily entry stays on screen as it is: the
+          // refresh above re-keys the home page's form on the saved entry's id,
+          // so it turns into the edit form with the same text. Resetting first
+          // emptied the textarea until then, which read as the text being lost.
           if (isSummary && data.id) {
             toast(d.entry.form.summarySaved);
             router.push(`/entry/${data.id}`);
           } else {
-            resetForm();
+            toast(d.common.saved);
           }
         } else {
           // The edits are persisted now, so the draft has nothing left to protect —
@@ -1139,6 +1141,7 @@ export function EntryForm({
           });
           dispatch({ type: 'DRAFT_DISMISSED' });
           dispatch({ type: 'REFRESH_PICKERS' });
+          toast(d.common.saved);
         }
         onSuccess?.();
       } else {
