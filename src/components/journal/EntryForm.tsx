@@ -273,6 +273,9 @@ interface EntryFormProps {
   initialEntryDates?: string[];
   kind?: EntryKind;
   defaultPeriodStart?: string;
+  /** The day's prompt (the one the reminder asked), shown as the placeholder of a
+   *  new daily entry so an empty page starts with a question, not a blank. */
+  dailyPrompt?: string;
 }
 
 // Summary drafts get their own namespace: a summary can end on a day that also
@@ -432,6 +435,7 @@ export function EntryForm({
   initialEntryDates = [],
   kind = 'daily',
   defaultPeriodStart,
+  dailyPrompt,
 }: EntryFormProps) {
   const d = useI18n();
   // The schema's messages are rendered verbatim under the form, so it is built
@@ -1310,7 +1314,9 @@ export function EntryForm({
           name='text'
           value={state.textValue}
           onChange={(e) => dispatch({ type: 'SET_TEXT', text: e.target.value })}
-          placeholder={d.common.entryTextPlaceholder}
+          placeholder={
+            (!isSummary && !isEdit && dailyPrompt) || d.common.entryTextPlaceholder
+          }
           className='min-h-35 resize-none border-muted/60 bg-muted/20 text-base leading-relaxed placeholder:text-muted-foreground/40 focus-visible:border-ring focus-visible:bg-muted/40'
         />
       </div>

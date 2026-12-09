@@ -10,7 +10,8 @@ import {
   getSummaryRanges,
 } from "@/db/queries/entries";
 import { getSummaryGapDays } from "@/db/queries/settings";
-import { getDict } from "@/i18n/request";
+import { getDict, getLocale } from "@/i18n/request";
+import { pickDailyPrompt } from "@/lib/daily-prompt";
 import { formatISODay, isISODay, journalToday } from "@/lib/date";
 import {
   firstUncoveredDay,
@@ -40,6 +41,10 @@ export default async function TodayPage({
   const selectedDate = isISODay(dateParam) ? dateParam : today;
   const isToday = selectedDate === today;
   const existingEntry = getEntryByDate(selectedDate);
+  // The same question the reminder asked for this day (same date, same index).
+  const dailyPrompt = existingEntry
+    ? undefined
+    : (pickDailyPrompt(selectedDate, await getLocale()) ?? undefined);
   const monthDate = new Date(selectedDate + "T00:00:00");
   const initialEntryDates = getEntryDates(
     format(startOfMonth(monthDate), "yyyy-MM-dd"),
@@ -111,6 +116,7 @@ export default async function TodayPage({
           templates={templates}
           defaultDate={selectedDate}
           initialEntryDates={initialEntryDates}
+          dailyPrompt={dailyPrompt}
         />
       </div>
 

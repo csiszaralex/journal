@@ -12,7 +12,8 @@ import {
   hasNotificationBeenSent,
   recordNotificationSent,
 } from "../db/queries/subscriptions";
-import { sendPush, getPromptCount, composeDailyNotification } from "../lib/push";
+import { sendPush, composeDailyNotification } from "../lib/push";
+import { getPromptCount } from "../lib/daily-prompt";
 import { storedLocale } from "@/i18n/stored";
 import { env } from "../env";
 

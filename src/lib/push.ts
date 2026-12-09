@@ -6,7 +6,7 @@ import { disableSubscription, listSubscriptions } from "@/db/queries/subscriptio
 import { env } from "@/env";
 import { dictionaryFor } from "@/i18n/dictionary";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/locales";
-import promptsData from "../../data/prompts.json";
+import { pickDailyPrompt } from "@/lib/daily-prompt";
 
 let vapidConfigured = false;
 
@@ -64,12 +64,6 @@ export async function dismissNotificationsForDate(date: string): Promise<void> {
   );
 }
 
-const prompts = promptsData as Record<Locale, readonly string[]>;
-
-export function getPromptCount(locale: Locale): number {
-  return prompts[locale]?.length ?? 0;
-}
-
 /**
  * The language a notification to one device should be written in.
  *
@@ -90,29 +84,6 @@ export function localeForSubscription(subscriptionLocale: string | null): Locale
   if (chosen) return chosen;
   if (subscriptionLocale !== null && isLocale(subscriptionLocale)) return subscriptionLocale;
   return DEFAULT_LOCALE;
-}
-
-/**
- * The prompt for a given day, or null when there is nothing to pick from.
- *
- * The index is hashed from the date alone, never from the language, and the two
- * lists in `data/prompts.json` are the same length and index-aligned. So a day
- * asks the same question whichever language is set — switching languages
- * translates the evening's prompt rather than replacing it with an unrelated
- * one, and re-reading an old notification still makes sense against the entry
- * it produced.
- *
- * Returns null rather than a fallback sentence so the copy stays in the
- * dictionary with the rest of it; both callers substitute `push.noPrompts`.
- */
-export function pickDailyPrompt(date: string, locale: Locale): string | null {
-  const pool = prompts[locale] ?? [];
-  if (pool.length === 0) return null;
-  let hash = 0;
-  for (let i = 0; i < date.length; i++) {
-    hash = (hash * 31 + date.charCodeAt(i)) >>> 0;
-  }
-  return pool[hash % pool.length];
 }
 
 /**
