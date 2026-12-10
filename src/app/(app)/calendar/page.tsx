@@ -196,6 +196,12 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
                     ? `/calendar?month=${monthKey}`
                     : `/calendar?month=${monthKey}&day=${dateStr}`
                 }
+                aria-label={d.calendar.dayLabel(
+                  formatISODay(dateStr, d.dates.dayLong, d.dates.locale),
+                  hasEntry,
+                  data?.mood ?? null,
+                )}
+                aria-current={isToday ? 'date' : undefined}
                 className={cn(
                   'group relative flex h-20 flex-col px-1.5 py-1 transition-colors',
                   moodBg ?? 'bg-background',

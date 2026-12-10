@@ -15,6 +15,12 @@ export const calendar = {
   previousMonth: 'Previous month',
   nextMonth: 'Next month',
 
+  /** A day cell's accessible name. The cell shows only the day number, a mood
+   *  colour and an emoji, none of which says whether the day has an entry.
+   *  `date` is already formatted; `mood` is null for a day without a score. */
+  dayLabel: (date: string, hasEntry: boolean, mood: number | null): string =>
+    !hasEntry ? `${date}, no entry` : mood == null ? `${date}, entry` : `${date}, entry, mood ${mood} of 5`,
+
   /** Opens the picked day in the entry form on the Today page. */
   openEntry: 'Open entry',
   /** The selected-day panel with neither an entry of its own nor a summary
