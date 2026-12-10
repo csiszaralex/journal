@@ -85,15 +85,19 @@ export function rateLimit(
 }
 
 /**
- * The client address as the reverse proxy reports it. Spoofable by anything
- * that can reach the container directly, which is acceptable for a throttle:
- * a forged header only buys the forger their own allowance, it cannot lock
- * anyone else out. Falls back to a shared key when no header is present, so an
- * unproxied deployment throttles everyone together rather than not at all.
+ * The client address as the reverse proxy reports it.
+ *
+ * The last X-Forwarded-For entry, not the first: each proxy appends the address
+ * it received the request from, so the last one is written by the proxy in
+ * front of this app (Traefik), while every earlier one is whatever the client
+ * chose to send. Keying on the first let a client rotate a forged value and get
+ * a fresh sign-in allowance per request. Falls back to a shared key when no
+ * header is present, so an unproxied deployment throttles everyone together
+ * rather than not at all.
  */
 export function clientIp(req: Request): string {
   const forwarded = req.headers.get('x-forwarded-for');
-  if (forwarded) return forwarded.split(',')[0].trim();
+  if (forwarded) return forwarded.split(',').at(-1)!.trim();
   return req.headers.get('x-real-ip')?.trim() || 'unknown';
 }
 
