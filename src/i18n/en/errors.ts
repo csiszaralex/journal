@@ -106,6 +106,15 @@ export const errors = {
       tag: (existing: string) => `That name already exists as "${existing}"`,
       emotion: (existing: string) => `That name already exists as "${existing}"`,
     },
+
+    /** Renaming or revoking a session, or renaming or deleting a passkey,
+     *  that another tab or device removed in the meantime. */
+    sessionNotFound: 'This session no longer exists',
+    passkeyNotFound: 'This passkey no longer exists',
+    /** Finishing a passkey registration whose challenge is missing or older
+     *  than its time limit. */
+    passkeyRegistrationExpired: 'The passkey registration timed out. Start again.',
+    passkeyVerificationFailed: 'The passkey could not be verified',
   },
 };
 

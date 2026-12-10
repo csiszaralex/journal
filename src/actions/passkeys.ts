@@ -8,7 +8,8 @@ import {
   generateRegistrationOptions,
   verifyRegistrationResponse,
 } from "@simplewebauthn/server";
-import { authActionClient } from "@/lib/safe-action";
+import { getDict } from "@/i18n/request";
+import { ActionError, authActionClient } from "@/lib/safe-action";
 import { auth } from "@/lib/auth";
 import { db } from "@/db/client";
 import {
@@ -60,7 +61,7 @@ export const renamePasskeyAction = authActionClient
   )
   .action(async ({ parsedInput, ctx }) => {
     const ok = renamePasskey(parsedInput.credentialID, ctx.userId, parsedInput.name);
-    if (!ok) throw new Error("Passkey not found");
+    if (!ok) throw new ActionError((await getDict()).errors.action.passkeyNotFound);
     logAudit("auth.passkey.rename", { user_id: ctx.userId });
     revalidatePath("/settings/sessions");
   });
@@ -68,11 +69,12 @@ export const renamePasskeyAction = authActionClient
 export const deletePasskeyAction = authActionClient
   .inputSchema(z.object({ credentialID: z.string().min(1) }))
   .action(async ({ parsedInput, ctx }) => {
+    const d = await getDict();
     if (countPasskeysForUser(ctx.userId) <= 1) {
-      throw new Error("Cannot delete your last passkey");
+      throw new ActionError(d.sessions.passkeys.deleteDisabledTitle);
     }
     const ok = deletePasskey(parsedInput.credentialID, ctx.userId);
-    if (!ok) throw new Error("Passkey not found");
+    if (!ok) throw new ActionError(d.errors.action.passkeyNotFound);
     db.delete(authAccounts)
       .where(
         and(
@@ -146,12 +148,13 @@ export const verifyPasskeyRegistrationAction = authActionClient
       .where(eq(authVerificationTokens.identifier, identifier))
       .get();
 
-    if (!stored) throw new Error("No pending registration; start over");
+    const d = await getDict();
+    if (!stored) throw new ActionError(d.errors.action.passkeyRegistrationExpired);
     if (stored.expires.getTime() < Date.now()) {
       db.delete(authVerificationTokens)
         .where(eq(authVerificationTokens.identifier, identifier))
         .run();
-      throw new Error("Registration expired; start over");
+      throw new ActionError(d.errors.action.passkeyRegistrationExpired);
     }
 
     const verification = await verifyRegistrationResponse({
@@ -167,7 +170,7 @@ export const verifyPasskeyRegistrationAction = authActionClient
       .run();
 
     if (!verification.verified || !verification.registrationInfo) {
-      throw new Error("Passkey verification failed");
+      throw new ActionError(d.errors.action.passkeyVerificationFailed);
     }
 
     const info = verification.registrationInfo;

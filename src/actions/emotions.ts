@@ -10,12 +10,10 @@ import {
 } from '@/db/queries/emotions';
 import { getDict } from '@/i18n/request';
 import { HEX_COLOR_REGEX } from '@/lib/color';
-import { authActionClient } from '@/lib/safe-action';
+import { ActionError, authActionClient } from '@/lib/safe-action';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { TAXONOMY_NAME_MAX_LENGTH } from '@/lib/taxonomy-config';
-
-type UpdateEmotionResult = { ok: true } | { ok: false; error: string };
 
 export const suggestEmotionsAction = authActionClient
   .inputSchema(z.object({ prefix: z.string() }))
@@ -35,7 +33,7 @@ export const updateEmotionAction = authActionClient
       emoji: z.string().max(16).nullable(),
     }),
   )
-  .action(async ({ parsedInput }): Promise<UpdateEmotionResult> => {
+  .action(async ({ parsedInput }) => {
     try {
       updateEmotion(parsedInput);
       revalidatePath('/settings/tags');
@@ -45,10 +43,7 @@ export const updateEmotionAction = authActionClient
     } catch (err) {
       if (err instanceof EmotionNameConflictError) {
         const d = await getDict();
-        return {
-          ok: false,
-          error: d.errors.action.nameConflict.emotion(err.existingDisplayName),
-        };
+        throw new ActionError(d.errors.action.nameConflict.emotion(err.existingDisplayName));
       }
       throw err;
     }

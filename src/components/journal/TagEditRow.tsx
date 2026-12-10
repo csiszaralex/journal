@@ -78,8 +78,6 @@ export function TagEditRow({ kind, item }: TagEditRowProps) {
       if (result?.data?.ok) {
         setSuccess(true);
         setTimeout(() => setSuccess(false), 1500);
-      } else if (result?.data && !result.data.ok) {
-        setError(result.data.error);
       } else {
         setError(d.tags.row.saveFailed);
       }

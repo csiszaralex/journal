@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { authActionClient } from "@/lib/safe-action";
+import { getDict } from "@/i18n/request";
+import { ActionError, authActionClient } from "@/lib/safe-action";
 import { getCurrentSessionToken } from "@/lib/session-token";
 import { logAudit } from "@/db/queries/audit";
 import {
@@ -24,7 +25,7 @@ export const renameSessionAction = authActionClient
   .action(async ({ parsedInput, ctx }) => {
     const token = resolveSessionToken(parsedInput.handle, ctx.userId);
     if (!token || !renameSession(token, ctx.userId, parsedInput.name)) {
-      throw new Error("Session not found");
+      throw new ActionError((await getDict()).errors.action.sessionNotFound);
     }
     logAudit("auth.session.rename", { user_id: ctx.userId });
     revalidatePath("/settings/sessions");
@@ -33,12 +34,15 @@ export const renameSessionAction = authActionClient
 export const deleteSessionAction = authActionClient
   .inputSchema(z.object({ handle: handleSchema }))
   .action(async ({ parsedInput, ctx }) => {
+    const d = await getDict();
     const token = resolveSessionToken(parsedInput.handle, ctx.userId);
-    if (!token) throw new Error("Session not found");
+    if (!token) throw new ActionError(d.errors.action.sessionNotFound);
     if (token === (await getCurrentSessionToken())) {
-      throw new Error("Cannot revoke the current session");
+      throw new ActionError(d.sessions.active.revokeDisabledTitle);
     }
-    if (!deleteSession(token, ctx.userId)) throw new Error("Session not found");
+    if (!deleteSession(token, ctx.userId)) {
+      throw new ActionError(d.errors.action.sessionNotFound);
+    }
     logAudit("auth.session.revoke", { user_id: ctx.userId });
     revalidatePath("/settings/sessions");
   });

@@ -49,5 +49,10 @@ export const errors: Errors = {
       tag: (existing) => `Ez a név már létezik mint „${existing}”`,
       emotion: (existing) => `Ez a név már létezik mint „${existing}”`,
     },
+
+    sessionNotFound: 'Ez a munkamenet már nem létezik',
+    passkeyNotFound: 'Ez az azonosítókulcs már nem létezik',
+    passkeyRegistrationExpired: 'Az azonosítókulcs regisztrációja lejárt. Kezdd újra.',
+    passkeyVerificationFailed: 'Az azonosítókulcsot nem sikerült ellenőrizni',
   },
 };
