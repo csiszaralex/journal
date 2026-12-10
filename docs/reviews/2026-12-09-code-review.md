@@ -63,6 +63,7 @@ payloads carry no diary text; the image runs as `node` and ships no `.env` or DB
 | D15 | low/medium | settings cards and queries | Each numeric setting copied through 5 layers. |
 | D17 | medium, bug (reported by the owner, verified) | `EntryForm` `handleRegenerateOne` | Regenerating one question sends only the questions currently in the slots, so the model never sees the versions already rejected for that slot and alternates between two topics. Keep the rejected questions per slot and send them as ones to avoid. |
 | D16 | low | EntryCard vs history page; `'daily'|'summary'` 4 times | Small duplications. |
+| D18 | low, contract (found 2026-12-10 while writing tests) | `src/db/queries/entries.ts` `UpdateEntryInput` | Omitted scalars carry over from the current version, but omitted tag, emotion and question lists became empty. Not a live bug: the sync route always sends whole lists, and the form leaves `qa_pairs` out precisely when every answer was cleared, so inheriting would have been wrong. Fixed by making the three lists required, so every caller states the full new state. |
 
 Dead code: `getTodayEntryId`, `signInAction`, `updateIntentionAction`, `storedDict`,
 `resetRateLimits`; `MissingPeriodStartError` is never caught. The repo has no tests.
