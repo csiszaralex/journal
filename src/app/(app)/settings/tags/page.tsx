@@ -15,7 +15,7 @@ export default async function TagsSettingsPage() {
   const emotions = listAllEmotions();
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8 px-4 py-8">
+    <div className='space-y-8'>
       <div className="flex items-center gap-2">
         <Link
           href="/settings"

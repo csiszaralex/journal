@@ -52,7 +52,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Sea
   }
 
   return (
-    <div className='mx-auto max-w-2xl space-y-6 px-4 py-8'>
+    <div className='space-y-6'>
       <div className='flex items-center gap-2'>
         <Link
           href='/settings'

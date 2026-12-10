@@ -27,7 +27,7 @@ export default async function IntentionsPage() {
   const categoryColors = getCategoryColorMap();
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-6 space-y-6">
+    <main className='space-y-6'>
       <h1 className="text-2xl font-semibold">{d.intentions.title}</h1>
       <IntentionForm categoryColors={categoryColors} />
       <Tabs defaultValue="open">

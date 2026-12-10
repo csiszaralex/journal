@@ -23,7 +23,7 @@ export default async function SettingsPage() {
   const templates = listTemplates();
 
   return (
-    <div className='mx-auto max-w-2xl space-y-10 px-4 py-8'>
+    <div className='space-y-10'>
       <h1 className='text-xl font-semibold tracking-tight'>{d.settings.title}</h1>
 
       <div className='grid grid-cols-3 sm:grid-cols-6 gap-2'>
