@@ -1,11 +1,10 @@
 export const dynamic = 'force-dynamic';
 
-import { logAudit } from '@/db/queries/audit';
 import { listEntries, type EntryKind } from '@/db/queries/entries';
 import { listIntentionsForPeriod } from '@/db/queries/intentions';
 import { getProfileBio, listProfileQa } from '@/db/queries/profile';
 import { getAiHistoryEntries, getSummaryGapDays } from '@/db/queries/settings';
-import { getAnthropicClient, QUESTIONS_MODEL } from '@/lib/ai/anthropic';
+import { respondWithForcedTool } from '@/lib/ai/forced-tool';
 import { PROMPT_LANGUAGE, type PromptLanguage } from '@/lib/ai/prompt-language';
 import type { Locale } from '@/i18n/locales';
 import { getDict, getLocale } from '@/i18n/request';
@@ -261,10 +260,6 @@ export const POST = withSession(async (req) => {
   const { todayText, existingQuestions, rejectedQuestions } = parsed.data;
   const count = parsed.data.count ?? 3;
 
-  const toolResponseSchema = z.object({
-    questions: z.array(z.string().min(1)).length(count),
-  });
-
   // The date being written — not necessarily today, since the form supports
   // backdating. Everything (filtering, ages, gap detection) is relative to it.
   const referenceDate = parsed.data.referenceDate ?? journalToday();
@@ -347,72 +342,22 @@ export const POST = withSession(async (req) => {
   );
   const userMessage = profileContext ? `${profileContext}\n\n${baseUserMessage}` : baseUserMessage;
 
-  try {
-    const client = getAnthropicClient();
-    const message = await client.messages.create({
-      model: QUESTIONS_MODEL,
-      max_tokens: 1024,
-      system: [
-        {
-          type: 'text',
-          text: SYSTEM_PROMPT[locale],
-          cache_control: { type: 'ephemeral' },
-        },
-      ],
-      tools: [
-        {
-          name: 'submit_questions',
-          description: lang.questions.toolDescription,
-          input_schema: {
-            type: 'object' as const,
-            properties: {
-              questions: {
-                type: 'array',
-                items: { type: 'string' },
-                minItems: count,
-                maxItems: count,
-              },
-            },
-            required: ['questions'],
-          },
-        },
-      ],
-      tool_choice: { type: 'tool', name: 'submit_questions' },
-      messages: [{ role: 'user', content: userMessage }],
-    });
-
-    const toolUse = message.content.find((b) => b.type === 'tool_use');
-    if (!toolUse) {
-      console.error('[ai/questions] no tool_use block in response');
-      logAudit('ai.questions', { model: QUESTIONS_MODEL, mode, success: false, error: 'no_tool_use' });
-      return NextResponse.json({ error: d.errors.api.aiBadResponse }, { status: 502 });
-    }
-
-    const validated = toolResponseSchema.safeParse(toolUse.input);
-    if (!validated.success) {
-      console.error('[ai/questions] tool_use input failed validation', validated.error);
-      logAudit('ai.questions', {
-        model: QUESTIONS_MODEL,
-        mode,
-        success: false,
-        error: 'validation_failed',
-      });
-      return NextResponse.json({ error: d.errors.api.aiBadResponse }, { status: 502 });
-    }
-
-    logAudit('ai.questions', {
-      model: QUESTIONS_MODEL,
-      mode,
-      input_tokens: message.usage.input_tokens,
-      output_tokens: message.usage.output_tokens,
-      count,
-      success: true,
-    });
-    return NextResponse.json({ questions: validated.data.questions });
-  } catch (err) {
-    console.error('[ai/questions]', err);
-    logAudit('ai.questions', { model: QUESTIONS_MODEL, mode, success: false, error: 'exception' });
-    return NextResponse.json({ error: d.errors.api.internalError }, { status: 500 });
-  }
+  return respondWithForcedTool({
+    event: 'ai.questions',
+    d,
+    system: SYSTEM_PROMPT[locale],
+    user: userMessage,
+    maxTokens: 1024,
+    tool: {
+      name: 'submit_questions',
+      description: lang.questions.toolDescription,
+      // No longer than an entry stores, or the question could not be saved.
+      output: z.object({
+        questions: z.array(z.string().min(1).max(QA_QUESTION_MAX_LENGTH)).length(count),
+      }),
+    },
+    audit: { mode },
+    successAudit: { count },
+  });
 }, { limit: limitAi, limitMessage: (d) => d.errors.api.tooFast });
 

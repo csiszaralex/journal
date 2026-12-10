@@ -1,15 +1,13 @@
 export const dynamic = 'force-dynamic';
 
-import { logAudit } from '@/db/queries/audit';
 import { listProfileQa } from '@/db/queries/profile';
-import { getAnthropicClient, QUESTIONS_MODEL } from '@/lib/ai/anthropic';
+import { respondWithForcedTool } from '@/lib/ai/forced-tool';
 import { PROMPT_LANGUAGE, type PromptLanguage } from '@/lib/ai/prompt-language';
 import type { Locale } from '@/i18n/locales';
 import { getDict, getLocale } from '@/i18n/request';
 import { withSession } from '@/lib/api-route';
 import { PROFILE_QUESTION_MAX_LENGTH, PROFILE_QUESTIONS_PER_GENERATION as PER_GENERATION } from '@/lib/profile-config';
 import { limitAi } from '@/lib/rate-limit';
-import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 /**
@@ -64,84 +62,22 @@ export const POST = withSession(async () => {
     lang.profileQuestions.taskLine,
   ].join('\n');
 
-  const toolResponseSchema = z.object({
-    questions: z
-      .array(z.string().min(1).max(PROFILE_QUESTION_MAX_LENGTH))
-      .min(PER_GENERATION.min)
-      .max(PER_GENERATION.max),
+  return respondWithForcedTool({
+    event: 'ai.profile-questions',
+    d,
+    system: SYSTEM_PROMPT[locale],
+    user: userMessage,
+    maxTokens: 512,
+    tool: {
+      name: 'submit_questions',
+      description: lang.profileQuestions.toolDescription,
+      output: z.object({
+        questions: z
+          .array(z.string().min(1).max(PROFILE_QUESTION_MAX_LENGTH))
+          .min(PER_GENERATION.min)
+          .max(PER_GENERATION.max),
+      }),
+    },
   });
-
-  try {
-    const client = getAnthropicClient();
-    const message = await client.messages.create({
-      model: QUESTIONS_MODEL,
-      max_tokens: 512,
-      system: [
-        {
-          type: 'text',
-          text: SYSTEM_PROMPT[locale],
-          cache_control: { type: 'ephemeral' },
-        },
-      ],
-      tools: [
-        {
-          name: 'submit_questions',
-          description: lang.profileQuestions.toolDescription,
-          input_schema: {
-            type: 'object' as const,
-            properties: {
-              questions: {
-                type: 'array',
-                items: { type: 'string', maxLength: PROFILE_QUESTION_MAX_LENGTH },
-                minItems: PER_GENERATION.min,
-                maxItems: PER_GENERATION.max,
-              },
-            },
-            required: ['questions'],
-          },
-        },
-      ],
-      tool_choice: { type: 'tool', name: 'submit_questions' },
-      messages: [{ role: 'user', content: userMessage }],
-    });
-
-    const toolUse = message.content.find((b) => b.type === 'tool_use');
-    if (!toolUse) {
-      console.error('[ai/profile-questions] no tool_use block in response');
-      logAudit('ai.profile-questions', {
-        model: QUESTIONS_MODEL,
-        success: false,
-        error: 'no_tool_use',
-      });
-      return NextResponse.json({ error: d.errors.api.aiBadResponse }, { status: 502 });
-    }
-
-    const validated = toolResponseSchema.safeParse(toolUse.input);
-    if (!validated.success) {
-      console.error('[ai/profile-questions] tool_use input failed validation', validated.error);
-      logAudit('ai.profile-questions', {
-        model: QUESTIONS_MODEL,
-        success: false,
-        error: 'validation_failed',
-      });
-      return NextResponse.json({ error: d.errors.api.aiBadResponse }, { status: 502 });
-    }
-
-    logAudit('ai.profile-questions', {
-      model: QUESTIONS_MODEL,
-      input_tokens: message.usage.input_tokens,
-      output_tokens: message.usage.output_tokens,
-      success: true,
-    });
-    return NextResponse.json({ questions: validated.data.questions });
-  } catch (err) {
-    console.error('[ai/profile-questions]', err);
-    logAudit('ai.profile-questions', {
-      model: QUESTIONS_MODEL,
-      success: false,
-      error: 'exception',
-    });
-    return NextResponse.json({ error: d.errors.api.internalError }, { status: 500 });
-  }
 }, { limit: limitAi, limitMessage: (d) => d.errors.api.tooFast });
 
