@@ -21,7 +21,8 @@ function setSetting(key: string, value: string): void {
  * anyone who knows the URL, and the one address allowed to register is public
  * knowledge (it is the author of every commit in this repository), so an open
  * registration form is all that stands between a stranger and the journal.
- * Bootstrapping a first passkey does not depend on it — see isRegistrationAllowed.
+ * Bootstrapping a first passkey does not depend on it — see isRegistrationAllowed,
+ * which also says why the toggle rarely has anything left to allow.
  */
 export function getRegistrationEnabled(): boolean {
   return getSetting('registration_enabled', 'false') === 'true';
@@ -31,13 +32,22 @@ export function getRegistrationEnabled(): boolean {
  * Whether the sign-in page may enrol a new passkey right now.
  *
  * With no passkey registered there is nobody who could turn the toggle on, so
- * an empty authenticator table opens registration by itself — that is the only
- * way a fresh install (or a restored backup) can ever be signed into. Once a
- * passkey exists the toggle governs, and it is off unless deliberately enabled.
+ * an empty authenticator table opens registration by itself — that is how a
+ * fresh install gets its first passkey. Once a passkey exists the toggle
+ * governs, and it is off unless deliberately enabled.
  *
- * Note the corollary: losing every passkey re-opens registration. That is the
- * recovery path — it needs no database surgery — but it is also open at exactly
- * the moment the owner is locked out, so re-register promptly.
+ * Auth.js decides too, and more narrowly: signed out, it registers a passkey
+ * only for an email with no `user` row yet (inferWebAuthnOptions in
+ * @auth/core). The signIn callback admits ALLOWED_EMAIL alone, whose row exists
+ * as soon as its first passkey does; so with the toggle on, the sign-in form is
+ * shown but refused. Further passkeys are added signed in, from the sessions
+ * page, which does not go through here.
+ *
+ * Losing every passkey is therefore a lockout, not a reopened door: the owner's
+ * row outlives its passkeys. The app never gets there by itself, as
+ * deletePasskeyAction refuses to delete the last one. The way out is deleting
+ * the owner's `user` row (its accounts, sessions and passkeys cascade; journal
+ * data is not tied to it), after which the next registration starts afresh.
  */
 export function isRegistrationAllowed(): boolean {
   const anyPasskey = db.select({ id: authAuthenticators.credentialID }).from(authAuthenticators).get();
