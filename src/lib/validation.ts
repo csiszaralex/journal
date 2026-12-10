@@ -110,8 +110,26 @@ export function makeEntryInputSchema(d: Dictionary) {
  *  not depend on which language built the schema. */
 export type EntryInput = z.infer<ReturnType<typeof makeEntryInputSchema>>;
 
+// The push services browsers subscribe through. The endpoint is a URL the
+// server later POSTs to, so accepting any URL would let a session point that
+// request anywhere, the containers on the Docker network included.
+const PUSH_SERVICE_HOSTS = [
+  'fcm.googleapis.com', // Chrome, Android
+  'updates.push.services.mozilla.com', // Firefox
+  'web.push.apple.com', // Safari, iOS
+  '.notify.windows.com', // Edge, Windows (per-region subdomains)
+];
+
+function isPushServiceUrl(value: string): boolean {
+  const url = URL.parse(value);
+  if (!url || url.protocol !== 'https:') return false;
+  return PUSH_SERVICE_HOSTS.some((host) =>
+    host.startsWith('.') ? url.hostname.endsWith(host) : url.hostname === host,
+  );
+}
+
 export const pushSubscribeSchema = createInsertSchema(pushSubscriptions, {
-  endpoint: (s) => s.url(),
+  endpoint: (s) => s.url().refine(isPushServiceUrl),
 })
   .pick({
     endpoint: true,
@@ -124,7 +142,9 @@ export const pushSubscribeSchema = createInsertSchema(pushSubscriptions, {
     }),
   });
 
-export const pushUnsubscribeSchema = pushSubscribeSchema.pick({ endpoint: true });
+// Not picked from the subscribe schema: removing a subscription made before the
+// host list existed must still work.
+export const pushUnsubscribeSchema = z.object({ endpoint: z.url() });
 
 export function makeTemplateSchema(d: Dictionary) {
   return createInsertSchema(entryTemplates, {
