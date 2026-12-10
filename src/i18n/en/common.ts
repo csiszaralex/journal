@@ -24,6 +24,11 @@ export const common = {
   /** The empty journal textarea, in the entry form and in the template editor —
    *  the same invitation, so the same words. */
   entryTextPlaceholder: 'Write freely…',
+  /** The ends of a 1 to 5 score row (mood, energy), as the accessible name and
+   *  tooltip of its first and last button: the colours alone do not say which
+   *  end is which. */
+  scoreLow: (score: number) => `${score} (low)`,
+  scoreHigh: (score: number) => `${score} (high)`,
 
   /**
    * Removing an AI-written question, which happens in two places: the questions

@@ -15,6 +15,8 @@ export const common: Common = {
   saved: 'Mentve',
   versionLabel: (n: number) => `v${n}`,
   entryTextPlaceholder: 'Írj szabadon…',
+  scoreLow: (score: number) => `${score} (alacsony)`,
+  scoreHigh: (score: number) => `${score} (magas)`,
 
   deleteQuestion: 'Kérdés törlése',
   deleteQuestionTitle: 'Törlöd ezt a kérdést?',
