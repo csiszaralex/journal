@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useFormStatus } from 'react-dom';
+import { toast } from 'sonner';
 import { Trash2Icon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,6 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { softDeleteEntryAction } from '@/actions/entries';
 import { useI18n } from '@/i18n/provider';
+import { actionFailure } from '@/lib/action-result';
 
 interface DeleteEntryButtonProps {
   entryId: string;
@@ -30,7 +32,13 @@ interface DeleteEntryButtonProps {
 export function DeleteEntryButton({ entryId, dateLabel }: DeleteEntryButtonProps) {
   const d = useI18n();
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const deleteAction = softDeleteEntryAction.bind(null, entryId);
+  async function deleteAction() {
+    const failure = actionFailure(
+      await softDeleteEntryAction({ id: entryId }),
+      d.common.unexpectedError,
+    );
+    if (failure) toast.error(failure);
+  }
   const description = d.entry.delete.description(dateLabel);
 
   return (

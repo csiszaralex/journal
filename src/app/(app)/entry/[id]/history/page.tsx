@@ -7,9 +7,8 @@ import { getDict } from "@/i18n/request";
 import { formatInAppTZ } from "@/lib/date";
 import { ArrowLeftIcon } from "lucide-react";
 import { getEntry, getVersionHistory } from "@/db/queries/entries";
-import { rollbackVersionAction } from "@/actions/entries";
+import { RestoreVersionButton } from "@/components/journal/RestoreVersionButton";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { getContrastTextColor } from "@/lib/color";
 
 export default async function EntryHistoryPage({
@@ -52,11 +51,6 @@ export default async function EntryHistoryPage({
       <div className="space-y-3">
         {versions.map((version) => {
           const isCurrent = version.id === entry.current_version_id;
-          const rollback = rollbackVersionAction.bind(
-            null,
-            id,
-            version.version_number
-          );
 
           return (
             <div
@@ -83,16 +77,10 @@ export default async function EntryHistoryPage({
                 </div>
 
                 {!isCurrent && (
-                  <form action={rollback}>
-                    <Button
-                      type="submit"
-                      variant="outline"
-                      size="xs"
-                      className="h-6 text-xs"
-                    >
-                      {d.history.version.restore}
-                    </Button>
-                  </form>
+                  <RestoreVersionButton
+                    entryId={id}
+                    versionNumber={version.version_number}
+                  />
                 )}
               </div>
 

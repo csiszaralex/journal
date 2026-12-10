@@ -2,7 +2,6 @@
 
 import { logAudit } from '@/db/queries/audit';
 import { getEntryDates, rollbackToVersion, softDeleteEntry } from '@/db/queries/entries';
-import { requireUserId } from '@/lib/auth';
 import { authActionClient } from '@/lib/safe-action';
 import { ISO_MONTH_PATTERN, monthRangeISO } from '@/lib/date';
 import { revalidatePath } from 'next/cache';
@@ -12,25 +11,22 @@ import { z } from 'zod';
 // worker can also replay offline. The actions below cover what the form does
 // not: deletion, rollback, and the date-picker lookup.
 
-const idSchema = z.string().min(1);
+export const softDeleteEntryAction = authActionClient
+  .inputSchema(z.object({ id: z.string().min(1) }))
+  .action(async ({ parsedInput: { id } }) => {
+    softDeleteEntry(id);
+    logAudit('entry.delete', { entry_id: id });
+    revalidatePath('/');
+  });
 
-export async function softDeleteEntryAction(id: string) {
-  await requireUserId();
-  const validId = idSchema.parse(id);
-  softDeleteEntry(validId);
-  logAudit('entry.delete', { entry_id: validId });
-  revalidatePath('/');
-}
-
-export async function rollbackVersionAction(entryId: string, versionNumber: number) {
-  await requireUserId();
-  const validId = idSchema.parse(entryId);
-  const validVersion = z.number().int().min(1).parse(versionNumber);
-  rollbackToVersion(validId, validVersion);
-  logAudit('entry.rollback', { entry_id: validId, version: validVersion });
-  revalidatePath(`/entry/${validId}`);
-  revalidatePath(`/entry/${validId}/history`);
-}
+export const rollbackVersionAction = authActionClient
+  .inputSchema(z.object({ entryId: z.string().min(1), versionNumber: z.number().int().min(1) }))
+  .action(async ({ parsedInput: { entryId, versionNumber } }) => {
+    rollbackToVersion(entryId, versionNumber);
+    logAudit('entry.rollback', { entry_id: entryId, version: versionNumber });
+    revalidatePath(`/entry/${entryId}`);
+    revalidatePath(`/entry/${entryId}/history`);
+  });
 
 /**
  * Returns the dates (yyyy-MM-dd) that have a saved entry within the given month

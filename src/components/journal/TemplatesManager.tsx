@@ -13,7 +13,9 @@ import type { EntryTemplate } from '@/db/queries/templates';
 import { useI18n } from '@/i18n/provider';
 import { cn } from '@/lib/utils';
 import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
-import { useActionState, useEffect, useState } from 'react';
+import { useState, useTransition } from 'react';
+import { toast } from 'sonner';
+import { actionFailure } from '@/lib/action-result';
 
 const SCORE_COLORS: Record<number, string> = {
   1: 'bg-red-500 text-white border-red-500',
@@ -29,19 +31,16 @@ interface Props {
 
 function ScoreRow({
   label,
-  name,
   value,
   onChange,
 }: {
   label: string;
-  name: string;
   value: number | undefined;
   onChange: (v: number | undefined) => void;
 }) {
   return (
     <div className='flex items-center gap-2'>
       <Label className='text-xs text-muted-foreground w-12'>{label}</Label>
-      <input type='hidden' name={name} value={value ?? ''} />
       <div className='flex gap-1'>
         {[1, 2, 3, 4, 5].map((s) => (
           <button
@@ -71,24 +70,33 @@ interface TemplateFormProps {
 function TemplateForm({ editing, onDone }: TemplateFormProps) {
   const d = useI18n();
   const isEdit = !!editing;
-  const action = isEdit ? updateTemplateAction : createTemplateAction;
   const [mood, setMood] = useState<number | undefined>(editing?.default_mood ?? undefined);
   const [energy, setEnergy] = useState<number | undefined>(editing?.default_energy ?? undefined);
-  const [result, formAction, isPending] = useActionState(action, null);
+  const [error, setError] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
 
-  useEffect(() => {
-    if (result?.status === 'success') {
-      onDone();
-    }
-  }, [result, onDone]);
+  function save(formData: FormData) {
+    const fields = {
+      name: String(formData.get('name') ?? ''),
+      text: String(formData.get('text') ?? ''),
+      default_mood: mood ?? null,
+      default_energy: energy ?? null,
+    };
+    startTransition(async () => {
+      const result = editing
+        ? await updateTemplateAction({ id: editing.id, ...fields })
+        : await createTemplateAction(fields);
+      const failure = actionFailure(result, d.common.unexpectedError);
+      setError(failure);
+      if (!failure) onDone();
+    });
+  }
 
   return (
     <form
-      action={formAction}
+      action={save}
       className='space-y-3 rounded-lg border border-border bg-muted/10 p-4'
     >
-      {isEdit && <input type='hidden' name='id' value={editing.id} />}
-
       <div className='space-y-1'>
         <Label className='text-xs text-muted-foreground'>{d.settings.templates.nameLabel}</Label>
         <Input
@@ -113,21 +121,17 @@ function TemplateForm({ editing, onDone }: TemplateFormProps) {
       <div className='flex gap-6'>
         <ScoreRow
           label={d.settings.templates.moodLabel}
-          name='default_mood'
           value={mood}
           onChange={setMood}
         />
         <ScoreRow
           label={d.settings.templates.energyLabel}
-          name='default_energy'
           value={energy}
           onChange={setEnergy}
         />
       </div>
 
-      {result?.status === 'error' && (
-        <p className='text-xs text-destructive'>{result.message}</p>
-      )}
+      {error && <p className='text-xs text-destructive'>{error}</p>}
 
       <div className='flex gap-2'>
         <Button type='submit' size='sm' disabled={isPending}>
@@ -192,7 +196,15 @@ export function TemplatesManager({ templates }: Props) {
                 >
                   <PencilIcon className='size-3.5' />
                 </Button>
-                <form action={async () => { await deleteTemplateAction(t.id); }}>
+                <form
+                  action={async () => {
+                    const failure = actionFailure(
+                      await deleteTemplateAction({ id: t.id }),
+                      d.common.unexpectedError,
+                    );
+                    if (failure) toast.error(failure);
+                  }}
+                >
                   <Button
                     type='submit'
                     variant='ghost'
