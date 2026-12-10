@@ -1,6 +1,6 @@
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/sonner';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { APP_NAME } from '@/lib/brand';
@@ -27,6 +27,11 @@ export const metadata: Metadata = {
     title: appTitle,
   },
 };
+
+// Lets the page draw under the notch and the home indicator, so that the
+// env(safe-area-inset-*) paddings on the header and the bottom nav get real
+// values instead of 0. Width and initial scale keep their defaults.
+export const viewport: Viewport = { viewportFit: 'cover' };
 
 export default function RootLayout({
   children,

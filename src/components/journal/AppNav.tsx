@@ -48,7 +48,7 @@ export function AppNav() {
   return (
     <>
       {/* Top header */}
-      <header className='sticky top-0 z-40 border-b border-border bg-background/80 backdrop-blur-sm'>
+      <header className='sticky top-0 z-40 border-b border-border bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-sm'>
         <div className='mx-auto flex h-12 max-w-2xl items-center justify-between px-4'>
           <Link href='/' className='flex items-center gap-2 text-sm font-semibold tracking-tight text-foreground'>
             {/* Decorative: the wordmark beside it already names the app, and an
@@ -85,7 +85,7 @@ export function AppNav() {
       </header>
 
       {/* Mobile bottom nav */}
-      <nav className='fixed bottom-0 left-0 right-0 z-40 flex border-t border-border bg-background/95 backdrop-blur-sm sm:hidden'>
+      <nav className='fixed bottom-0 left-0 right-0 z-40 flex border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm sm:hidden'>
         {primaryNavItems.map(({ href, icon: Icon, labelKey }) => (
           <Link
             key={href}

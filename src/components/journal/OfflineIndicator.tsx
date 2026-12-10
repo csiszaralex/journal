@@ -48,7 +48,7 @@ export function OfflineIndicator() {
   if (!offline) return null;
 
   return (
-    <div className='fixed bottom-16 left-0 right-0 z-50 flex items-center justify-center md:bottom-0'>
+    <div className='fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] left-0 right-0 z-50 flex items-center justify-center md:bottom-0'>
       <div className='mx-4 mb-4 flex items-center gap-2 rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-3 py-2 text-xs text-yellow-600 dark:text-yellow-400'>
         <WifiOffIcon className='size-3.5 shrink-0' />
         <span>{d.nav.offlineBanner}</span>
