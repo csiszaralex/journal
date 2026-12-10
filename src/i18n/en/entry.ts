@@ -40,6 +40,9 @@ export const entry = {
     energyLabel: (forPeriod: boolean): string =>
       forPeriod ? 'Energy (for the whole period)' : 'Energy',
 
+    /** The textarea's accessible name. It has no visible label: the placeholder
+     *  invites, and the field is the page's obvious main input. */
+    textLabel: (forPeriod: boolean): string => (forPeriod ? 'Summary text' : 'Entry text'),
     tagsLabel: 'Tags',
     emotionsLabel: 'Emotions',
     /** Asks the AI for emotions that fit what has been written so far. */

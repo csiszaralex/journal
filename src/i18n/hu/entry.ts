@@ -16,6 +16,7 @@ export const entry: Entry = {
     moodLabel: (forPeriod) => (forPeriod ? 'Hangulat (az időszak egészére)' : 'Hangulat'),
     energyLabel: (forPeriod) => (forPeriod ? 'Energia (az időszak egészére)' : 'Energia'),
 
+    textLabel: (forPeriod) => (forPeriod ? 'Az összegzés szövege' : 'A bejegyzés szövege'),
     tagsLabel: 'Címkék',
     emotionsLabel: 'Érzelmek',
     aiSuggest: 'AI javaslat',
