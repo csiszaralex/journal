@@ -1,16 +1,12 @@
 'use server';
 
 import { logAudit } from '@/db/queries/audit';
-import {
-  setAiHistoryEntries,
-  setLocale,
-  setRegistrationEnabled,
-  setSummaryGapDays,
-} from '@/db/queries/settings';
+import { setLocale, setNumericSetting, setRegistrationEnabled } from '@/db/queries/settings';
 import { LOCALES } from '@/i18n/locales';
-import { AI_HISTORY_ENTRIES_MAX, AI_HISTORY_ENTRIES_MIN } from '@/lib/ai/history-config';
+import { AI_HISTORY_ENTRIES } from '@/lib/ai/history-config';
+import { numericSettingInput } from '@/lib/numeric-setting';
 import { authActionClient } from '@/lib/safe-action';
-import { SUMMARY_GAP_DAYS_MAX, SUMMARY_GAP_DAYS_MIN } from '@/lib/summary-config';
+import { SUMMARY_GAP_DAYS } from '@/lib/summary-config';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
@@ -33,27 +29,19 @@ export const setLocaleAction = authActionClient
   });
 
 export const setAiHistoryEntriesAction = authActionClient
-  .inputSchema(
-    z.object({
-      entries: z.number().int().min(AI_HISTORY_ENTRIES_MIN).max(AI_HISTORY_ENTRIES_MAX),
-    }),
-  )
-  .action(async ({ parsedInput }) => {
-    setAiHistoryEntries(parsedInput.entries);
+  .inputSchema(numericSettingInput(AI_HISTORY_ENTRIES))
+  .action(async ({ parsedInput: { value } }) => {
+    setNumericSetting(AI_HISTORY_ENTRIES, value);
     revalidatePath('/settings');
-    logAudit('settings.ai_history_entries.set', { entries: parsedInput.entries });
+    logAudit('settings.ai_history_entries.set', { entries: value });
   });
 
 export const setSummaryGapDaysAction = authActionClient
-  .inputSchema(
-    z.object({
-      days: z.number().int().min(SUMMARY_GAP_DAYS_MIN).max(SUMMARY_GAP_DAYS_MAX),
-    }),
-  )
-  .action(async ({ parsedInput }) => {
-    setSummaryGapDays(parsedInput.days);
+  .inputSchema(numericSettingInput(SUMMARY_GAP_DAYS))
+  .action(async ({ parsedInput: { value } }) => {
+    setNumericSetting(SUMMARY_GAP_DAYS, value);
     revalidatePath('/settings');
     revalidatePath('/');
-    logAudit('settings.summary_gap_days.set', { days: parsedInput.days });
+    logAudit('settings.summary_gap_days.set', { days: value });
   });
 

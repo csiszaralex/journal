@@ -3,10 +3,15 @@
 // them without pulling in the DB client.
 
 import { daysBetweenISO, shiftDaysISO, journalToday } from './date';
+import type { NumericSetting } from './numeric-setting';
 
-export const SUMMARY_GAP_DAYS_DEFAULT = 7;
-export const SUMMARY_GAP_DAYS_MIN = 3;
-export const SUMMARY_GAP_DAYS_MAX = 60;
+/** Days without an entry after which the home page offers a summary. */
+export const SUMMARY_GAP_DAYS: NumericSetting = {
+  key: 'summary_gap_days',
+  default: 7,
+  min: 3,
+  max: 60,
+};
 
 /** Prior entries fed to the AI when writing a summary. Not user-configurable. */
 export const SUMMARY_HISTORY_ENTRIES = 12;
@@ -45,7 +50,7 @@ export function getDefaultSummaryPeriod(
   const to = shiftDaysISO(today, -1);
   const derivedFrom = lastDailyDate
     ? nextDay(lastDailyDate)
-    : shiftDaysISO(today, -SUMMARY_GAP_DAYS_DEFAULT);
+    : shiftDaysISO(today, -SUMMARY_GAP_DAYS.default);
   return { from: derivedFrom > to ? to : derivedFrom, to };
 }
 

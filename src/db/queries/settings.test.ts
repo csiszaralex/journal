@@ -1,0 +1,56 @@
+import { describe, expect, it, vi } from 'vitest';
+import { db } from '@/db/client';
+import { appSettings } from '@/db/schema';
+import { AI_HISTORY_ENTRIES } from '@/lib/ai/history-config';
+import { SUMMARY_GAP_DAYS } from '@/lib/summary-config';
+import { getNumericSetting, setNumericSetting } from './settings';
+
+vi.mock('@/lib/auth', () => ({ requireUserId: async () => 'u1' }));
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
+vi.mock('@/i18n/request', async () => ({
+  getDict: async () => (await import('@/i18n/dictionary')).dictionaryFor('en'),
+}));
+
+const { setAiHistoryEntriesAction, setSummaryGapDaysAction } = await import('@/actions/settings');
+
+function storeRaw(key: string, value: string) {
+  db.insert(appSettings)
+    .values({ key, value })
+    .onConflictDoUpdate({ target: appSettings.key, set: { value } })
+    .run();
+}
+
+describe.each([
+  { name: 'AI history entries', setting: AI_HISTORY_ENTRIES, action: setAiHistoryEntriesAction },
+  { name: 'summary gap days', setting: SUMMARY_GAP_DAYS, action: setSummaryGapDaysAction },
+])('$name', ({ setting, action }) => {
+  it('reads the default until one is stored', () => {
+    expect(getNumericSetting(setting)).toBe(setting.default);
+  });
+
+  it('stores what the action is given within the range', async () => {
+    const res = await action({ value: setting.max });
+    expect(res.validationErrors).toBeUndefined();
+    expect(getNumericSetting(setting)).toBe(setting.max);
+  });
+
+  it('refuses a value outside the range', async () => {
+    const res = await action({ value: setting.max + 1 });
+    expect(res.validationErrors).toBeDefined();
+    expect(getNumericSetting(setting)).toBe(setting.max);
+  });
+
+  it('clamps and rounds what it stores', () => {
+    setNumericSetting(setting, setting.min - 5);
+    expect(getNumericSetting(setting)).toBe(setting.min);
+    setNumericSetting(setting, setting.min + 0.6);
+    expect(getNumericSetting(setting)).toBe(setting.min + 1);
+  });
+
+  it('reads a stored row out of range as the nearest bound, and junk as the default', () => {
+    storeRaw(setting.key, String(setting.max + 100));
+    expect(getNumericSetting(setting)).toBe(setting.max);
+    storeRaw(setting.key, 'sok');
+    expect(getNumericSetting(setting)).toBe(setting.default);
+  });
+});

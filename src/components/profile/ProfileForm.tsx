@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import type { ProfileQaItem } from '@/db/queries/profile';
 import { useI18n } from '@/i18n/provider';
+import { PROFILE_ANSWER_MAX_LENGTH, PROFILE_BIO_MAX_LENGTH } from '@/lib/profile-config';
 import { CircleMinus, Sparkles } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
@@ -111,7 +112,7 @@ export function ProfileForm({ initialBio, initialQaItems }: Props) {
           onBlur={handleBioBlur}
           placeholder={d.profile.bio.placeholder}
           className='resize-y'
-          maxLength={10000}
+          maxLength={PROFILE_BIO_MAX_LENGTH}
         />
       </div>
 
@@ -140,7 +141,7 @@ export function ProfileForm({ initialBio, initialQaItems }: Props) {
               onChange={(e) => handleAnswerChange(item.id, e.target.value)}
               onBlur={(e) => handleAnswerBlur(item.id, e.target.value)}
               placeholder={d.profile.qa.answerPlaceholder}
-              maxLength={2000}
+              maxLength={PROFILE_ANSWER_MAX_LENGTH}
               className='resize-y'
             />
           </div>

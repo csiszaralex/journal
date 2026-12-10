@@ -2,7 +2,12 @@
 // follow-up questions. Kept free of server/DB imports so the settings UI can
 // import these constants without pulling the DB client into the client bundle.
 
-export const AI_HISTORY_ENTRIES_DEFAULT = 3;
-export const AI_HISTORY_ENTRIES_MIN = 1;
-export const AI_HISTORY_ENTRIES_MAX = 14;
+import type { NumericSetting } from '@/lib/numeric-setting';
+
+export const AI_HISTORY_ENTRIES: NumericSetting = {
+  key: 'ai_history_entries',
+  default: 3,
+  min: 1,
+  max: 14,
+};
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  SUMMARY_GAP_DAYS_DEFAULT,
+  SUMMARY_GAP_DAYS,
   firstUncoveredDay,
   getDefaultSummaryPeriod,
   inclusiveDayCount,
@@ -23,7 +23,7 @@ describe('getDefaultSummaryPeriod', () => {
 
   it('falls back to the default window without any daily entry', () => {
     expect(getDefaultSummaryPeriod(null, '2026-05-10')).toEqual({
-      from: `2026-05-${String(10 - SUMMARY_GAP_DAYS_DEFAULT).padStart(2, '0')}`,
+      from: `2026-05-${String(10 - SUMMARY_GAP_DAYS.default).padStart(2, '0')}`,
       to: '2026-05-09',
     });
   });

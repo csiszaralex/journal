@@ -9,7 +9,7 @@ import {
   getStreakInfo,
   getSummaryRanges,
 } from "@/db/queries/entries";
-import { getSummaryGapDays } from "@/db/queries/settings";
+import { getNumericSetting } from "@/db/queries/settings";
 import { getDict, getLocale } from "@/i18n/request";
 import { pickDailyPrompt } from "@/lib/daily-prompt";
 import { formatISODay, isISODay, journalToday, monthRangeISO, parseISODay } from "@/lib/date";
@@ -17,6 +17,7 @@ import {
   firstUncoveredDay,
   getDefaultSummaryPeriod,
   inclusiveDayCount,
+  SUMMARY_GAP_DAYS,
 } from "@/lib/summary-config";
 import { listTemplates } from "@/db/queries/templates";
 import { EntryForm } from "@/components/journal/EntryForm";
@@ -50,7 +51,7 @@ export default async function TodayPage({
   const templates = listTemplates();
   const { streak, wroteToday } = getStreakInfo();
   const { lastDailyDate, gapDays } = getGapInfo();
-  const gapThreshold = getSummaryGapDays();
+  const gapThreshold = getNumericSetting(SUMMARY_GAP_DAYS);
   // getGapInfo stays daily-only — it is the honest "days since you last wrote".
   // Only the *offer* is gated on coverage: the banner asks for a recap of the
   // silence, so once a summary covers that silence there is nothing left to

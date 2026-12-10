@@ -4,18 +4,16 @@ import { requirePageSession } from '@/lib/auth';
 import { ExportButtons } from '@/components/journal/ExportButtons';
 import { RegistrationToggle } from '@/components/journal/RegistrationToggle';
 import { TemplatesManager } from '@/components/journal/TemplatesManager';
-import { AiHistoryEntriesCard } from '@/components/settings/AiHistoryEntriesCard';
 import { InstallAppCollapsible } from '@/components/settings/InstallAppCollapsible';
 import { KeyboardShortcutsCollapsible } from '@/components/settings/KeyboardShortcutsCollapsible';
 import { LocaleCard } from '@/components/settings/LocaleCard';
 import { SettingsCard } from '@/components/settings/SettingsCard';
-import { SummaryGapDaysCard } from '@/components/settings/SummaryGapDaysCard';
+import { NumericSettingCard } from '@/components/settings/NumericSettingCard';
 import { ThemeCard } from '@/components/settings/ThemeCard';
-import {
-  getAiHistoryEntries,
-  getRegistrationEnabled,
-  getSummaryGapDays,
-} from '@/db/queries/settings';
+import { setAiHistoryEntriesAction, setSummaryGapDaysAction } from '@/actions/settings';
+import { getNumericSetting, getRegistrationEnabled } from '@/db/queries/settings';
+import { AI_HISTORY_ENTRIES } from '@/lib/ai/history-config';
+import { SUMMARY_GAP_DAYS } from '@/lib/summary-config';
 import { listTemplates } from '@/db/queries/templates';
 import { getDict, getLocale } from '@/i18n/request';
 
@@ -25,8 +23,6 @@ export default async function SettingsPage() {
   const locale = await getLocale();
   const templates = listTemplates();
   const registrationEnabled = getRegistrationEnabled();
-  const aiHistoryEntries = getAiHistoryEntries();
-  const summaryGapDays = getSummaryGapDays();
 
   return (
     <div className='mx-auto max-w-2xl space-y-10 px-4 py-8'>
@@ -50,8 +46,18 @@ export default async function SettingsPage() {
 
       <section className='space-y-3'>
         <h2 className='text-sm font-medium'>{d.settings.sections.ai}</h2>
-        <AiHistoryEntriesCard value={aiHistoryEntries} />
-        <SummaryGapDaysCard value={summaryGapDays} />
+        <NumericSettingCard
+          setting={AI_HISTORY_ENTRIES}
+          value={getNumericSetting(AI_HISTORY_ENTRIES)}
+          text='historyEntries'
+          save={setAiHistoryEntriesAction}
+        />
+        <NumericSettingCard
+          setting={SUMMARY_GAP_DAYS}
+          value={getNumericSetting(SUMMARY_GAP_DAYS)}
+          text='summaryGap'
+          save={setSummaryGapDaysAction}
+        />
       </section>
 
       <section className='space-y-3'>

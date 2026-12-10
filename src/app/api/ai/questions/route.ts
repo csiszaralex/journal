@@ -3,7 +3,8 @@ export const dynamic = 'force-dynamic';
 import { listEntries, type EntryKind } from '@/db/queries/entries';
 import { listIntentionsForPeriod } from '@/db/queries/intentions';
 import { getProfileBio, listProfileQa } from '@/db/queries/profile';
-import { getAiHistoryEntries, getSummaryGapDays } from '@/db/queries/settings';
+import { getNumericSetting } from '@/db/queries/settings';
+import { AI_HISTORY_ENTRIES } from '@/lib/ai/history-config';
 import { exactList, respondWithForcedTool } from '@/lib/ai/forced-tool';
 import { PROMPT_LANGUAGE, type PromptLanguage } from '@/lib/ai/prompt-language';
 import type { Locale } from '@/i18n/locales';
@@ -11,7 +12,7 @@ import { getDict, getLocale } from '@/i18n/request';
 import { withSession } from '@/lib/api-route';
 import { limitAi } from '@/lib/rate-limit';
 import { ISO_DAY_PATTERN, daysBetweenISO, journalToday, shiftDaysISO } from '@/lib/date';
-import { SUMMARY_HISTORY_ENTRIES } from '@/lib/summary-config';
+import { SUMMARY_GAP_DAYS, SUMMARY_HISTORY_ENTRIES } from '@/lib/summary-config';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
@@ -265,9 +266,9 @@ export const POST = withSession(async (req) => {
   const referenceDate = parsed.data.referenceDate ?? journalToday();
 
   // How many prior entries to feed the AI (configurable in Settings).
-  const historyEntries = getAiHistoryEntries();
+  const historyEntries = getNumericSetting(AI_HISTORY_ENTRIES);
   // The gap threshold that also drives the home-page banner (single knob).
-  const gapThreshold = getSummaryGapDays();
+  const gapThreshold = getNumericSetting(SUMMARY_GAP_DAYS);
   const periodStart = parsed.data.periodStart;
   // Over-fetch so the reference day + entries with nothing written can be filtered
   // out before slicing.

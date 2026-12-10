@@ -9,12 +9,17 @@ import {
   updateProfileQaAnswer,
 } from '@/db/queries/profile';
 import { authActionClient } from '@/lib/safe-action';
-import { PROFILE_QUESTION_MAX_LENGTH, PROFILE_QUESTIONS_PER_GENERATION } from '@/lib/profile-config';
+import {
+  PROFILE_ANSWER_MAX_LENGTH,
+  PROFILE_BIO_MAX_LENGTH,
+  PROFILE_QUESTION_MAX_LENGTH,
+  PROFILE_QUESTIONS_PER_GENERATION,
+} from '@/lib/profile-config';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
 export const setProfileBioAction = authActionClient
-  .inputSchema(z.object({ bio: z.string().max(10000) }))
+  .inputSchema(z.object({ bio: z.string().max(PROFILE_BIO_MAX_LENGTH) }))
   .action(async ({ parsedInput }) => {
     setProfileBio(parsedInput.bio);
     logAudit('profile.bio.update');
@@ -41,7 +46,7 @@ export const updateProfileQaAnswerAction = authActionClient
   .inputSchema(
     z.object({
       id: z.number().int().positive(),
-      answer: z.string().max(2000),
+      answer: z.string().max(PROFILE_ANSWER_MAX_LENGTH),
     }),
   )
   .action(async ({ parsedInput }) => {

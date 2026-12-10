@@ -1,25 +1,8 @@
-import {
-  AI_HISTORY_ENTRIES_DEFAULT,
-  AI_HISTORY_ENTRIES_MAX,
-  AI_HISTORY_ENTRIES_MIN,
-} from '@/lib/ai/history-config';
-import {
-  SUMMARY_GAP_DAYS_DEFAULT,
-  SUMMARY_GAP_DAYS_MAX,
-  SUMMARY_GAP_DAYS_MIN,
-} from '@/lib/summary-config';
 import { isLocale, type Locale } from '@/i18n/locales';
+import { clampSetting, type NumericSetting } from '@/lib/numeric-setting';
 import { eq } from 'drizzle-orm';
 import { db } from '../client';
 import { appSettings, authAuthenticators } from '../schema';
-
-function clampHistoryEntries(n: number): number {
-  return Math.min(AI_HISTORY_ENTRIES_MAX, Math.max(AI_HISTORY_ENTRIES_MIN, n));
-}
-
-function clampGapDays(n: number): number {
-  return Math.min(SUMMARY_GAP_DAYS_MAX, Math.max(SUMMARY_GAP_DAYS_MIN, n));
-}
 
 function getSetting(key: string, fallback: string): string {
   const row = db.select().from(appSettings).where(eq(appSettings.key, key)).get();
@@ -65,14 +48,19 @@ export function setRegistrationEnabled(enabled: boolean): void {
   setSetting('registration_enabled', enabled ? 'true' : 'false');
 }
 
-export function getAiHistoryEntries(): number {
-  const n = Number.parseInt(getSetting('ai_history_entries', String(AI_HISTORY_ENTRIES_DEFAULT)), 10);
-  if (Number.isNaN(n)) return AI_HISTORY_ENTRIES_DEFAULT;
-  return clampHistoryEntries(n);
+/**
+ * A numeric setting's stored value, or its default. A stored row outside the
+ * range (an older range, a hand edit) reads as the nearest bound, and one that
+ * is not a number at all as the default.
+ */
+export function getNumericSetting(setting: NumericSetting): number {
+  const n = Number.parseInt(getSetting(setting.key, String(setting.default)), 10);
+  if (Number.isNaN(n)) return setting.default;
+  return clampSetting(setting, n);
 }
 
-export function setAiHistoryEntries(entries: number): void {
-  setSetting('ai_history_entries', String(clampHistoryEntries(Math.round(entries))));
+export function setNumericSetting(setting: NumericSetting, value: number): void {
+  setSetting(setting.key, String(clampSetting(setting, value)));
 }
 
 /**
@@ -92,14 +80,3 @@ export function getStoredLocale(): Locale | null {
 export function setLocale(locale: Locale): void {
   setSetting('locale', locale);
 }
-
-export function getSummaryGapDays(): number {
-  const n = Number.parseInt(getSetting('summary_gap_days', String(SUMMARY_GAP_DAYS_DEFAULT)), 10);
-  if (Number.isNaN(n)) return SUMMARY_GAP_DAYS_DEFAULT;
-  return clampGapDays(n);
-}
-
-export function setSummaryGapDays(days: number): void {
-  setSetting('summary_gap_days', String(clampGapDays(Math.round(days))));
-}
-
