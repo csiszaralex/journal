@@ -23,12 +23,20 @@ import {
   deletePasskey,
   renamePasskey,
 } from "@/db/queries/passkeys";
+import { configuredAppOrigin } from "@/lib/app-origin";
 import { friendlyNameFromUA } from "@/lib/user-agent";
 
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 const RP_NAME = "Journal";
 
+// The relying party a passkey is bound to. From AUTH_URL when it is set, as in
+// production: the Host header there is whatever the proxy forwards, and a
+// passkey must never be registered for or checked against a name a request
+// chose. The headers remain the fallback for `next dev`, which has no AUTH_URL.
 async function deriveRpAndOrigin(): Promise<{ rpID: string; origin: string }> {
+  const configured = configuredAppOrigin();
+  if (configured) return { rpID: configured.hostname, origin: configured.origin };
+
   const h = await headers();
   const host = h.get("host") ?? "localhost:3000";
   const proto =
