@@ -22,6 +22,30 @@ export function toolInputSchema(output: z.ZodObject) {
 }
 
 /**
+ * The model now and then sends an array or object field as its JSON text
+ * (`"[\"a\",\"b\"]"` instead of `["a","b"]`), schema or not. Such a field is
+ * parsed back before the check; anything that still does not fit is refused
+ * by it as before. Returns the input with the names of the fields it parsed.
+ */
+function parseStringifiedFields(output: z.ZodObject, input: unknown) {
+  const parsed: string[] = [];
+  if (!input || typeof input !== 'object') return { input, parsed };
+  const fixed: Record<string, unknown> = { ...input };
+  for (const [key, field] of Object.entries(output.shape)) {
+    const value = fixed[key];
+    if (typeof value !== 'string') continue;
+    if (!(field instanceof z.ZodArray || field instanceof z.ZodObject)) continue;
+    try {
+      fixed[key] = JSON.parse(value);
+      parsed.push(key);
+    } catch {
+      // Not JSON: left as it is, for the check to refuse.
+    }
+  }
+  return { input: fixed, parsed };
+}
+
+/**
  * Calls the model with one tool it must use, and answers the request with the
  * tool's input once it passes `tool.output`.
  *
@@ -67,7 +91,8 @@ export async function respondWithForcedTool<Output extends z.ZodObject>(options:
       return NextResponse.json({ error: d.errors.api.aiBadResponse }, { status: 502 });
     }
 
-    const validated = tool.output.safeParse(toolUse.input);
+    const { input, parsed } = parseStringifiedFields(tool.output, toolUse.input);
+    const validated = tool.output.safeParse(input);
     if (!validated.success) {
       console.error(logTag, 'tool_use input failed validation', validated.error);
       logAudit(event, { ...base, success: false, error: 'validation_failed' });
@@ -79,6 +104,8 @@ export async function respondWithForcedTool<Output extends z.ZodObject>(options:
       input_tokens: message.usage.input_tokens,
       output_tokens: message.usage.output_tokens,
       ...options.successAudit,
+      // How often the model needs this, measured where it happens.
+      ...(parsed.length > 0 && { stringified_fields: parsed }),
       success: true,
     });
     return NextResponse.json(validated.data);

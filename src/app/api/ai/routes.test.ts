@@ -114,6 +114,23 @@ describe.each(routes)('POST /api/ai/$name', (r) => {
     });
   });
 
+  it('reads an array the model sent as its JSON text, and audits the repair', async () => {
+    const [field, value] = Object.entries(r.good)[0];
+    create.mockResolvedValue(toolAnswer({ [field]: JSON.stringify(value) }));
+    const res = await post(r.handler, r.body);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(r.good);
+    expect(lastAudit().metadata).toMatchObject({ success: true, stringified_fields: [field] });
+  });
+
+  it('still refuses a string that is not the expected JSON', async () => {
+    const [field] = Object.keys(r.good);
+    create.mockResolvedValue(toolAnswer({ [field]: 'nem tomb' }));
+    const res = await post(r.handler, r.body);
+    expect(res.status).toBe(502);
+    expect(lastAudit().metadata).toMatchObject({ success: false, error: 'validation_failed' });
+  });
+
   it('answers 502 when the model skips the tool', async () => {
     create.mockResolvedValue({ content: [{ type: 'text', text: 'no' }], usage: {} });
     const res = await post(r.handler, r.body);
