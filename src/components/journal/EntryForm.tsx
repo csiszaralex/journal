@@ -1,28 +1,26 @@
 'use client';
 
 import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
 import { Label } from '@/components/ui/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
 import type { EntryWithVersion } from '@/db/queries/entries';
 import type { EntryKind } from '@/lib/entry-kind';
 import type { EntryTemplate } from '@/db/queries/templates';
 import { useI18n } from '@/i18n/provider';
-import { formatISODay, journalToday, parseISODay } from '@/lib/date';
+import { journalToday } from '@/lib/date';
 import { cn } from '@/lib/utils';
 import { makeEntryInputSchema } from '@/lib/validation';
 import { z } from 'zod';
-import { format, addDays } from 'date-fns';
-import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon, HistoryIcon, Sparkles } from 'lucide-react';
-import Link from 'next/link';
+import { Sparkles } from 'lucide-react';
 import { useReducer, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { createId } from '@paralleldrive/cuid2';
 import { TagCombobox } from './TagCombobox';
 import { EmotionCombobox } from './EmotionCombobox';
-import { TemplateSelector } from './TemplateSelector';
+import { EntryFormHeader } from './EntryFormHeader';
+import { EntryDateNav } from './EntryDateNav';
+import { ScoreRow } from './ScoreRow';
 import { EntryQuestions } from './EntryQuestions';
 import { useEntryQuestions } from './useEntryQuestions';
 import { useEntryDraft } from './useEntryDraft';
@@ -32,15 +30,6 @@ import { snapshotsEqual, type EntrySnapshot } from '@/lib/entry-draft';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { OFFLINE_QUEUE_KEY, onQueueFlushed } from '@/lib/offline';
 import { suggestEmotionsAction } from '@/actions/emotions';
-import { getEntryDatesAction } from '@/actions/entries';
-
-const SCORE_COLORS: Record<number, string> = {
-  1: 'bg-red-500 text-white border-red-500',
-  2: 'bg-orange-500 text-white border-orange-500',
-  3: 'bg-yellow-500 text-white border-yellow-500',
-  4: 'bg-green-500 text-white border-green-500',
-  5: 'bg-emerald-500 text-white border-emerald-500',
-};
 
 interface EntryFormProps {
   entry?: EntryWithVersion;
@@ -79,7 +68,6 @@ export function EntryForm({
   const [isPending, setIsPending] = useState(false);
   const [isGeneratingEmotions, setIsGeneratingEmotions] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
-  const [calendarOpen, setCalendarOpen] = useState(false);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   // Set only after a NEW SUMMARY is queued offline: it stays on screen instead of
   // resetting, so this is what tells the user the save landed — and stops a second
@@ -88,35 +76,6 @@ export function EntryForm({
   // What the form held when it was queued offline, to tell whether anything was
   // typed since (see the onQueueFlushed effect).
   const queuedSnapshotRef = useRef<EntrySnapshot | null>(null);
-
-  // Dates (yyyy-MM-dd) known to have a saved entry, cached per month ("YYYY-MM").
-  // Seeded with the selected month (preloaded server-side); other months are
-  // fetched lazily as the date picker is paged.
-  const initialMonthKey = (entry?.version.entry_date ?? defaultDate ?? todayStr).slice(0, 7);
-  const [entryDatesByMonth, setEntryDatesByMonth] = useState<Record<string, Set<string>>>(
-    () => ({ [initialMonthKey]: new Set(initialEntryDates) }),
-  );
-  const loadingMonthsRef = useRef<Set<string>>(new Set());
-
-  async function ensureMonthLoaded(month: Date) {
-    const key = format(month, 'yyyy-MM');
-    if (entryDatesByMonth[key] || loadingMonthsRef.current.has(key)) return;
-    loadingMonthsRef.current.add(key);
-    try {
-      const res = await getEntryDatesAction({ month: key });
-      const dates = res?.data ?? [];
-      setEntryDatesByMonth((prev) => ({ ...prev, [key]: new Set(dates) }));
-    } finally {
-      loadingMonthsRef.current.delete(key);
-    }
-  }
-
-  // A day is "empty" only once its month is loaded and it has no entry — so days
-  // in not-yet-loaded months don't flash dimmed before data arrives.
-  const isEmptyDay = (date: Date) => {
-    const set = entryDatesByMonth[format(date, 'yyyy-MM')];
-    return set ? !set.has(format(date, 'yyyy-MM-dd')) : false;
-  };
 
   const initialTagColors = Object.fromEntries(
     (entry?.version.tags ?? []).map((t) => [t.display_name, t.color]),
@@ -398,45 +357,14 @@ export function EntryForm({
     }
   }
 
-  const calendarDate = parseISODay(state.entryDate);
-
-  // Shift the entry date by ±1 day. Navigates the same way picking a day in the
-  // calendar does, so the server loads any existing entry for the new date.
-  function shiftDate(days: number) {
-    const next = format(addDays(calendarDate, days), 'yyyy-MM-dd');
-    router.push(`/?date=${next}`);
-  }
-
   return (
     <form onSubmit={handleSubmit} onKeyDown={handleFormKeyDown} className='flex flex-col gap-4'>
-      {/* Header: label + version + template picker + date picker */}
-      <div className='flex items-center justify-between gap-2'>
-        <div className='flex items-center gap-1.5'>
-          <span className='text-xs font-medium uppercase tracking-wider text-muted-foreground'>
-            {isSummary
-              ? isEdit
-                ? d.entry.form.heading.editSummary
-                : d.entry.form.heading.newSummary
-              : isEdit
-                ? d.entry.form.heading.editEntry
-                : d.entry.form.heading.newEntry}
-          </span>
-          {isEdit && entry && (
-            <Link
-              href={`/entry/${entry.id}/history`}
-              className='inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
-            >
-              <HistoryIcon className='size-3' />
-              {d.common.versionLabel(entry.version.version_number)}
-            </Link>
-          )}
-          {!isEdit && (
-            <TemplateSelector
-              templates={templates}
-              onSelect={(t) => dispatch({ type: 'APPLY_TEMPLATE', template: t })}
-            />
-          )}
-        </div>
+      <EntryFormHeader
+        entry={entry}
+        isSummary={isSummary}
+        templates={templates}
+        onApplyTemplate={(template) => dispatch({ type: 'APPLY_TEMPLATE', template })}
+      >
         {isSummary ? (
           // A summary's range is form state, not a route — so no ±1-day navigation here.
           <SummaryPeriodField
@@ -446,55 +374,9 @@ export function EntryForm({
             disabled={isPending}
           />
         ) : (
-          <div className='flex items-center gap-0.5'>
-            <button
-              type='button'
-              onClick={() => shiftDate(-1)}
-              aria-label={d.entry.form.previousDay}
-              className='inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
-            >
-              <ChevronLeftIcon className='size-4' />
-            </button>
-            <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-              <PopoverTrigger
-                type='button'
-                className='inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
-              >
-                <CalendarIcon className='size-3' />
-                {formatISODay(state.entryDate, d.dates.dayInput, d.dates.locale)}
-              </PopoverTrigger>
-              <PopoverContent className='w-auto p-0' align='end'>
-                <Calendar
-                  mode='single'
-                  locale={d.dates.locale}
-                  selected={calendarDate}
-                  defaultMonth={calendarDate}
-                  onMonthChange={ensureMonthLoaded}
-                  modifiers={{ empty: isEmptyDay }}
-                  modifiersClassNames={{ empty: '[&_button]:text-muted-foreground/50' }}
-                  onSelect={(day) => {
-                    if (day) {
-                      const dateStr = format(day, 'yyyy-MM-dd');
-                      setCalendarOpen(false);
-                      // Navigate to the chosen day so the server can load any existing
-                      // entry for that date into the form (or render an empty new-entry form).
-                      router.push(`/?date=${dateStr}`);
-                    }
-                  }}
-                />
-              </PopoverContent>
-            </Popover>
-            <button
-              type='button'
-              onClick={() => shiftDate(1)}
-              aria-label={d.entry.form.nextDay}
-              className='inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
-            >
-              <ChevronRightIcon className='size-4' />
-            </button>
-          </div>
+          <EntryDateNav entryDate={state.entryDate} initialEntryDates={initialEntryDates} />
         )}
-      </div>
+      </EntryFormHeader>
 
       {/* Unsaved-changes offer (edit only) — never applied without being asked for. */}
       {state.pendingDraft && (
@@ -534,61 +416,19 @@ export function EntryForm({
       <EntryQuestions {...questionsProps} />
       <ConfirmDialog {...confirmProps} />
 
-      {/* Mood */}
-      <div className='flex items-center gap-3'>
-        <Label
-          className={cn('shrink-0 text-xs text-muted-foreground', isSummary ? 'w-40' : 'w-14')}
-        >
-          {d.entry.form.moodLabel(isSummary)}
-        </Label>
-        <div className='flex gap-1.5'>
-          {[1, 2, 3, 4, 5].map((s) => (
-            <button
-              key={s}
-              type='button'
-              onClick={() =>
-                dispatch({ type: 'SET_MOOD', score: state.moodScore === s ? undefined : s })
-              }
-              className={cn(
-                'size-7 cursor-pointer rounded-full border text-xs font-medium transition-all',
-                state.moodScore === s
-                  ? SCORE_COLORS[s]
-                  : 'border-border text-muted-foreground hover:bg-muted',
-              )}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Energy */}
-      <div className='flex items-center gap-3'>
-        <Label
-          className={cn('shrink-0 text-xs text-muted-foreground', isSummary ? 'w-40' : 'w-14')}
-        >
-          {d.entry.form.energyLabel(isSummary)}
-        </Label>
-        <div className='flex gap-1.5'>
-          {[1, 2, 3, 4, 5].map((s) => (
-            <button
-              key={s}
-              type='button'
-              onClick={() =>
-                dispatch({ type: 'SET_ENERGY', score: state.energyScore === s ? undefined : s })
-              }
-              className={cn(
-                'size-7 cursor-pointer rounded-full border text-xs font-medium transition-all',
-                state.energyScore === s
-                  ? SCORE_COLORS[s]
-                  : 'border-border text-muted-foreground hover:bg-muted',
-              )}
-            >
-              {s}
-            </button>
-          ))}
-        </div>
-      </div>
+      {/* Mood and energy */}
+      <ScoreRow
+        label={d.entry.form.moodLabel(isSummary)}
+        value={state.moodScore}
+        onChange={(score) => dispatch({ type: 'SET_MOOD', score })}
+        labelClassName={cn('shrink-0', isSummary ? 'w-40' : 'w-14')}
+      />
+      <ScoreRow
+        label={d.entry.form.energyLabel(isSummary)}
+        value={state.energyScore}
+        onChange={(score) => dispatch({ type: 'SET_ENERGY', score })}
+        labelClassName={cn('shrink-0', isSummary ? 'w-40' : 'w-14')}
+      />
 
       {/* Tags */}
       <div className='flex flex-col gap-1.5'>

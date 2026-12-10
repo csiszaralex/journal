@@ -11,55 +11,14 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { EntryTemplate } from '@/db/queries/templates';
 import { useI18n } from '@/i18n/provider';
-import { cn } from '@/lib/utils';
 import { PencilIcon, PlusIcon, Trash2Icon } from 'lucide-react';
 import { useState, useTransition } from 'react';
 import { toast } from 'sonner';
 import { actionFailure } from '@/lib/action-result';
-
-const SCORE_COLORS: Record<number, string> = {
-  1: 'bg-red-500 text-white border-red-500',
-  2: 'bg-orange-500 text-white border-orange-500',
-  3: 'bg-yellow-500 text-white border-yellow-500',
-  4: 'bg-green-500 text-white border-green-500',
-  5: 'bg-emerald-500 text-white border-emerald-500',
-};
+import { ScoreRow } from './ScoreRow';
 
 interface Props {
   templates: EntryTemplate[];
-}
-
-function ScoreRow({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: number | undefined;
-  onChange: (v: number | undefined) => void;
-}) {
-  return (
-    <div className='flex items-center gap-2'>
-      <Label className='text-xs text-muted-foreground w-12'>{label}</Label>
-      <div className='flex gap-1'>
-        {[1, 2, 3, 4, 5].map((s) => (
-          <button
-            key={s}
-            type='button'
-            onClick={() => onChange(value === s ? undefined : s)}
-            className={cn(
-              'size-6 cursor-pointer rounded-full border text-xs font-medium transition-all',
-              value === s
-                ? SCORE_COLORS[s]
-                : 'border-border text-muted-foreground hover:bg-muted',
-            )}
-          >
-            {s}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 interface TemplateFormProps {
@@ -120,14 +79,18 @@ function TemplateForm({ editing, onDone }: TemplateFormProps) {
 
       <div className='flex gap-6'>
         <ScoreRow
+          compact
           label={d.settings.templates.moodLabel}
           value={mood}
           onChange={setMood}
+          labelClassName='w-12'
         />
         <ScoreRow
+          compact
           label={d.settings.templates.energyLabel}
           value={energy}
           onChange={setEnergy}
+          labelClassName='w-12'
         />
       </div>
 
