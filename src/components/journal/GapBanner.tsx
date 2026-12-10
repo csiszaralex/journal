@@ -1,4 +1,5 @@
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { getDict } from '@/i18n/request';
 import { SparklesIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -31,13 +32,12 @@ export async function GapBanner({ from, to, gapDays }: Props) {
         <p className='text-sm font-medium'>{d.summary.gapBanner.silence(gapDays)}</p>
         <p className='text-xs text-muted-foreground'>{d.summary.gapBanner.offer}</p>
       </div>
-      {/* Link wraps Button — this project's Button has no asChild/render prop.
-          Same pattern as the calendar page's "Open entry" action. */}
-      <Link href={`/summary/new?from=${from}&to=${to}`}>
-        <Button size='sm' variant='outline' className='gap-1.5'>
-          <SparklesIcon className='size-3.5' />
-          {d.summary.gapBanner.action}
-        </Button>
+      <Link
+        href={`/summary/new?from=${from}&to=${to}`}
+        className={cn(buttonVariants({ size: 'sm', variant: 'outline' }), 'gap-1.5')}
+      >
+        <SparklesIcon className='size-3.5' />
+        {d.summary.gapBanner.action}
       </Link>
     </div>
   );

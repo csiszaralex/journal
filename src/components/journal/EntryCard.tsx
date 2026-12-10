@@ -9,7 +9,7 @@
 import Link from "next/link";
 import { PencilIcon, HistoryIcon, ChevronRightIcon } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { DeleteEntryButton } from "@/components/journal/DeleteEntryButton";
 import type { EntryWithVersion } from "@/db/queries/entries";
 import { useI18n } from "@/i18n/provider";
@@ -95,25 +95,21 @@ export function EntryCard({ entry, today }: EntryCardProps) {
 
         {/* Action buttons — visible on hover */}
         <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
-          <Link href={`/entry/${entry.id}/history`}>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-6"
-              title={d.entry.card.versionHistory}
-            >
-              <HistoryIcon className="size-3" />
-            </Button>
+          <Link
+            href={`/entry/${entry.id}/history`}
+            className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "size-6")}
+            title={d.entry.card.versionHistory}
+            aria-label={d.entry.card.versionHistory}
+          >
+            <HistoryIcon className="size-3" />
           </Link>
-          <Link href={`/entry/${entry.id}`}>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-6"
-              title={d.common.edit}
-            >
-              <PencilIcon className="size-3" />
-            </Button>
+          <Link
+            href={`/entry/${entry.id}`}
+            className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "size-6")}
+            title={d.common.edit}
+            aria-label={d.common.edit}
+          >
+            <PencilIcon className="size-3" />
           </Link>
           <DeleteEntryButton entryId={entry.id} dateLabel={dateLabel} />
         </div>

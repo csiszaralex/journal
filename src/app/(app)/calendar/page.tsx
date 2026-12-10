@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic';
 import { requirePageSession } from '@/lib/auth';
 import { EntryCard } from '@/components/journal/EntryCard';
 import { MonthSwipe } from '@/components/journal/MonthSwipe';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import {
   getCalendarData,
   getEntry,
@@ -272,11 +272,12 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
             <h2 className='text-sm font-medium'>
               {formatISODay(selectedDay, d.dates.dayLong, d.dates.locale)}
             </h2>
-            <Link href={`/?date=${selectedDay}`}>
-              <Button size='sm' variant='outline' className='h-7 gap-1.5 text-xs'>
-                <PlusIcon className='size-3' />
-                {d.calendar.openEntry}
-              </Button>
+            <Link
+              href={`/?date=${selectedDay}`}
+              className={cn(buttonVariants({ size: 'sm', variant: 'outline' }), 'h-7 gap-1.5 text-xs')}
+            >
+              <PlusIcon className='size-3' />
+              {d.calendar.openEntry}
             </Link>
           </div>
 
