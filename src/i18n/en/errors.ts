@@ -63,6 +63,8 @@ export const errors = {
 
     invalidRequestBody: 'Invalid request body',
     invalidJson: 'Invalid JSON',
+    /** A write that did not come from this app's own pages (see refuseWrite). */
+    writeRefused: 'Request refused',
     internalError: 'Internal error',
 
     /** The model answered, but not with the tool call the route asked for, or

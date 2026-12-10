@@ -24,6 +24,7 @@ export const errors: Errors = {
 
     invalidRequestBody: 'Érvénytelen kérés',
     invalidJson: 'Hibás JSON',
+    writeRefused: 'A kérés elutasítva',
     internalError: 'Belső hiba történt',
 
     aiBadResponse: 'AI hibás választ adott',

@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { refusedWrite } from "@/lib/api-route";
 import { auth } from "@/lib/auth";
 import { createEntry, updateEntry, softDeleteEntry, DuplicateDateError } from "@/db/queries/entries";
 import { logAudit } from "@/db/queries/audit";
@@ -51,6 +52,11 @@ function makeSyncRequestSchema(d: Dictionary) {
 }
 
 export async function POST(req: NextRequest) {
+  // No noRetry: a refused save from this app's own queue would be a bug here,
+  // and keeping it queued loses nothing while dropping it would lose the entry.
+  const refused = await refusedWrite(req);
+  if (refused) return NextResponse.json({ ok: false, error: refused }, { status: 403 });
+
   const d = await getDict();
   const session = await auth();
   if (!session)

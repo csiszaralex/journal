@@ -9,7 +9,9 @@
 import type { Dictionary } from '@/i18n/dictionary';
 import { getDict } from '@/i18n/request';
 import { NextResponse, type NextRequest } from 'next/server';
+import { configuredAppOrigin } from '@/lib/app-origin';
 import { auth } from '@/lib/auth';
+import { refuseWrite } from '@/lib/write-guard';
 import type { RateLimitRejection, RateLimitResult } from '@/lib/rate-limit';
 
 /**
@@ -50,8 +52,20 @@ type WithSessionOptions = {
 };
 
 /**
+ * The 403 for a write that refuseWrite turned away, or null when it may go on.
+ * Reads that change nothing are not checked. POST /api/sync calls this too and
+ * wraps the message in its own body shape.
+ */
+export async function refusedWrite(req: NextRequest): Promise<string | null> {
+  if (req.method === 'GET' || req.method === 'HEAD') return null;
+  const appOrigin = configuredAppOrigin()?.origin ?? req.nextUrl.origin;
+  if (refuseWrite(req, appOrigin) === null) return null;
+  return (await getDict()).errors.api.writeRefused;
+}
+
+/**
  * Wrap a route handler so it only runs for a signed-in user, optionally behind
- * a rate limit.
+ * a rate limit, and only for writes sent by the app's own pages.
  *
  * The handler receives the user id, which is what the callers actually wanted
  * from the session. Requiring an id rather than merely a session is a little
@@ -67,6 +81,9 @@ export function withSession(
   options: WithSessionOptions = {},
 ): (req: NextRequest) => Promise<Response> {
   return async (req) => {
+    const refused = await refusedWrite(req);
+    if (refused) return NextResponse.json({ error: refused }, { status: 403 });
+
     const session = await auth();
     if (!session?.user?.id) {
       const d = await getDict();
