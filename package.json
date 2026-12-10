@@ -19,7 +19,8 @@
     "db:push": "drizzle-kit push",
     "worker:dev": "tsx watch src/worker/index.ts",
     "worker:prod": "node dist/worker/index.js",
-    "vapid:generate": "web-push generate-vapid-keys"
+    "vapid:generate": "web-push generate-vapid-keys",
+    "test": "vitest run"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.18.0",
@@ -78,6 +79,7 @@
     "eslint-config-next": "16.5.1",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   }
 }
