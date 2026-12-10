@@ -3,7 +3,12 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { refusedWrite } from "@/lib/api-route";
 import { auth } from "@/lib/auth";
-import { createEntry, updateEntry, softDeleteEntry, DuplicateDateError } from "@/db/queries/entries";
+import {
+  createEntry,
+  updateEntry,
+  DuplicateDateError,
+  type EntryWithVersion,
+} from "@/db/queries/entries";
 import { logAudit } from "@/db/queries/audit";
 import { makeEntryInputObjectSchema, refineEntryPeriod } from "@/lib/validation";
 import { getDict } from "@/i18n/request";
@@ -24,6 +29,34 @@ const qaPairsSchema = z
   .max(10)
   .optional();
 
+/**
+ * What follows every save: the audit line, the pages that show the entry, and
+ * the day's reminder, closed once that day has its daily entry. A summary ending
+ * that day does not close it. Everything is read from the saved version, which
+ * is authoritative over the payload (an omitted kind inherits on update).
+ */
+function afterEntrySaved(
+  saved: EntryWithVersion,
+  how: { created: true } | { created: false; from?: "createEntry" },
+) {
+  const { id, version } = saved;
+  if (how.created) {
+    logAudit("entry.create", { entry_id: id, entry_date: version.entry_date, via: "sync" });
+  } else {
+    logAudit("entry.update", {
+      entry_id: id,
+      version: version.version_number,
+      via: "sync",
+      ...(how.from ? { from: how.from } : {}),
+    });
+  }
+  revalidatePath("/");
+  if (!how.created) revalidatePath(`/entry/${id}`);
+  if (version.kind === "daily") {
+    dismissNotificationsForDate(version.entry_date).catch(() => {});
+  }
+}
+
 // Built per request rather than once at import: the payload schema carries the
 // messages the entry form shows, and which language those are in is decided per
 // request. See the note at the top of `@/lib/validation`.
@@ -41,11 +74,6 @@ function makeSyncRequestSchema(d: Dictionary) {
       payload: entryPayload
         .extend({ entry_id: z.string(), qa_pairs: qaPairsSchema })
         .superRefine(withPeriodRule),
-      clientId: z.string().optional(),
-    }),
-    z.object({
-      action: z.literal("softDeleteEntry"),
-      payload: z.object({ entry_id: z.string() }),
       clientId: z.string().optional(),
     }),
   ]);
@@ -108,14 +136,7 @@ export async function POST(req: NextRequest) {
           kind,
           period_start,
         });
-        logAudit("entry.create", { entry_id: created.id, entry_date, via: "sync" });
-        revalidatePath("/");
-        // Only a daily entry means "written for this day" — a summary ending
-        // today must not dismiss today's reminder. The saved kind is authoritative:
-        // an omitted `kind` defaults to daily on create and inherits on update.
-        if (created.version.kind === "daily") {
-          dismissNotificationsForDate(entry_date).catch(() => {});
-        }
+        afterEntrySaved(created, { created: true });
         return NextResponse.json({ ok: true, id: created.id });
       } catch (err) {
         if (!(err instanceof DuplicateDateError)) throw err;
@@ -136,12 +157,7 @@ export async function POST(req: NextRequest) {
         if (!updated) {
           return NextResponse.json({ ok: false, error: d.errors.api.entryNotFound, noRetry: true }, { status: 404 });
         }
-        logAudit("entry.update", { entry_id: err.entryId, version: updated.version.version_number, via: "sync", from: "createEntry" });
-        revalidatePath("/");
-        revalidatePath(`/entry/${err.entryId}`);
-        if (updated.version.kind === "daily") {
-          dismissNotificationsForDate(entry_date).catch(() => {});
-        }
+        afterEntrySaved(updated, { created: false, from: "createEntry" });
         return NextResponse.json({ ok: true, id: err.entryId });
       }
     }
@@ -175,20 +191,7 @@ export async function POST(req: NextRequest) {
       if (!updated) {
         return NextResponse.json({ ok: false, error: d.errors.api.entryNotFound, noRetry: true }, { status: 404 });
       }
-      logAudit("entry.update", { entry_id, version: updated.version.version_number, via: "sync" });
-      revalidatePath("/");
-      revalidatePath(`/entry/${entry_id}`);
-      if (updated.version.kind === "daily") {
-        dismissNotificationsForDate(entry_date).catch(() => {});
-      }
-      return NextResponse.json({ ok: true, id: entry_id });
-    }
-
-    if (action === "softDeleteEntry") {
-      const { entry_id } = payload;
-      softDeleteEntry(entry_id);
-      logAudit("entry.delete", { entry_id, via: "sync" });
-      revalidatePath("/");
+      afterEntrySaved(updated, { created: false });
       return NextResponse.json({ ok: true, id: entry_id });
     }
   } catch (err) {
