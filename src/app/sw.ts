@@ -2,6 +2,8 @@
 import { defaultCache } from '@serwist/next/worker';
 import type { PrecacheEntry, SerwistGlobalConfig } from 'serwist';
 import { BackgroundSyncQueue, Serwist } from 'serwist';
+import { APP_NAME } from '@/lib/brand';
+import { notificationTag } from '@/lib/push-payload';
 import { SW_FLUSH_MESSAGE, SW_QUEUE_FLUSHED_MESSAGE, SW_SIGN_OUT_MESSAGE } from '@/lib/sw-messages';
 
 declare global {
@@ -105,11 +107,11 @@ self.addEventListener('message', (event) => {
 // ── Push notifications ────────────────────────────────────────────────────
 
 self.addEventListener('push', (event) => {
-  const data = event.data?.json() ?? { type: 'daily', title: 'Journal', body: '' };
+  const data = event.data?.json() ?? { type: 'daily', title: APP_NAME, body: '' };
 
   if (data.type === 'close' && data.date) {
     event.waitUntil(
-      self.registration.getNotifications({ tag: `daily-${data.date}` }).then((ns) => {
+      self.registration.getNotifications({ tag: notificationTag(data.date) }).then((ns) => {
         ns.forEach((n) => n.close());
       }),
     );
@@ -117,11 +119,11 @@ self.addEventListener('push', (event) => {
   }
 
   event.waitUntil(
-    self.registration.showNotification(data.title ?? 'Journal', {
+    self.registration.showNotification(data.title ?? APP_NAME, {
       body: data.body ?? '',
       icon: '/icons/192.png',
       badge: '/icons/badge.png',
-      tag: data.date ? `daily-${data.date}` : undefined,
+      tag: data.date ? notificationTag(data.date) : undefined,
       data: { url: '/', date: data.date ?? null },
     }),
   );

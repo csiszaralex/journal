@@ -3,6 +3,7 @@ import { Toaster } from '@/components/ui/sonner';
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
+import { APP_NAME } from '@/lib/brand';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -14,7 +15,7 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 });
 
-const appTitle = process.env.NODE_ENV === 'development' ? '◆ Journal' : 'Journal';
+const appTitle = process.env.NODE_ENV === 'development' ? `◆ ${APP_NAME}` : APP_NAME;
 
 export const metadata: Metadata = {
   title: appTitle,

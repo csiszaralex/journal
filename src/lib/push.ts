@@ -6,7 +6,9 @@ import { disableSubscription, listSubscriptions } from "@/db/queries/subscriptio
 import { env } from "@/env";
 import { dictionaryFor } from "@/i18n/dictionary";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/locales";
+import { APP_NAME } from "@/lib/brand";
 import { pickDailyPrompt } from "@/lib/daily-prompt";
+import type { PushPayload } from "@/lib/push-payload";
 
 let vapidConfigured = false;
 
@@ -20,9 +22,7 @@ function ensureVapid() {
   vapidConfigured = true;
 }
 
-export type PushPayload =
-  | { type: "daily"; title: string; body: string; date?: string }
-  | { type: "close"; date: string };
+export type { PushPayload };
 
 export type SendPushResult =
   | { status: "sent" }
@@ -102,7 +102,7 @@ export function composeDailyNotification(
   const prompt = pickDailyPrompt(date, locale) ?? d.push.noPrompts;
   return {
     type: "daily",
-    title: "Journal",
+    title: APP_NAME,
     body: d.push.daily(prompt, countOpenIntentionsForToday(date)),
     date,
   };

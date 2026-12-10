@@ -24,10 +24,11 @@ import {
   renamePasskey,
 } from "@/db/queries/passkeys";
 import { configuredAppOrigin } from "@/lib/app-origin";
+import { APP_NAME } from "@/lib/brand";
 import { friendlyNameFromUA } from "@/lib/user-agent";
 
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
-const RP_NAME = "Journal";
+const RP_NAME = APP_NAME;
 
 // The relying party a passkey is bound to. From AUTH_URL when it is set, as in
 // production: the Host header there is whatever the proxy forwards, and a

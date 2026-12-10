@@ -12,6 +12,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
+import { APP_NAME } from '@/lib/brand';
 
 /** The label is looked up at render time — these arrays are module-level, and a
  *  module cannot call a hook — so an item carries its dictionary key instead. */
@@ -53,7 +54,7 @@ export function AppNav() {
             {/* Decorative: the wordmark beside it already names the app, and an
                 alt of "Journal" would have a screen reader say it twice. */}
             <Image src='/icon.png' alt='' width={20} height={20} className='rounded-sm' />
-            Journal
+            {APP_NAME}
           </Link>
 
           {/* Desktop nav */}

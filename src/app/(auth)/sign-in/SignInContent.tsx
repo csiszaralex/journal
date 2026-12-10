@@ -10,6 +10,7 @@ import { useI18n } from '@/i18n/provider';
 import { signIn } from 'next-auth/webauthn';
 import { useSearchParams } from 'next/navigation';
 import { useState } from 'react';
+import { APP_NAME } from '@/lib/brand';
 
 interface Props {
   registrationEnabled: boolean;
@@ -73,7 +74,7 @@ export function SignInContent({ registrationEnabled }: Props) {
       <Card className='w-full max-w-sm'>
         <CardHeader className='text-center'>
           {/* The product's name, not a translatable string. */}
-          <CardTitle className='text-2xl'>Journal</CardTitle>
+          <CardTitle className='text-2xl'>{APP_NAME}</CardTitle>
           <CardDescription>{d.auth.tagline}</CardDescription>
         </CardHeader>
 

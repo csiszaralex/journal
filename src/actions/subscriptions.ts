@@ -7,6 +7,7 @@ import {
   updateSubscription,
 } from '@/db/queries/subscriptions';
 import { dictionaryFor } from '@/i18n/dictionary';
+import { APP_NAME } from '@/lib/brand';
 import { composeDailyNotification, localeForSubscription, sendPush } from '@/lib/push';
 import { authActionClient } from '@/lib/safe-action';
 import { DEVICE_LABEL_MAX_LENGTH, timeZoneSchema } from '@/lib/validation';
@@ -61,7 +62,7 @@ export const sendTestNotificationAction = authActionClient
     // show what will actually arrive there.
     const result = await sendPush(sub, {
       type: 'daily',
-      title: 'Journal',
+      title: APP_NAME,
       body: dictionaryFor(localeForSubscription(sub.locale)).push.test,
     });
     if (result.status === 'sent') {
