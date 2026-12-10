@@ -47,7 +47,10 @@ export default function RootLayout({
       <body className='min-h-full flex flex-col'>
         <ThemeProvider>
           {children}
-          <Toaster />
+          <Toaster
+            offset={{ bottom: 'var(--toast-bottom)' }}
+            mobileOffset={{ bottom: 'var(--toast-bottom)' }}
+          />
         </ThemeProvider>
       </body>
     </html>

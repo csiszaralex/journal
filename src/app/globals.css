@@ -152,3 +152,17 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* How far toasts sit from the bottom edge. On phones the fixed bottom nav
+   (AppNav, hidden from sm up) and the home indicator are there, so toasts
+   start above both; from sm up the nav is gone and sonner's own 24px applies.
+   One variable for both of sonner's offsets, because its mobile breakpoint
+   (600px) is not the nav's (sm, 640px). */
+:root {
+  --toast-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 40rem) {
+  :root {
+    --toast-bottom: 24px;
+  }
+}
