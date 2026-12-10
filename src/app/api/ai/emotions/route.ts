@@ -108,7 +108,12 @@ export const POST = withSession(async (req) => {
     tool: {
       name: 'submit_emotions',
       description: `Submit up to ${SUGGESTIONS_MAX} emotion suggestions for the journal entry.`,
-      output: z.object({ emotions: z.array(z.string().min(1).max(100)).max(SUGGESTIONS_MAX) }),
+      // Strict mode cannot cap the list, so the extra ones are cut here.
+      output: z.object({
+        emotions: z
+          .array(z.string().min(1).max(100))
+          .transform((emotions) => emotions.slice(0, SUGGESTIONS_MAX)),
+      }),
     },
   });
 }, { limit: limitAi, limitMessage: (d) => d.errors.api.tooFast });

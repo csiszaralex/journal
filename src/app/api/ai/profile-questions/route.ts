@@ -75,7 +75,8 @@ export const POST = withSession(async () => {
         questions: z
           .array(z.string().min(1).max(PROFILE_QUESTION_MAX_LENGTH))
           .min(PER_GENERATION.min)
-          .max(PER_GENERATION.max),
+          // Strict mode cannot cap the list, so the extra ones are cut here.
+          .transform((questions) => questions.slice(0, PER_GENERATION.max)),
       }),
     },
   });

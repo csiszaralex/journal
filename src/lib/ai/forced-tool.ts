@@ -10,39 +10,45 @@ import { getAnthropicClient, QUESTIONS_MODEL } from '@/lib/ai/anthropic';
 
 type AiAuditEvent = 'ai.emotions' | 'ai.questions' | 'ai.profile-questions';
 
-/**
- * A tool's input schema for the API, derived from the zod schema that later
- * checks the same input, so the model is told exactly the contract the route
- * enforces. `$schema` is left out: the API takes the bare schema.
- */
-export function toolInputSchema(output: z.ZodObject) {
-  const schema = z.toJSONSchema(output);
-  delete schema.$schema;
-  return schema as { type: 'object'; [key: string]: unknown };
+// Keywords strict tool use does not take. They stay in the zod schema, which
+// still enforces them on the answer; the API is only told the shape. Strict
+// mode also wants every object closed, which zod's input-side schema is not.
+const STRICT_UNSUPPORTED = ['minLength', 'maxLength', 'minItems', 'maxItems', 'minimum', 'maximum'];
+
+function forStrictMode(schema: unknown): unknown {
+  if (Array.isArray(schema)) return schema.map(forStrictMode);
+  if (!schema || typeof schema !== 'object') return schema;
+  const node = Object.fromEntries(
+    Object.entries(schema)
+      .filter(([key]) => !STRICT_UNSUPPORTED.includes(key))
+      .map(([key, value]) => [key, forStrictMode(value)]),
+  );
+  if (node.type === 'object') node.additionalProperties = false;
+  return node;
 }
 
 /**
- * The model now and then sends an array or object field as its JSON text
- * (`"[\"a\",\"b\"]"` instead of `["a","b"]`), schema or not. Such a field is
- * parsed back before the check; anything that still does not fit is refused
- * by it as before. Returns the input with the names of the fields it parsed.
+ * A tool's input schema for the API, derived from the zod schema that later
+ * checks the same input. It describes what the model may send (`io: 'input'`,
+ * before any transform), minus `$schema`, in the form strict mode takes.
  */
-function parseStringifiedFields(output: z.ZodObject, input: unknown) {
-  const parsed: string[] = [];
-  if (!input || typeof input !== 'object') return { input, parsed };
-  const fixed: Record<string, unknown> = { ...input };
-  for (const [key, field] of Object.entries(output.shape)) {
-    const value = fixed[key];
-    if (typeof value !== 'string') continue;
-    if (!(field instanceof z.ZodArray || field instanceof z.ZodObject)) continue;
-    try {
-      fixed[key] = JSON.parse(value);
-      parsed.push(key);
-    } catch {
-      // Not JSON: left as it is, for the check to refuse.
-    }
-  }
-  return { input: fixed, parsed };
+export function toolInputSchema(output: z.ZodObject) {
+  const schema = z.toJSONSchema(output, { io: 'input' });
+  delete schema.$schema;
+  return forStrictMode(schema) as { type: 'object'; [key: string]: unknown };
+}
+
+/**
+ * A list of exactly `count` items, in a form strict mode can hold the model
+ * to. Strict mode cannot bound an array, and an unbounded one now and then ran
+ * on until `max_tokens` cut it off; so the model fills `count` required slots
+ * (`question_1`, `question_2`, …) and the answer is read back as an array.
+ */
+export function exactList<Item extends z.ZodType>(count: number, slot: string, item: Item) {
+  const shape = Object.fromEntries(
+    Array.from({ length: count }, (_, i) => [`${slot}_${i + 1}`, item]),
+  ) as Record<string, Item>;
+  return z.object(shape).transform((slots) => Object.values(slots) as z.output<Item>[]);
 }
 
 /**
@@ -78,6 +84,9 @@ export async function respondWithForcedTool<Output extends z.ZodObject>(options:
           name: tool.name,
           description: tool.description,
           input_schema: toolInputSchema(tool.output),
+          // Without it the model, given Hungarian text with quotes in it, sent
+          // most arrays as their JSON text, often broken by an unescaped quote.
+          strict: true,
         },
       ],
       tool_choice: { type: 'tool', name: tool.name },
@@ -91,8 +100,7 @@ export async function respondWithForcedTool<Output extends z.ZodObject>(options:
       return NextResponse.json({ error: d.errors.api.aiBadResponse }, { status: 502 });
     }
 
-    const { input, parsed } = parseStringifiedFields(tool.output, toolUse.input);
-    const validated = tool.output.safeParse(input);
+    const validated = tool.output.safeParse(toolUse.input);
     if (!validated.success) {
       console.error(logTag, 'tool_use input failed validation', validated.error);
       logAudit(event, { ...base, success: false, error: 'validation_failed' });
@@ -104,8 +112,6 @@ export async function respondWithForcedTool<Output extends z.ZodObject>(options:
       input_tokens: message.usage.input_tokens,
       output_tokens: message.usage.output_tokens,
       ...options.successAudit,
-      // How often the model needs this, measured where it happens.
-      ...(parsed.length > 0 && { stringified_fields: parsed }),
       success: true,
     });
     return NextResponse.json(validated.data);

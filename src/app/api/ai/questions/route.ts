@@ -4,7 +4,7 @@ import { listEntries, type EntryKind } from '@/db/queries/entries';
 import { listIntentionsForPeriod } from '@/db/queries/intentions';
 import { getProfileBio, listProfileQa } from '@/db/queries/profile';
 import { getAiHistoryEntries, getSummaryGapDays } from '@/db/queries/settings';
-import { respondWithForcedTool } from '@/lib/ai/forced-tool';
+import { exactList, respondWithForcedTool } from '@/lib/ai/forced-tool';
 import { PROMPT_LANGUAGE, type PromptLanguage } from '@/lib/ai/prompt-language';
 import type { Locale } from '@/i18n/locales';
 import { getDict, getLocale } from '@/i18n/request';
@@ -353,7 +353,7 @@ export const POST = withSession(async (req) => {
       description: lang.questions.toolDescription,
       // No longer than an entry stores, or the question could not be saved.
       output: z.object({
-        questions: z.array(z.string().min(1).max(QA_QUESTION_MAX_LENGTH)).length(count),
+        questions: exactList(count, 'question', z.string().min(1).max(QA_QUESTION_MAX_LENGTH)),
       }),
     },
     audit: { mode },
