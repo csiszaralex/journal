@@ -63,11 +63,26 @@ const adapter: typeof baseAdapter = {
   },
 };
 
+// How long a session survives unused on the server. The 30-minute idle rule in
+// InactivityTimer runs only while the app is open; this one holds for a token
+// that leaves the device. Every auth() call extends the database row once per
+// SESSION_UPDATE_AGE_S, so a day of use keeps it alive.
+const SESSION_IDLE_MAX_AGE_S = 24 * 60 * 60;
+const SESSION_UPDATE_AGE_S = 60 * 60;
+// The cookie's own lifetime, and so the longest a session lasts however much
+// it is used: auth() in pages and route handlers reads the session but drops
+// the refreshed cookie, so the cookie keeps the expiry it got at sign-in.
+const SESSION_COOKIE_MAX_AGE_S = 7 * 24 * 60 * 60;
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter,
   providers: [Passkey],
   experimental: { enableWebAuthn: true },
-  session: { strategy: 'database' },
+  session: {
+    strategy: 'database',
+    maxAge: SESSION_IDLE_MAX_AGE_S,
+    updateAge: SESSION_UPDATE_AGE_S,
+  },
   pages: {
     signIn: '/sign-in',
     error: '/sign-in',
@@ -109,7 +124,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax' as const,
-        maxAge: 7 * 24 * 60 * 60,
+        maxAge: SESSION_COOKIE_MAX_AGE_S,
       },
     },
   },
