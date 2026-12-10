@@ -150,20 +150,98 @@ export function insertEntryQAPairs(versionId: string, pairs: QAPairInput[], tx?:
     .run();
 }
 
-export function getEntryByDate(dateISO: string): EntryWithVersion | null {
+// ── Reading an entry ─────────────────────────────────────────────────────────
+//
+// getEntry, listEntries and searchEntries read the same flat row (the entry plus
+// its current version, version columns prefixed v_) and turn it into the same
+// EntryWithVersion. The drizzle queries select entryRowColumns; searchEntries
+// runs raw SQL for FTS5 and checks its rows against entryRowSchema instead.
+
+const entryRowColumns = {
+  id: entries.id,
+  created_at: entries.created_at,
+  deleted_at: entries.deleted_at,
+  current_version_id: entries.current_version_id,
+  v_id: entryVersions.id,
+  v_entry_id: entryVersions.entry_id,
+  v_version_number: entryVersions.version_number,
+  v_entry_date: entryVersions.entry_date,
+  v_text: entryVersions.text,
+  v_mood_score: entryVersions.mood_score,
+  v_energy_score: entryVersions.energy_score,
+  v_kind: entryVersions.kind,
+  v_period_start: entryVersions.period_start,
+  v_edited_at: entryVersions.edited_at,
+};
+
+const entryRowSchema = z.object({
+  id: z.string(),
+  created_at: z.number(),
+  deleted_at: z.number().nullable(),
+  current_version_id: z.string(),
+  v_id: z.string(),
+  v_entry_id: z.string(),
+  v_version_number: z.number(),
+  v_entry_date: z.string(),
+  v_text: z.string(),
+  v_mood_score: z.number().nullable(),
+  v_energy_score: z.number().nullable(),
+  v_kind: z.string(),
+  v_period_start: z.string().nullable(),
+  v_edited_at: z.number(),
+});
+
+type EntryRow = z.infer<typeof entryRowSchema>;
+
+function toEntryWithVersion(row: EntryRow): EntryWithVersion {
+  return {
+    id: row.id,
+    created_at: row.created_at,
+    deleted_at: row.deleted_at,
+    current_version_id: row.current_version_id,
+    version: {
+      id: row.v_id,
+      entry_id: row.v_entry_id,
+      version_number: row.v_version_number,
+      entry_date: row.v_entry_date,
+      text: row.v_text,
+      mood_score: row.v_mood_score,
+      energy_score: row.v_energy_score,
+      kind: row.v_kind as EntryKind,
+      period_start: row.v_period_start,
+      edited_at: row.v_edited_at,
+      tags: getEntryTags(row.v_id),
+      emotions: getEntryEmotions(row.v_id),
+      qa_pairs: getEntryQAPairs(row.v_id),
+    },
+  };
+}
+
+// What makes an entry live: not soft-deleted. The raw queries below alias
+// entries as `e`, so they take the second form.
+const isLive = isNull(entries.deleted_at);
+const eIsLive = sql`e.deleted_at IS NULL`;
+
+/** The live daily entry's id for a day, or null. A summary ending that day does
+ *  not count: it recaps a gap, it is not that day's writing. */
+function findDailyEntryId(dateISO: string): string | null {
   const row = db
     .select({ id: entries.id })
     .from(entries)
     .innerJoin(entryVersions, eq(entryVersions.id, entries.current_version_id))
-    .where(
-      and(
-        isNull(entries.deleted_at),
-        eq(entryVersions.entry_date, dateISO),
-        eq(entryVersions.kind, 'daily'),
-      ),
-    )
+    .where(and(isLive, eq(entryVersions.entry_date, dateISO), eq(entryVersions.kind, 'daily')))
     .get();
-  return row ? getEntry(row.id) : null;
+  return row?.id ?? null;
+}
+
+/** Whether a day already has its daily entry (the reminder worker asks this). */
+export function hasDailyEntryOn(dateISO: string): boolean {
+  return findDailyEntryId(dateISO) !== null;
+}
+
+export function getEntryByDate(dateISO: string): EntryWithVersion | null {
+  const id = findDailyEntryId(dateISO);
+  return id ? getEntry(id) : null;
 }
 
 export class DuplicateDateError extends Error {
@@ -341,50 +419,13 @@ export function updateEntry(id: string, input: UpdateEntryInput): EntryWithVersi
 
 export function getEntry(id: string): EntryWithVersion | null {
   const row = db
-    .select({
-      id: entries.id,
-      created_at: entries.created_at,
-      deleted_at: entries.deleted_at,
-      current_version_id: entries.current_version_id,
-      v_id: entryVersions.id,
-      v_entry_id: entryVersions.entry_id,
-      v_version_number: entryVersions.version_number,
-      v_entry_date: entryVersions.entry_date,
-      v_text: entryVersions.text,
-      v_mood_score: entryVersions.mood_score,
-      v_energy_score: entryVersions.energy_score,
-      v_kind: entryVersions.kind,
-      v_period_start: entryVersions.period_start,
-      v_edited_at: entryVersions.edited_at,
-    })
+    .select(entryRowColumns)
     .from(entries)
     .innerJoin(entryVersions, eq(entries.current_version_id, entryVersions.id))
     .where(eq(entries.id, id))
     .get();
 
-  if (!row) return null;
-
-  return {
-    id: row.id,
-    created_at: row.created_at,
-    deleted_at: row.deleted_at,
-    current_version_id: row.current_version_id,
-    version: {
-      id: row.v_id,
-      entry_id: row.v_entry_id,
-      version_number: row.v_version_number,
-      entry_date: row.v_entry_date,
-      text: row.v_text,
-      mood_score: row.v_mood_score,
-      energy_score: row.v_energy_score,
-      kind: row.v_kind as EntryKind,
-      period_start: row.v_period_start,
-      edited_at: row.v_edited_at,
-      tags: getEntryTags(row.v_id),
-      emotions: getEntryEmotions(row.v_id),
-      qa_pairs: getEntryQAPairs(row.v_id),
-    },
-  };
+  return row ? toEntryWithVersion(row) : null;
 }
 
 export function listEntries(filters: ListEntriesFilters = {}) {
@@ -402,7 +443,7 @@ export function listEntries(filters: ListEntriesFilters = {}) {
   const conditions = [];
 
   if (!include_deleted) {
-    conditions.push(isNull(entries.deleted_at));
+    conditions.push(isLive);
   }
   if (from_date) {
     conditions.push(gte(entryVersions.entry_date, from_date));
@@ -418,22 +459,7 @@ export function listEntries(filters: ListEntriesFilters = {}) {
   }
 
   let query = db
-    .select({
-      id: entries.id,
-      created_at: entries.created_at,
-      deleted_at: entries.deleted_at,
-      current_version_id: entries.current_version_id,
-      v_id: entryVersions.id,
-      v_entry_id: entryVersions.entry_id,
-      v_version_number: entryVersions.version_number,
-      v_entry_date: entryVersions.entry_date,
-      v_text: entryVersions.text,
-      v_mood_score: entryVersions.mood_score,
-      v_energy_score: entryVersions.energy_score,
-      v_kind: entryVersions.kind,
-      v_period_start: entryVersions.period_start,
-      v_edited_at: entryVersions.edited_at,
-    })
+    .select(entryRowColumns)
     .from(entries)
     .innerJoin(entryVersions, eq(entries.current_version_id, entryVersions.id))
     .$dynamic();
@@ -456,27 +482,7 @@ export function listEntries(filters: ListEntriesFilters = {}) {
     .offset((page - 1) * page_size)
     .all();
 
-  return rows.map((row) => ({
-    id: row.id,
-    created_at: row.created_at,
-    deleted_at: row.deleted_at,
-    current_version_id: row.current_version_id,
-    version: {
-      id: row.v_id,
-      entry_id: row.v_entry_id,
-      version_number: row.v_version_number,
-      entry_date: row.v_entry_date,
-      text: row.v_text,
-      mood_score: row.v_mood_score,
-      energy_score: row.v_energy_score,
-      kind: row.v_kind as EntryKind,
-      period_start: row.v_period_start,
-      edited_at: row.v_edited_at,
-      tags: getEntryTags(row.v_id),
-      emotions: getEntryEmotions(row.v_id),
-      qa_pairs: getEntryQAPairs(row.v_id),
-    },
-  }));
+  return rows.map(toEntryWithVersion);
 }
 
 export function softDeleteEntry(id: string): void {
@@ -497,22 +503,6 @@ export function searchEntries(
 ) {
   const { from_date, to_date, min_mood, max_mood, page = 1, page_size = 20 } = filters;
   const offset = (page - 1) * page_size;
-  const searchRowSchema = z.object({
-    id: z.string(),
-    created_at: z.number(),
-    deleted_at: z.number().nullable(),
-    current_version_id: z.string(),
-    v_id: z.string(),
-    v_entry_id: z.string(),
-    v_version_number: z.number(),
-    v_entry_date: z.string(),
-    v_text: z.string(),
-    v_mood_score: z.number().nullable(),
-    v_energy_score: z.number().nullable(),
-    v_kind: z.string(),
-    v_period_start: z.string().nullable(),
-    v_edited_at: z.number(),
-  });
 
   const rawRows = db.all(
     sql`
@@ -536,7 +526,7 @@ export function searchEntries(
         JOIN entry_versions ev ON ev.id = fd.version_id
         JOIN entries e ON e.current_version_id = ev.id
         WHERE entries_fts MATCH ${query}
-          AND e.deleted_at IS NULL
+          AND ${eIsLive}
           ${from_date ? sql`AND ev.entry_date >= ${from_date}` : sql``}
           ${to_date ? sql`AND ev.entry_date <= ${to_date}` : sql``}
           ${min_mood !== undefined ? sql`AND ev.mood_score >= ${min_mood}` : sql``}
@@ -546,29 +536,9 @@ export function searchEntries(
       `,
   );
 
-  const rows = z.array(searchRowSchema).parse(rawRows);
+  const rows = z.array(entryRowSchema).parse(rawRows);
 
-  return rows.map((row) => ({
-    id: row.id,
-    created_at: row.created_at,
-    deleted_at: row.deleted_at,
-    current_version_id: row.current_version_id,
-    version: {
-      id: row.v_id,
-      entry_id: row.v_entry_id,
-      version_number: row.v_version_number,
-      entry_date: row.v_entry_date,
-      text: row.v_text,
-      mood_score: row.v_mood_score,
-      energy_score: row.v_energy_score,
-      kind: row.v_kind as EntryKind,
-      period_start: row.v_period_start,
-      edited_at: row.v_edited_at,
-      tags: getEntryTags(row.v_id),
-      emotions: getEntryEmotions(row.v_id),
-      qa_pairs: getEntryQAPairs(row.v_id),
-    },
-  }));
+  return rows.map(toEntryWithVersion);
 }
 
 export function getVersionHistory(entryId: string) {
@@ -625,7 +595,7 @@ export function getDailyStats(from: string, to: string): DailyStat[] {
           COUNT(*)              AS entry_count
         FROM entries e
         INNER JOIN entry_versions ev ON e.current_version_id = ev.id
-        WHERE e.deleted_at IS NULL
+        WHERE ${eIsLive}
           AND ev.entry_date >= ${from}
           AND ev.entry_date <= ${to}
           AND ev.kind = 'daily'
@@ -659,7 +629,7 @@ export function getStreakInfo(): StreakInfo {
         SELECT DISTINCT ev.entry_date
         FROM entries e
         INNER JOIN entry_versions ev ON e.current_version_id = ev.id
-        WHERE e.deleted_at IS NULL
+        WHERE ${eIsLive}
           AND ev.entry_date <= ${todayStr}
           AND ev.kind = 'daily'
         ORDER BY ev.entry_date DESC
@@ -708,7 +678,7 @@ export function getGapInfo(): GapInfo {
         SELECT MAX(ev.entry_date) AS last_date
         FROM entries e
         INNER JOIN entry_versions ev ON e.current_version_id = ev.id
-        WHERE e.deleted_at IS NULL
+        WHERE ${eIsLive}
           AND ev.kind = 'daily'
           AND ev.entry_date <= ${todayStr}
       `,
@@ -728,7 +698,7 @@ export function getLongestStreak(): number {
         SELECT DISTINCT ev.entry_date
         FROM entries e
         INNER JOIN entry_versions ev ON e.current_version_id = ev.id
-        WHERE e.deleted_at IS NULL
+        WHERE ${eIsLive}
           AND ev.kind = 'daily'
         ORDER BY ev.entry_date ASC
       `,
@@ -773,7 +743,7 @@ export function getOverallStats(): OverallStats {
         SELECT COUNT(*) AS cnt
         FROM entries e
         INNER JOIN entry_versions ev ON e.current_version_id = ev.id
-        WHERE e.deleted_at IS NULL AND ev.kind = 'daily'
+        WHERE ${eIsLive} AND ev.kind = 'daily'
       `,
   );
   const totals = totalSchema.optional().parse(totalsRaw ?? undefined);
@@ -789,7 +759,7 @@ export function getOverallStats(): OverallStats {
           AVG(ev.energy_score) AS avg_energy
         FROM entries e
         INNER JOIN entry_versions ev ON e.current_version_id = ev.id
-        WHERE e.deleted_at IS NULL AND ev.entry_date >= ${from30} AND ev.kind = 'daily'
+        WHERE ${eIsLive} AND ev.entry_date >= ${from30} AND ev.kind = 'daily'
       `,
   );
   const avgs = avgsSchema.optional().parse(avgsRaw ?? undefined);
@@ -816,7 +786,7 @@ export function getFirstEntryDate(): string | null {
         SELECT MIN(ev.entry_date) AS first_date
         FROM entries e
         INNER JOIN entry_versions ev ON e.current_version_id = ev.id
-        WHERE e.deleted_at IS NULL AND ev.kind = 'daily'
+        WHERE ${eIsLive} AND ev.kind = 'daily'
       `,
   );
   const row = firstDateSchema.optional().parse(rawRow ?? undefined);
@@ -840,7 +810,7 @@ export function getCalendarData(from: string, to: string): CalendarDot[] {
     .innerJoin(entryVersions, eq(entries.current_version_id, entryVersions.id))
     .where(
       and(
-        isNull(entries.deleted_at),
+        isLive,
         gte(entryVersions.entry_date, from),
         lte(entryVersions.entry_date, to),
         eq(entryVersions.kind, 'daily'),
@@ -859,7 +829,7 @@ export function getCalendarData(from: string, to: string): CalendarDot[] {
     .innerJoin(emotions, eq(emotions.id, entryVersionEmotions.emotion_id))
     .where(
       and(
-        isNull(entries.deleted_at),
+        isLive,
         gte(entryVersions.entry_date, from),
         lte(entryVersions.entry_date, to),
         eq(entryVersions.kind, 'daily'),
@@ -881,7 +851,7 @@ export function getCalendarData(from: string, to: string): CalendarDot[] {
     .innerJoin(emotions, eq(emotions.id, entryVersionEmotions.emotion_id))
     .where(
       and(
-        isNull(entries.deleted_at),
+        isLive,
         gte(entryVersions.entry_date, from),
         lte(entryVersions.entry_date, to),
         eq(entryVersions.kind, 'daily'),
@@ -926,7 +896,7 @@ export function getEntryDates(from: string, to: string): string[] {
     .innerJoin(entryVersions, eq(entries.current_version_id, entryVersions.id))
     .where(
       and(
-        isNull(entries.deleted_at),
+        isLive,
         gte(entryVersions.entry_date, from),
         lte(entryVersions.entry_date, to),
         eq(entryVersions.kind, 'daily'),
@@ -958,7 +928,7 @@ export function getSummaryRanges(from: string, to: string): SummaryRange[] {
     .innerJoin(entryVersions, eq(entries.current_version_id, entryVersions.id))
     .where(
       and(
-        isNull(entries.deleted_at),
+        isLive,
         eq(entryVersions.kind, 'summary'),
         isNotNull(entryVersions.period_start),
         lte(entryVersions.period_start, to),

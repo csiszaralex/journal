@@ -4,9 +4,7 @@ import { join } from "node:path";
 import cron from "node-cron";
 import { toZonedTime } from "date-fns-tz";
 import { journalDayOf } from "@/lib/date";
-import { and, eq, isNull } from "drizzle-orm";
-import { db } from "../db/client";
-import * as schema from "../db/schema";
+import { hasDailyEntryOn } from "../db/queries/entries";
 import {
   listSubscriptions,
   hasNotificationBeenSent,
@@ -23,28 +21,6 @@ function maskSubject(subject: string): string {
   if (!match) return subject.slice(0, 12) + "…";
   const [, prefix, local, domain] = match;
   return `${prefix}${local[0] ?? ""}**${domain}`;
-}
-
-function hasEntryToday(dateStr: string): boolean {
-  const row = db
-    .select({ id: schema.entries.id })
-    .from(schema.entries)
-    .innerJoin(
-      schema.entryVersions,
-      eq(schema.entries.current_version_id, schema.entryVersions.id)
-    )
-    .where(
-      and(
-        isNull(schema.entries.deleted_at),
-        eq(schema.entryVersions.entry_date, dateStr),
-        // Daily entries only: a summary whose period happens to end today is a
-        // recap of a gap, not today's journaling — the reminder is still due.
-        eq(schema.entryVersions.kind, "daily")
-      )
-    )
-    .limit(1)
-    .all();
-  return row.length > 0;
 }
 
 // The container healthcheck checks this file's age (README, "Worker
@@ -82,7 +58,7 @@ async function tick() {
         console.log(JSON.stringify({ evt: "tick.skip", reason: "already-sent", sub: sub.id, label: sub.device_label, date: todayStr }));
         continue;
       }
-      if (hasEntryToday(todayStr)) {
+      if (hasDailyEntryOn(todayStr)) {
         console.log(JSON.stringify({ evt: "tick.skip", reason: "entry-exists", sub: sub.id, label: sub.device_label, date: todayStr }));
         continue;
       }
