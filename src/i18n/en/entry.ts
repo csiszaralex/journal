@@ -61,9 +61,17 @@ export const entry = {
     dismissDraft: 'Discard',
 
     /** Regenerating a question throws the answer under it away, so both ask
-     *  first. Shown by `window.confirm`, hence plain text. */
-    confirmRegenerateAll: 'Your existing answers will be lost. Are you sure?',
-    confirmRegenerateOne: 'Your answer to this question will be lost. Are you sure?',
+     *  first, in the app's confirm dialog. */
+    regenerateAllConfirm: {
+      title: 'Ask different questions?',
+      description: 'Your existing answers will be lost.',
+      confirmLabel: 'New questions',
+    },
+    regenerateOneConfirm: {
+      title: 'Ask a different question?',
+      description: 'Your answer to this question will be lost.',
+      confirmLabel: 'New question',
+    },
 
     clearTitle: 'Clear this entry?',
     clearDescription: 'This will reset all fields and remove the saved draft.',

@@ -1,5 +1,6 @@
 'use client';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useState, useTransition } from 'react';
 import { MoreHorizontalIcon, Undo2Icon } from 'lucide-react';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -10,15 +11,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import {
   completeIntentionAction,
   dropIntentionAction,
@@ -149,29 +141,16 @@ export function IntentionRow({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
-      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
-            <DialogTitle>{d.intentions.row.delete.title}</DialogTitle>
-            <DialogDescription>
-              {d.intentions.row.delete.description(intention.text)}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose render={<Button variant="outline" size="sm" />}>
-              {d.common.cancel}
-            </DialogClose>
-            <Button
-              size="sm"
-              variant="destructive"
-              onClick={onDeleteConfirmed}
-              disabled={pending}
-            >
-              {pending ? d.common.deleting : d.common.delete}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={d.intentions.row.delete.title}
+        description={d.intentions.row.delete.description(intention.text)}
+        confirmLabel={d.common.delete}
+        onConfirm={onDeleteConfirmed}
+        pending={pending}
+        pendingLabel={d.common.deleting}
+      />
     </div>
   );
 }

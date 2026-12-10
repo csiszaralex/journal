@@ -26,8 +26,16 @@ export const entry: Entry = {
     restoreDraft: 'Visszaállítás',
     dismissDraft: 'Elvetés',
 
-    confirmRegenerateAll: 'A meglévő válaszaid elvesznek. Biztos?',
-    confirmRegenerateOne: 'A válaszod ehhez a kérdéshez elveszik. Biztos?',
+    regenerateAllConfirm: {
+      title: 'Más kérdéseket kérsz?',
+      description: 'A meglévő válaszaid elvesznek.',
+      confirmLabel: 'Új kérdések',
+    },
+    regenerateOneConfirm: {
+      title: 'Másik kérdést kérsz?',
+      description: 'A válaszod ehhez a kérdéshez elveszik.',
+      confirmLabel: 'Új kérdés',
+    },
 
     clearTitle: 'Üríted ezt a bejegyzést?',
     clearDescription: 'Ez minden mezőt kiürít, és eldobja a mentett piszkozatot.',

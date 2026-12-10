@@ -1,21 +1,11 @@
 'use client';
 
-import { useState } from 'react';
-import { useFormStatus } from 'react-dom';
-import { toast } from 'sonner';
+import { useState, useTransition } from 'react';
 import { Trash2Icon } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+import { toast } from 'sonner';
 import { softDeleteEntryAction } from '@/actions/entries';
+import { ConfirmDialog } from '@/components/confirm-dialog';
+import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/provider';
 import { actionFailure } from '@/lib/action-result';
 
@@ -32,65 +22,49 @@ interface DeleteEntryButtonProps {
 export function DeleteEntryButton({ entryId, dateLabel }: DeleteEntryButtonProps) {
   const d = useI18n();
   const [confirmOpen, setConfirmOpen] = useState(false);
-  async function deleteAction() {
-    const failure = actionFailure(
-      await softDeleteEntryAction({ id: entryId }),
-      d.common.unexpectedError,
-    );
-    if (failure) toast.error(failure);
-  }
+  const [pending, startTransition] = useTransition();
   const description = d.entry.delete.description(dateLabel);
 
+  function handleDelete() {
+    startTransition(async () => {
+      const failure = actionFailure(
+        await softDeleteEntryAction({ id: entryId }),
+        d.common.unexpectedError,
+      );
+      setConfirmOpen(false);
+      if (failure) toast.error(failure);
+    });
+  }
+
   return (
-    <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-      <DialogTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-6 text-destructive hover:bg-destructive/10 hover:text-destructive"
-            title={d.common.delete}
-            aria-label={d.common.delete}
-          />
-        }
+    <>
+      <Button
+        type='button'
+        variant='ghost'
+        size='icon'
+        className='size-6 text-destructive hover:bg-destructive/10 hover:text-destructive'
+        title={d.common.delete}
+        aria-label={d.common.delete}
+        onClick={() => setConfirmOpen(true)}
       >
-        <Trash2Icon className="size-3" />
-      </DialogTrigger>
-      <DialogContent showCloseButton={false}>
-        <DialogHeader>
-          <DialogTitle>{d.entry.delete.title}</DialogTitle>
-          <DialogDescription>
+        <Trash2Icon className='size-3' />
+      </Button>
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={d.entry.delete.title}
+        description={
+          <>
             {description.before}
             <strong className='font-medium text-foreground'>{description.emphasis}</strong>
             {description.after}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <DialogClose render={<Button variant="outline" size="sm" />}>
-            {d.common.cancel}
-          </DialogClose>
-          <form action={deleteAction}>
-            <DeleteSubmitButton />
-          </form>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function DeleteSubmitButton() {
-  const d = useI18n();
-  const { pending } = useFormStatus();
-  return (
-    <Button
-      type="submit"
-      size="sm"
-      variant="destructive"
-      disabled={pending}
-      className="w-full sm:w-auto"
-    >
-      {pending ? d.common.deleting : d.common.delete}
-    </Button>
+          </>
+        }
+        confirmLabel={d.common.delete}
+        onConfirm={handleDelete}
+        pending={pending}
+        pendingLabel={d.common.deleting}
+      />
+    </>
   );
 }

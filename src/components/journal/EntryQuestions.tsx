@@ -1,19 +1,11 @@
 'use client';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useI18n } from '@/i18n/provider';
 import { CircleMinus, Pencil, Plus, RefreshCw, Sparkles } from 'lucide-react';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogClose,
-} from '@/components/ui/dialog';
 import {
   FORM_QUESTIONS_MAX,
   QA_ANSWER_MAX_LENGTH,
@@ -245,34 +237,21 @@ export function EntryQuestions({
           </Button>
         )}
       </div>
-      <Dialog
+      <ConfirmDialog
         open={deleteConfirmIndex !== null}
-        onOpenChange={(open) => { if (!open) setDeleteConfirmIndex(null); }}
-      >
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
-            <DialogTitle>{d.common.deleteQuestionTitle}</DialogTitle>
-            <DialogDescription>{d.common.deleteQuestionDescription}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose render={<Button variant='outline' size='sm' />}>
-              {d.common.cancel}
-            </DialogClose>
-            <Button
-              size='sm'
-              variant='destructive'
-              onClick={() => {
-                if (deleteConfirmIndex !== null) {
-                  onDeleteOne(deleteConfirmIndex);
-                  setDeleteConfirmIndex(null);
-                }
-              }}
-            >
-              {d.common.delete}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        onOpenChange={(open) => {
+          if (!open) setDeleteConfirmIndex(null);
+        }}
+        title={d.common.deleteQuestionTitle}
+        description={d.common.deleteQuestionDescription}
+        confirmLabel={d.common.delete}
+        onConfirm={() => {
+          if (deleteConfirmIndex !== null) {
+            onDeleteOne(deleteConfirmIndex);
+            setDeleteConfirmIndex(null);
+          }
+        }}
+      />
     </div>
   );
 }

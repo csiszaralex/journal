@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -12,15 +13,6 @@ import {
 import { startRegistration } from "@simplewebauthn/browser";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import {
   deleteSessionAction,
   renameSessionAction,
@@ -261,7 +253,6 @@ function PasskeyCard({
             className="h-7 text-sm font-medium border-transparent bg-transparent px-1 focus:border-input focus:bg-background"
           />
         </div>
-        <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
           <Button
             variant="ghost"
             size="icon"
@@ -276,30 +267,17 @@ function PasskeyCard({
           >
             <TrashIcon className="size-3.5" />
           </Button>
-          <DialogContent showCloseButton={false}>
-            <DialogHeader>
-              <DialogTitle>{d.sessions.passkeys.confirmTitle}</DialogTitle>
-              <DialogDescription>
-                {d.sessions.passkeys.confirmDescription}
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <DialogClose render={<Button variant="outline" size="sm" />}>
-                {d.common.cancel}
-              </DialogClose>
-              <Button
-                size="sm"
-                variant="destructive"
-                onClick={() => {
-                  setConfirmOpen(false);
-                  onDelete();
-                }}
-              >
-                {d.common.delete}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+          <ConfirmDialog
+            open={confirmOpen}
+            onOpenChange={setConfirmOpen}
+            title={d.sessions.passkeys.confirmTitle}
+            description={d.sessions.passkeys.confirmDescription}
+            confirmLabel={d.common.delete}
+            onConfirm={() => {
+              setConfirmOpen(false);
+              onDelete();
+            }}
+          />
       </div>
       <div className="text-xs text-muted-foreground space-y-0.5 pl-6">
         <p>{deviceType}</p>
@@ -347,7 +325,6 @@ function SessionCard({
             </span>
           )}
         </div>
-        <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
           <Button
             variant="ghost"
             size="icon"
@@ -362,30 +339,17 @@ function SessionCard({
           >
             <TrashIcon className="size-3.5" />
           </Button>
-          <DialogContent showCloseButton={false}>
-            <DialogHeader>
-              <DialogTitle>{d.sessions.active.confirmTitle}</DialogTitle>
-              <DialogDescription>
-                {d.sessions.active.confirmDescription}
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter>
-              <DialogClose render={<Button variant="outline" size="sm" />}>
-                {d.common.cancel}
-              </DialogClose>
-              <Button
-                size="sm"
-                variant="destructive"
-                onClick={() => {
-                  setConfirmOpen(false);
-                  onDelete();
-                }}
-              >
-                {d.sessions.active.revoke}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+          <ConfirmDialog
+            open={confirmOpen}
+            onOpenChange={setConfirmOpen}
+            title={d.sessions.active.confirmTitle}
+            description={d.sessions.active.confirmDescription}
+            confirmLabel={d.sessions.active.revoke}
+            onConfirm={() => {
+              setConfirmOpen(false);
+              onDelete();
+            }}
+          />
       </div>
       <div className="text-xs text-muted-foreground space-y-0.5 pl-6">
         {session.userAgent && (

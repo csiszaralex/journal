@@ -5,16 +5,6 @@ import { Calendar } from '@/components/ui/calendar';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogClose,
-} from '@/components/ui/dialog';
 import type { EntryKind, EntryWithVersion } from '@/db/queries/entries';
 import type { EntryTemplate } from '@/db/queries/templates';
 import { useI18n } from '@/i18n/provider';
@@ -34,6 +24,7 @@ import { EmotionCombobox } from './EmotionCombobox';
 import { TemplateSelector } from './TemplateSelector';
 import { EntryQuestions, type QaPair } from './EntryQuestions';
 import { SummaryPeriodField } from './SummaryPeriodField';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { DRAFT_KEY_PREFIX, OFFLINE_QUEUE_KEY, onQueueFlushed } from '@/lib/offline';
 import { MAX_REJECTED_QUESTIONS } from '@/lib/ai/question-config';
 import { suggestEmotionsAction } from '@/actions/emotions';
@@ -466,6 +457,9 @@ export function EntryForm({
   const [errors, setErrors] = useState<string[]>([]);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
+  // Which regeneration waits for a yes because it would drop typed answers:
+  // the whole set, or the question at this index.
+  const [regenerateConfirm, setRegenerateConfirm] = useState<'all' | number | null>(null);
   // Set only after a NEW SUMMARY is queued offline: it stays on screen instead of
   // resetting, so this is what tells the user the save landed — and stops a second
   // submit from queueing a duplicate recap of the same period.
@@ -934,10 +928,11 @@ export function EntryForm({
 
   function handleRegenerateQuestions() {
     const hasAnswers = state.qaPairs.some((p) => p.answer.trim().length > 0);
-    if (hasAnswers) {
-      const ok = window.confirm(d.entry.form.confirmRegenerateAll);
-      if (!ok) return;
-    }
+    if (hasAnswers) setRegenerateConfirm('all');
+    else regenerateAllQuestions();
+  }
+
+  function regenerateAllQuestions() {
     // Send current questions so the AI gives a substantively different set.
     const existingQuestions = state.qaPairs.map((p) => p.question);
     handleFetchQuestions({ existingQuestions });
@@ -947,13 +942,16 @@ export function EntryForm({
   // not come back to a theme the user already turned down.
   const rejectedQuestionsRef = useRef<string[]>([]);
 
-  async function handleRegenerateOne(index: number) {
+  function handleRegenerateOne(index: number) {
     const target = state.qaPairs[index];
     if (!target) return;
-    if (target.answer.trim().length > 0) {
-      const ok = window.confirm(d.entry.form.confirmRegenerateOne);
-      if (!ok) return;
-    }
+    if (target.answer.trim().length > 0) setRegenerateConfirm(index);
+    else void regenerateOneQuestion(index);
+  }
+
+  async function regenerateOneQuestion(index: number) {
+    const target = state.qaPairs[index];
+    if (!target) return;
     dispatch({ type: 'QA_REPLACE_ONE_START', index });
     try {
       const trimmed = state.textValue.trim();
@@ -1340,6 +1338,21 @@ export function EntryForm({
         }
         onDeleteOne={(index) => dispatch({ type: 'QA_DELETE_ONE', index })}
       />
+      <ConfirmDialog
+        open={regenerateConfirm !== null}
+        onOpenChange={(open) => {
+          if (!open) setRegenerateConfirm(null);
+        }}
+        {...(regenerateConfirm === 'all'
+          ? d.entry.form.regenerateAllConfirm
+          : d.entry.form.regenerateOneConfirm)}
+        onConfirm={() => {
+          const target = regenerateConfirm;
+          setRegenerateConfirm(null);
+          if (target === 'all') regenerateAllQuestions();
+          else if (target !== null) void regenerateOneQuestion(target);
+        }}
+      />
 
       {/* Mood */}
       <div className='flex items-center gap-3'>
@@ -1449,25 +1462,19 @@ export function EntryForm({
         )}
         <div className='flex items-center gap-2'>
           {!isEdit && (
-            <Dialog open={confirmClearOpen} onOpenChange={setConfirmClearOpen}>
-              <DialogTrigger render={<Button type='button' variant='ghost' size='sm' />}>
+            <>
+              <Button type='button' variant='ghost' size='sm' onClick={() => setConfirmClearOpen(true)}>
                 {d.common.clear}
-              </DialogTrigger>
-              <DialogContent showCloseButton={false}>
-                <DialogHeader>
-                  <DialogTitle>{d.entry.form.clearTitle}</DialogTitle>
-                  <DialogDescription>{d.entry.form.clearDescription}</DialogDescription>
-                </DialogHeader>
-                <DialogFooter>
-                  <DialogClose render={<Button variant='outline' size='sm' />}>
-                    {d.common.cancel}
-                  </DialogClose>
-                  <Button size='sm' variant='destructive' onClick={handleClear}>
-                    {d.common.clear}
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
+              </Button>
+              <ConfirmDialog
+                open={confirmClearOpen}
+                onOpenChange={setConfirmClearOpen}
+                title={d.entry.form.clearTitle}
+                description={d.entry.form.clearDescription}
+                confirmLabel={d.common.clear}
+                onConfirm={handleClear}
+              />
+            </>
           )}
           <Button type='submit' disabled={isPending || (offlineQueued && isSummary)} size='sm'>
             {isPending

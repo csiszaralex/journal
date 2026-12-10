@@ -1,5 +1,6 @@
 'use client';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import {
   appendProfileQaAction,
   deleteProfileQaAction,
@@ -7,15 +8,6 @@ import {
   updateProfileQaAnswerAction,
 } from '@/actions/profile';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import type { ProfileQaItem } from '@/db/queries/profile';
 import { useI18n } from '@/i18n/provider';
@@ -170,27 +162,16 @@ export function ProfileForm({ initialBio, initialQaItems }: Props) {
       </div>
 
       {/* Delete confirmation dialog */}
-      <Dialog
+      <ConfirmDialog
         open={deleteTarget !== null}
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null);
         }}
-      >
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
-            <DialogTitle>{d.common.deleteQuestionTitle}</DialogTitle>
-            <DialogDescription>{d.common.deleteQuestionDescription}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose render={<Button variant='outline' size='sm' />}>
-              {d.common.cancel}
-            </DialogClose>
-            <Button size='sm' variant='destructive' onClick={handleDeleteConfirm}>
-              {d.common.delete}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        title={d.common.deleteQuestionTitle}
+        description={d.common.deleteQuestionDescription}
+        confirmLabel={d.common.delete}
+        onConfirm={handleDeleteConfirm}
+      />
     </div>
   );
 }

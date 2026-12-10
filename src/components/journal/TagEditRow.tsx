@@ -1,19 +1,11 @@
 'use client';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Trash2Icon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { deleteTagAction, updateTagAction } from '@/actions/tags';
 import { deleteEmotionAction, updateEmotionAction } from '@/actions/emotions';
 import { useI18n } from '@/i18n/provider';
@@ -179,49 +171,38 @@ export function TagEditRow({ kind, item }: TagEditRowProps) {
           {success && <span className="text-emerald-500">{d.common.saved}</span>}
         </div>
         <div className="flex items-center gap-2">
-          <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-              disabled={isDeleting || isPending}
-              onClick={() => setConfirmOpen(true)}
-              aria-label={d.common.delete}
-            >
-              <Trash2Icon className="size-3.5" />
-              {isDeleting ? d.common.deleting : d.common.delete}
-            </Button>
-            <DialogContent showCloseButton={false}>
-              <DialogHeader>
-                <DialogTitle>{deleteTitle}</DialogTitle>
-                <DialogDescription>
-                  {inUseDescription ? (
-                    <>
-                      {inUseDescription.before}
-                      <strong>{inUseDescription.emphasis}</strong>
-                      {inUseDescription.after}
-                    </>
-                  ) : (
-                    unusedDescription
-                  )}
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter>
-                <DialogClose render={<Button variant="outline" size="sm" />}>
-                  {d.common.cancel}
-                </DialogClose>
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  onClick={handleDeleteConfirmed}
-                  disabled={isDeleting}
-                >
-                  {isDeleting ? d.common.deleting : d.common.delete}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            disabled={isDeleting || isPending}
+            onClick={() => setConfirmOpen(true)}
+            aria-label={d.common.delete}
+          >
+            <Trash2Icon className="size-3.5" />
+            {isDeleting ? d.common.deleting : d.common.delete}
+          </Button>
+          <ConfirmDialog
+            open={confirmOpen}
+            onOpenChange={setConfirmOpen}
+            title={deleteTitle}
+            description={
+              inUseDescription ? (
+                <>
+                  {inUseDescription.before}
+                  <strong>{inUseDescription.emphasis}</strong>
+                  {inUseDescription.after}
+                </>
+              ) : (
+                unusedDescription
+              )
+            }
+            confirmLabel={d.common.delete}
+            onConfirm={handleDeleteConfirmed}
+            pending={isDeleting}
+            pendingLabel={d.common.deleting}
+          />
           <Button
             type="button"
             size="sm"

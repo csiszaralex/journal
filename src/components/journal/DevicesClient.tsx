@@ -94,19 +94,19 @@ export function DevicesClient({ subscriptions: initial, vapidPublicKey }: { subs
 
   async function handleSubscribe() {
     if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-      alert(d.devices.subscribe.notSupported);
+      toast.error(d.devices.subscribe.notSupported);
       return;
     }
     setSubscribing(true);
     try {
       const permission = await Notification.requestPermission();
       if (permission !== "granted") {
-        alert(d.devices.subscribe.permissionDenied);
+        toast.error(d.devices.subscribe.permissionDenied);
         return;
       }
 
       // Wait for SW with a timeout — fails gracefully if SW isn't registered.
-      // The message is translated here because the catch below alerts it.
+      // The message is translated here because the catch below shows it.
       const swReady = Promise.race([
         navigator.serviceWorker.ready,
         new Promise<never>((_, reject) =>
@@ -139,9 +139,9 @@ export function DevicesClient({ subscriptions: initial, vapidPublicKey }: { subs
       // Without this the button just goes quiet on any refusal — a throttled
       // request answers 429 rather than throwing, so the catch below never sees it.
       const body = (await res.json().catch(() => null)) as { error?: string } | null;
-      alert(body?.error ?? d.devices.subscribe.failedWithStatus(res.status));
+      toast.error(body?.error ?? d.devices.subscribe.failedWithStatus(res.status));
     } catch (err) {
-      alert(err instanceof Error ? err.message : d.devices.subscribe.failed);
+      toast.error(err instanceof Error ? err.message : d.devices.subscribe.failed);
     } finally {
       setSubscribing(false);
     }
