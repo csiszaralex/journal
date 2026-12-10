@@ -93,8 +93,9 @@ export function EntryCard({ entry, today }: EntryCardProps) {
           )}
         </div>
 
-        {/* Action buttons — visible on hover */}
-        <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+        {/* Action buttons: always shown on touch, where there is no hover; with a
+            mouse they appear on hover, and on keyboard focus inside the card. */}
+        <div className="flex shrink-0 items-center gap-0.5 transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100">
           <Link
             href={`/entry/${entry.id}/history`}
             className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "size-6")}
