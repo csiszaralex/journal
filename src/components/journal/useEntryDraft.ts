@@ -42,6 +42,16 @@ export function useEntryDraft(
   // autosave effect deleting a just-restored draft before the restore re-render
   // commits (both effects run on the same mount, restore's dispatch is async).
   const hydratedRef = useRef(false);
+  // An unmount ends the mount, so the next mount must skip its first autosave run
+  // again. Refs survive the unmount and remount that React's StrictMode stages in
+  // development; without this, the remount's autosave run would act before the
+  // restore's dispatch commits and delete the draft the banner is offering.
+  useEffect(
+    () => () => {
+      hydratedRef.current = false;
+    },
+    [],
+  );
   // True once the draft restore has run for this mount. Restore is a mount-time
   // action, not a reaction to the end date: in summary mode entryDate is edited
   // in place, and re-running would overwrite what the user is typing now with
