@@ -13,6 +13,7 @@ import { HEX_COLOR_REGEX } from '@/lib/color';
 import { authActionClient } from '@/lib/safe-action';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import { TAXONOMY_NAME_MAX_LENGTH } from '@/lib/taxonomy-config';
 
 type UpdateEmotionResult = { ok: true } | { ok: false; error: string };
 
@@ -28,8 +29,8 @@ export const updateEmotionAction = authActionClient
   .inputSchema(
     z.object({
       id: z.string().min(1),
-      display_name: z.string().min(1).max(60),
-      name: z.string().min(1).max(60),
+      display_name: z.string().min(1).max(TAXONOMY_NAME_MAX_LENGTH),
+      name: z.string().min(1).max(TAXONOMY_NAME_MAX_LENGTH),
       color: z.string().regex(HEX_COLOR_REGEX, 'Invalid hex color'),
       emoji: z.string().max(16).nullable(),
     }),

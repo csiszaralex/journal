@@ -9,6 +9,7 @@ import {
 import { dictionaryFor } from '@/i18n/dictionary';
 import { composeDailyNotification, localeForSubscription, sendPush } from '@/lib/push';
 import { authActionClient } from '@/lib/safe-action';
+import { DEVICE_LABEL_MAX_LENGTH, timeZoneSchema } from '@/lib/validation';
 import { journalToday } from '@/lib/date';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -18,8 +19,8 @@ const idSchema = z.object({ id: z.string().min(1) });
 const patchSchema = z.object({
   id: z.string().min(1),
   patch: z.object({
-    device_label: z.string().optional(),
-    timezone: z.string().optional(),
+    device_label: z.string().max(DEVICE_LABEL_MAX_LENGTH).optional(),
+    timezone: timeZoneSchema.optional(),
     notify_hour: z.number().int().min(0).max(23).optional(),
     notify_minute: z.number().int().min(0).max(59).optional(),
     enabled: z.number().int().min(0).max(1).optional(),

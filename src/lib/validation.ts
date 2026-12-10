@@ -110,6 +110,26 @@ export function makeEntryInputSchema(d: Dictionary) {
  *  not depend on which language built the schema. */
 export type EntryInput = z.infer<ReturnType<typeof makeEntryInputSchema>>;
 
+/** The longest name a device can be given on the devices page. */
+export const DEVICE_LABEL_MAX_LENGTH = 60;
+
+/** Whether the runtime knows a time zone by this name. The worker converts the
+ *  device's clock with it, and an unknown name there gives an Invalid Date. */
+function isTimeZone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function timeZone(s: z.ZodString) {
+  return s.max(64).refine(isTimeZone);
+}
+
+export const timeZoneSchema = timeZone(z.string());
+
 // The push services browsers subscribe through. The endpoint is a URL the
 // server later POSTs to, so accepting any URL would let a session point that
 // request anywhere, the containers on the Docker network included.
@@ -130,6 +150,7 @@ function isPushServiceUrl(value: string): boolean {
 
 export const pushSubscribeSchema = createInsertSchema(pushSubscriptions, {
   endpoint: (s) => s.url().refine(isPushServiceUrl),
+  timezone: timeZone,
 })
   .pick({
     endpoint: true,

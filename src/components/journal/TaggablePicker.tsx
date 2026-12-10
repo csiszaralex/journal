@@ -32,6 +32,7 @@ import {
 import { cn } from "@/lib/utils";
 import { DEFAULT_TAG_COLOR, getContrastTextColor } from "@/lib/color";
 import { useI18n } from "@/i18n/provider";
+import { TAXONOMY_NAME_MAX_LENGTH } from "@/lib/taxonomy-config";
 
 export type TaggableItem = {
   id: string;
@@ -273,6 +274,7 @@ export function TaggablePicker({
               placeholder={searchPlaceholderText}
               value={search}
               onValueChange={setSearch}
+              maxLength={TAXONOMY_NAME_MAX_LENGTH}
             />
             <CommandList>
               {suggestions.length === 0 && !trimmed && (

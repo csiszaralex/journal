@@ -22,6 +22,7 @@ import {
   type SendActionResult,
 } from "@/actions/subscriptions";
 import { useI18n } from "@/i18n/provider";
+import { DEVICE_LABEL_MAX_LENGTH } from "@/lib/validation";
 import type { SendKind } from "@/i18n/en/devices";
 
 type Subscription = {
@@ -258,6 +259,7 @@ function SubscriptionCard({
             value={label}
             onChange={(e) => setLabel(e.target.value)}
             onBlur={() => label !== sub.device_label && onUpdate({ device_label: label })}
+            maxLength={DEVICE_LABEL_MAX_LENGTH}
             className="h-7 text-sm font-medium border-transparent bg-transparent px-1 focus:border-input focus:bg-background"
           />
         </div>
