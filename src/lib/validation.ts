@@ -1,6 +1,7 @@
 import { entryTemplates, entryVersions, pushSubscriptions } from '@/db/schema';
 import type { Dictionary } from '@/i18n/dictionary';
 import { ISO_DAY_PATTERN } from '@/lib/date';
+import { TAXONOMY_ITEMS_PER_ENTRY_MAX, TAXONOMY_NAME_MAX_LENGTH } from '@/lib/taxonomy-config';
 import { createInsertSchema } from 'drizzle-zod';
 import { z } from 'zod';
 
@@ -35,6 +36,35 @@ function scoreField(d: Dictionary) {
   );
 }
 
+/**
+ * An entry's tags or emotions, as the form sends them: a JSON array of names in
+ * one string field. Parsed here so a malformed or oversized list is refused
+ * with the rest of the payload; it used to be dropped silently on save, and the
+ * entry was stored without it.
+ */
+function taxonomyNamesField(d: Dictionary) {
+  return z
+    .string()
+    .default('[]')
+    .transform((json, ctx) => {
+      try {
+        return JSON.parse(json) as unknown;
+      } catch {
+        ctx.addIssue({ code: 'custom', message: d.errors.validation.invalidInput });
+        return z.NEVER;
+      }
+    })
+    .pipe(
+      z
+        .string()
+        .trim()
+        .min(1)
+        .max(TAXONOMY_NAME_MAX_LENGTH)
+        .array()
+        .max(TAXONOMY_ITEMS_PER_ENTRY_MAX),
+    );
+}
+
 /** The entry payload without the period rule — what the sync route extends
  *  before re-applying `refineEntryPeriod`. */
 export function makeEntryInputObjectSchema(d: Dictionary) {
@@ -53,8 +83,8 @@ export function makeEntryInputObjectSchema(d: Dictionary) {
       energy_score: true,
     })
     .extend({
-      tags: z.string().default('[]'),
-      emotions: z.string().default('[]'),
+      tags: taxonomyNamesField(d),
+      emotions: taxonomyNamesField(d),
       kind: z.enum(['daily', 'summary']).optional(),
       period_start: z.preprocess(
         (v) => (v === '' || v === null ? undefined : v),
