@@ -18,7 +18,7 @@ import {
 import type { EntryKind, EntryWithVersion } from '@/db/queries/entries';
 import type { EntryTemplate } from '@/db/queries/templates';
 import { useI18n } from '@/i18n/provider';
-import { formatISODay, journalToday } from '@/lib/date';
+import { ISO_DAY_PATTERN, formatISODay, journalToday, parseISODay } from '@/lib/date';
 import { cn } from '@/lib/utils';
 import { makeEntryInputSchema } from '@/lib/validation';
 import { z } from 'zod';
@@ -315,11 +315,11 @@ const draftSchema = z.object({
     .optional(),
   periodStart: z
     .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .regex(ISO_DAY_PATTERN)
     .optional(),
   entryDate: z
     .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .regex(ISO_DAY_PATTERN)
     .optional(),
   baseVersion: z.number().optional(),
   savedAt: z.number().optional(),
@@ -1173,7 +1173,7 @@ export function EntryForm({
     }
   }
 
-  const calendarDate = new Date(state.entryDate + 'T00:00:00');
+  const calendarDate = parseISODay(state.entryDate);
 
   // The draft banner's text. The longer wording is used only when the entry moved
   // on since the draft was written — saved from another tab or device, or synced

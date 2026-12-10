@@ -27,7 +27,7 @@ import {
 } from '@/actions/intentions';
 import type { Intention } from '@/db/queries/intentions';
 import { useI18n } from '@/i18n/provider';
-import { formatISODay } from '@/lib/date';
+import { daysBetweenISO, formatISODay } from '@/lib/date';
 import { CategoryChip } from './CategoryChip';
 
 export type IntentionRowProps = {
@@ -49,7 +49,7 @@ export function IntentionRow({
   const isOpen = intention.status === 'open';
   const overdueDays =
     intention.due_date && intention.due_date < todayISO
-      ? daysBetween(intention.due_date, todayISO)
+      ? daysBetweenISO(intention.due_date, todayISO)
       : 0;
 
   function onToggle(checked: boolean) {
@@ -174,10 +174,4 @@ export function IntentionRow({
       </Dialog>
     </div>
   );
-}
-
-function daysBetween(fromISO: string, toISO: string): number {
-  const from = new Date(fromISO + 'T00:00:00Z').getTime();
-  const to = new Date(toISO + 'T00:00:00Z').getTime();
-  return Math.floor((to - from) / (24 * 60 * 60 * 1000));
 }

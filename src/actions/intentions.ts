@@ -13,10 +13,10 @@ import {
 } from '@/db/queries/intentions';
 import { HEX_COLOR_REGEX } from '@/lib/color';
 import { authActionClient } from '@/lib/safe-action';
+import { ISO_DAY_PATTERN } from '@/lib/date';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function revalidateAll() {
   revalidatePath('/');
@@ -33,7 +33,7 @@ export const createIntentionAction = authActionClient
   .inputSchema(
     z.object({
       text: z.string().min(1).max(500),
-      due_date: z.string().regex(ISO_DATE).optional().nullable(),
+      due_date: z.string().regex(ISO_DAY_PATTERN).optional().nullable(),
     }),
   )
   .action(async ({ parsedInput }) => {
@@ -51,7 +51,7 @@ export const updateIntentionAction = authActionClient
     z.object({
       id: z.string().min(1),
       text: z.string().min(1).max(500).optional(),
-      due_date: z.string().regex(ISO_DATE).optional().nullable(),
+      due_date: z.string().regex(ISO_DAY_PATTERN).optional().nullable(),
     }),
   )
   .action(async ({ parsedInput }) => {

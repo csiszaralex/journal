@@ -1,7 +1,7 @@
 import { createId } from '@paralleldrive/cuid2';
 import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { daysAgoInAppTZ, shiftDaysISO, journalToday } from '@/lib/date';
+import { daysAgoInAppTZ, daysBetweenISO, shiftDaysISO, journalToday } from '@/lib/date';
 import { db } from '../client';
 import {
   emotions,
@@ -717,9 +717,7 @@ export function getGapInfo(): GapInfo {
   const lastDailyDate = row?.last_date ?? null;
   if (!lastDailyDate) return { lastDailyDate: null, gapDays: 0 };
 
-  const last = new Date(lastDailyDate + 'T00:00:00');
-  const today = new Date(todayStr + 'T00:00:00');
-  const gapDays = Math.round((today.getTime() - last.getTime()) / 86400000);
+  const gapDays = daysBetweenISO(lastDailyDate, todayStr);
   return { lastDailyDate, gapDays };
 }
 
@@ -747,10 +745,7 @@ export function getLongestStreak(): number {
   let current = 1;
 
   for (let i = 1; i < rows.length; i++) {
-    const prev = new Date(rows[i - 1] + 'T00:00:00');
-    const curr = new Date(rows[i] + 'T00:00:00');
-    const diffDays = Math.round((curr.getTime() - prev.getTime()) / 86400000);
-    if (diffDays === 1) {
+    if (daysBetweenISO(rows[i - 1], rows[i]) === 1) {
       current++;
       if (current > longest) longest = current;
     } else {

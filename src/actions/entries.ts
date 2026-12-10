@@ -4,7 +4,7 @@ import { logAudit } from '@/db/queries/audit';
 import { getEntryDates, rollbackToVersion, softDeleteEntry } from '@/db/queries/entries';
 import { requireUserId } from '@/lib/auth';
 import { authActionClient } from '@/lib/safe-action';
-import { endOfMonth, format, startOfMonth } from 'date-fns';
+import { ISO_MONTH_PATTERN, monthRangeISO } from '@/lib/date';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
@@ -37,11 +37,9 @@ export async function rollbackVersionAction(entryId: string, versionNumber: numb
  * ("YYYY-MM"). Used by the entry form's date picker to mark filled days.
  */
 export const getEntryDatesAction = authActionClient
-  .inputSchema(z.object({ month: z.string().regex(/^\d{4}-\d{2}$/) }))
+  .inputSchema(z.object({ month: z.string().regex(ISO_MONTH_PATTERN) }))
   .action(async ({ parsedInput }) => {
-    const monthDate = new Date(parsedInput.month + '-01T00:00:00');
-    const from = format(startOfMonth(monthDate), 'yyyy-MM-dd');
-    const to = format(endOfMonth(monthDate), 'yyyy-MM-dd');
+    const { from, to } = monthRangeISO(parsedInput.month);
     return getEntryDates(from, to);
   });
 

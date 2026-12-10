@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   JOURNAL_DAY_START_HOUR,
   dayInAppTZ,
+  daysBetweenISO,
   isISODay,
   isISOMonth,
   journalDayOf,
+  monthRangeISO,
   shiftDaysISO,
 } from './date';
 
@@ -46,5 +48,23 @@ describe('isISODay and isISOMonth', () => {
     expect(isISODay(undefined)).toBe(false);
     expect(isISOMonth('2026-12')).toBe(true);
     expect(isISOMonth('2026-13')).toBe(false);
+  });
+});
+
+describe('daysBetweenISO', () => {
+  it('counts calendar days, whichever way the clocks moved in between', () => {
+    expect(daysBetweenISO('2026-03-28', '2026-03-30')).toBe(2);
+    expect(daysBetweenISO('2026-10-24', '2026-10-26')).toBe(2);
+    expect(daysBetweenISO('2026-05-01', '2026-05-01')).toBe(0);
+    expect(daysBetweenISO('2026-05-02', '2026-05-01')).toBe(-1);
+    expect(daysBetweenISO('2026-12-31', '2027-01-01')).toBe(1);
+  });
+});
+
+describe('monthRangeISO', () => {
+  it('gives the first and last day of a month', () => {
+    expect(monthRangeISO('2026-02')).toEqual({ from: '2026-02-01', to: '2026-02-28' });
+    expect(monthRangeISO('2028-02')).toEqual({ from: '2028-02-01', to: '2028-02-29' });
+    expect(monthRangeISO('2026-12')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
   });
 });

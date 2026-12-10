@@ -3,7 +3,7 @@
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useI18n } from '@/i18n/provider';
-import { formatISODay } from '@/lib/date';
+import { formatISODay, parseISODay } from '@/lib/date';
 import { format } from 'date-fns';
 import { CalendarIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -49,8 +49,8 @@ export function SummaryPeriodField({ from, to, onChange, disabled }: Props) {
           <Calendar
             mode='single'
             locale={d.dates.locale}
-            selected={new Date(from + 'T00:00:00')}
-            defaultMonth={new Date(from + 'T00:00:00')}
+            selected={parseISODay(from)}
+            defaultMonth={parseISODay(from)}
             onSelect={(day) => pick('from', day)}
           />
         </PopoverContent>
@@ -70,8 +70,8 @@ export function SummaryPeriodField({ from, to, onChange, disabled }: Props) {
           <Calendar
             mode='single'
             locale={d.dates.locale}
-            selected={new Date(to + 'T00:00:00')}
-            defaultMonth={new Date(to + 'T00:00:00')}
+            selected={parseISODay(to)}
+            defaultMonth={parseISODay(to)}
             onSelect={(day) => pick('to', day)}
           />
         </PopoverContent>

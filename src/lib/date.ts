@@ -8,7 +8,13 @@
 // and the intentions list then disagree around midnight. They are all views of
 // one journal kept in one place, so they all use that place's clock.
 
-import { addDays, format, type Locale as DateFnsLocale } from 'date-fns';
+import {
+  addDays,
+  differenceInCalendarDays,
+  endOfMonth,
+  format,
+  type Locale as DateFnsLocale,
+} from 'date-fns';
 import { formatInTimeZone } from 'date-fns-tz';
 
 /**
@@ -19,6 +25,20 @@ import { formatInTimeZone } from 'date-fns-tz';
 export const APP_TZ = 'Europe/Budapest';
 
 const ISO_DATE = 'yyyy-MM-dd';
+
+/** The shape of a stored day (yyyy-MM-dd) and of a month (yyyy-MM). Shape only:
+ *  isISODay and isISOMonth also check that the day or month exists. */
+export const ISO_DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+export const ISO_MONTH_PATTERN = /^\d{4}-\d{2}$/;
+
+/**
+ * A yyyy-MM-dd day as a Date at local midnight, for date-fns and the date
+ * pickers. The string already names the day, so it is never converted between
+ * zones; date-fns' calendar functions then count days, not 24-hour blocks.
+ */
+export function parseISODay(iso: string): Date {
+  return new Date(iso + 'T00:00:00');
+}
 
 /** The calendar day a stored instant (Date or epoch ms) falls on, in APP_TZ. */
 export function dayInAppTZ(instant: Date | number): string {
@@ -39,15 +59,15 @@ export function hourInAppTZ(instant: Date | number): number {
 export function isISODay(value: string | undefined): value is string {
   return (
     value !== undefined &&
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    !Number.isNaN(new Date(value + 'T00:00:00').getTime()) &&
-    format(new Date(value + 'T00:00:00'), ISO_DATE) === value
+    ISO_DAY_PATTERN.test(value) &&
+    !Number.isNaN(parseISODay(value).getTime()) &&
+    format(parseISODay(value), ISO_DATE) === value
   );
 }
 
 /** Whether a string names a real month as yyyy-MM. */
 export function isISOMonth(value: string | undefined): value is string {
-  return value !== undefined && /^\d{4}-\d{2}$/.test(value) && isISODay(value + '-01');
+  return value !== undefined && ISO_MONTH_PATTERN.test(value) && isISODay(value + '-01');
 }
 
 /**
@@ -76,7 +96,18 @@ export function journalToday(): string {
  * blocks — a DST change inside the window does not shift the result.
  */
 export function shiftDaysISO(iso: string, days: number): string {
-  return format(addDays(new Date(iso + 'T00:00:00'), days), ISO_DATE);
+  return format(addDays(parseISODay(iso), days), ISO_DATE);
+}
+
+/** Calendar days from one ISO day to another; negative when `to` is earlier. */
+export function daysBetweenISO(from: string, to: string): number {
+  return differenceInCalendarDays(parseISODay(to), parseISODay(from));
+}
+
+/** The first and last day of a yyyy-MM month, as ISO days. */
+export function monthRangeISO(month: string): { from: string; to: string } {
+  const first = parseISODay(month + '-01');
+  return { from: month + '-01', to: format(endOfMonth(first), ISO_DATE) };
 }
 
 /** The journal day `days` days before today — the start of a rolling window. */
@@ -112,5 +143,5 @@ export function formatInAppTZ(
  * day either way.
  */
 export function formatISODay(iso: string, pattern: string, locale?: DateFnsLocale): string {
-  return format(new Date(iso + 'T00:00:00'), pattern, { locale });
+  return format(parseISODay(iso), pattern, { locale });
 }

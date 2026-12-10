@@ -15,6 +15,10 @@ export default defineConfig({
       DATABASE_URL: 'file::memory:',
       // The app's env schema wants secrets the tests never use.
       SKIP_ENV_VALIDATION: '1',
+      // A zone with daylight saving time, so that date arithmetic which parses
+      // yyyy-MM-dd at local midnight meets a 23- and a 25-hour day on CI too
+      // (CI runs in UTC, which has neither).
+      TZ: 'Europe/Budapest',
     },
   },
 });

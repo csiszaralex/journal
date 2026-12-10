@@ -2,8 +2,7 @@
 // server/DB imports so the settings UI and other client components can import
 // them without pulling in the DB client.
 
-import { differenceInCalendarDays } from 'date-fns';
-import { shiftDaysISO, journalToday } from './date';
+import { daysBetweenISO, shiftDaysISO, journalToday } from './date';
 
 export const SUMMARY_GAP_DAYS_DEFAULT = 7;
 export const SUMMARY_GAP_DAYS_MIN = 3;
@@ -12,10 +11,6 @@ export const SUMMARY_GAP_DAYS_MAX = 60;
 /** Prior entries fed to the AI when writing a summary. Not user-configurable. */
 export const SUMMARY_HISTORY_ENTRIES = 12;
 
-function parseISODate(iso: string): Date {
-  return new Date(iso + 'T00:00:00');
-}
-
 /** The day after `iso`, as yyyy-MM-dd. */
 export function nextDay(iso: string): string {
   return shiftDaysISO(iso, 1);
@@ -23,7 +18,7 @@ export function nextDay(iso: string): string {
 
 /** Whole days from `from` through `to`, both ends counted (1 when equal). */
 export function inclusiveDayCount(from: string, to: string): number {
-  return differenceInCalendarDays(parseISODate(to), parseISODate(from)) + 1;
+  return daysBetweenISO(from, to) + 1;
 }
 
 export type SummaryPeriod = { from: string; to: string };

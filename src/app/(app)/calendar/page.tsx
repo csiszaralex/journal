@@ -12,7 +12,14 @@ import {
   type EntryWithVersion,
 } from '@/db/queries/entries';
 import { getDict } from '@/i18n/request';
-import { formatISODay, isISODay, isISOMonth, journalToday } from '@/lib/date';
+import {
+  formatISODay,
+  isISODay,
+  isISOMonth,
+  journalToday,
+  monthRangeISO,
+  parseISODay,
+} from '@/lib/date';
 import { cn } from '@/lib/utils';
 import {
   addMonths,
@@ -55,7 +62,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
   // server's zone is ahead of or behind APP_TZ.
   // Both params are hand-editable; one that is not a real month or day is
   // ignored rather than reaching date-fns as an Invalid Date (a 500).
-  const monthDate = new Date((isISOMonth(month) ? month + '-01' : today) + 'T00:00:00');
+  const monthDate = parseISODay(isISOMonth(month) ? month + '-01' : today);
   const monthStart = startOfMonth(monthDate);
   const monthEnd = endOfMonth(monthDate);
   const monthKey = format(monthStart, 'yyyy-MM');
@@ -63,7 +70,8 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
   const nextMonthKey = format(addMonths(monthStart, 1), 'yyyy-MM');
 
   // One entry per day → per-day mood + first 3 emotion emojis.
-  const calData = getCalendarData(format(monthStart, 'yyyy-MM-dd'), format(monthEnd, 'yyyy-MM-dd'));
+  const monthRange = monthRangeISO(monthKey);
+  const calData = getCalendarData(monthRange.from, monthRange.to);
 
   const dateMap = new Map<
     string,
@@ -79,17 +87,14 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
 
   // Every summary overlapping this month — drives both the faint band under the
   // days a summary covers and the selected-day panel below.
-  const summaryRanges = getSummaryRanges(
-    format(monthStart, 'yyyy-MM-dd'),
-    format(monthEnd, 'yyyy-MM-dd'),
-  );
+  const summaryRanges = getSummaryRanges(monthRange.from, monthRange.to);
 
   // Ranges can start before or end after the visible month, so clamp to the
   // month before expanding.
   const summaryDates = new Set<string>();
   for (const r of summaryRanges) {
-    const start = new Date(r.period_start + 'T00:00:00');
-    const end = new Date(r.entry_date + 'T00:00:00');
+    const start = parseISODay(r.period_start);
+    const end = parseISODay(r.entry_date);
     for (const covered of eachDayOfInterval({
       start: start < monthStart ? monthStart : start,
       end: end > monthEnd ? monthEnd : end,

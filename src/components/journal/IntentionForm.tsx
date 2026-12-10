@@ -6,7 +6,7 @@ import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useI18n } from '@/i18n/provider';
 import { getContrastTextColor, resolveCategoryColor } from '@/lib/color';
-import { formatISODay } from '@/lib/date';
+import { formatISODay, parseISODay } from '@/lib/date';
 import { MAX_CATEGORY_LENGTH, normalizeCategory } from '@/lib/intentions';
 import { format } from 'date-fns';
 import { CalendarIcon, XIcon } from 'lucide-react';
@@ -115,7 +115,7 @@ export function IntentionForm({
     });
   }
 
-  const calendarDate = dueDate ? new Date(dueDate + 'T00:00:00') : undefined;
+  const calendarDate = dueDate ? parseISODay(dueDate) : undefined;
   const chipColor = category ? resolveCategoryColor(category, categoryColors) : undefined;
 
   return (

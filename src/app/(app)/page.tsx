@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import { requirePageSession } from "@/lib/auth";
-import { endOfMonth, format, startOfMonth } from "date-fns";
+import { format } from "date-fns";
 import {
   getEntryByDate,
   getEntryDates,
@@ -12,7 +12,7 @@ import {
 import { getSummaryGapDays } from "@/db/queries/settings";
 import { getDict, getLocale } from "@/i18n/request";
 import { pickDailyPrompt } from "@/lib/daily-prompt";
-import { formatISODay, isISODay, journalToday } from "@/lib/date";
+import { formatISODay, isISODay, journalToday, monthRangeISO, parseISODay } from "@/lib/date";
 import {
   firstUncoveredDay,
   getDefaultSummaryPeriod,
@@ -45,11 +45,8 @@ export default async function TodayPage({
   const dailyPrompt = existingEntry
     ? undefined
     : (pickDailyPrompt(selectedDate, await getLocale()) ?? undefined);
-  const monthDate = new Date(selectedDate + "T00:00:00");
-  const initialEntryDates = getEntryDates(
-    format(startOfMonth(monthDate), "yyyy-MM-dd"),
-    format(endOfMonth(monthDate), "yyyy-MM-dd"),
-  );
+  const selectedMonth = monthRangeISO(selectedDate.slice(0, 7));
+  const initialEntryDates = getEntryDates(selectedMonth.from, selectedMonth.to);
   const templates = listTemplates();
   const { streak, wroteToday } = getStreakInfo();
   const { lastDailyDate, gapDays } = getGapInfo();
@@ -76,7 +73,7 @@ export default async function TodayPage({
   // where that recap left off and matches the range in the link.
   const uncoveredDays = uncoveredFrom ? inclusiveDayCount(uncoveredFrom, today) : 0;
 
-  const headerDate = new Date(selectedDate + "T00:00:00");
+  const headerDate = parseISODay(selectedDate);
 
   return (
     <>

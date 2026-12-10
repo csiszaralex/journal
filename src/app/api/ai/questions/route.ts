@@ -11,9 +11,8 @@ import type { Locale } from '@/i18n/locales';
 import { getDict, getLocale } from '@/i18n/request';
 import { withSession } from '@/lib/api-route';
 import { limitAi } from '@/lib/rate-limit';
-import { journalToday } from '@/lib/date';
+import { ISO_DAY_PATTERN, daysBetweenISO, journalToday, shiftDaysISO } from '@/lib/date';
 import { SUMMARY_HISTORY_ENTRIES } from '@/lib/summary-config';
-import { format, subDays } from 'date-fns';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { MAX_REJECTED_QUESTIONS } from '@/lib/ai/question-config';
@@ -25,12 +24,12 @@ const requestSchema = z.object({
   rejectedQuestions: z.array(z.string().min(1).max(500)).max(MAX_REJECTED_QUESTIONS).optional(),
   referenceDate: z
     .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .regex(ISO_DAY_PATTERN)
     .optional(),
   mode: z.enum(['daily', 'summary']).optional(),
   periodStart: z
     .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .regex(ISO_DAY_PATTERN)
     .optional(),
 });
 
@@ -95,14 +94,9 @@ const SYSTEM_PROMPT: Record<Locale, string> = {
 };
 
 
-function daysBetween(fromISO: string, toISO: string): number {
-  const from = new Date(fromISO + 'T00:00:00');
-  const to = new Date(toISO + 'T00:00:00');
-  return Math.round((to.getTime() - from.getTime()) / 86400000);
-}
 
 function ageLabel(entryDate: string, referenceDate: string): string {
-  const days = daysBetween(entryDate, referenceDate);
+  const days = daysBetweenISO(entryDate, referenceDate);
   if (days <= 0) return 'same day';
   if (days === 1) return 'yesterday';
   return `${days} days ago`;
@@ -127,7 +121,7 @@ type PriorDay = {
  */
 function entryHeading(d: Pick<PriorDay, 'entry_date' | 'kind' | 'period_start'>, referenceDate: string): string {
   if (d.kind === 'summary' && d.period_start) {
-    const spanDays = daysBetween(d.period_start, d.entry_date) + 1;
+    const spanDays = daysBetweenISO(d.period_start, d.entry_date) + 1;
     // Aged by the END date: that is when the period closed.
     return `${d.period_start} – ${d.entry_date} — recap of ${spanDays} days, ending ${ageLabel(d.entry_date, referenceDate)}`;
   }
@@ -182,7 +176,7 @@ function buildUserMessage(
       : '';
 
   const newestPriorDate = priorDays.length > 0 ? priorDays[priorDays.length - 1].entry_date : null;
-  const gapDays = newestPriorDate ? daysBetween(newestPriorDate, referenceDate) : null;
+  const gapDays = newestPriorDate ? daysBetweenISO(newestPriorDate, referenceDate) : null;
 
   // The summary block already carries the "user has been away" framing, so
   // the two must never render together — they would contradict each other in tone.
@@ -200,7 +194,7 @@ function buildUserMessage(
       : '';
 
   const summarySection = summary
-    ? `\n\n## What the user is writing now\nThis is NOT a single day. The user is writing one recap covering ${summary.periodStart} to ${summary.periodEnd} (${daysBetween(summary.periodStart, summary.periodEnd) + 1} days), a period they did not journal at all. The entries above are from BEFORE that period.\n\nAsk about the period as a whole: what became of the threads left open before it, what changed across it, what stands out in hindsight. Never ask about "today" — there is no single day here.${
+    ? `\n\n## What the user is writing now\nThis is NOT a single day. The user is writing one recap covering ${summary.periodStart} to ${summary.periodEnd} (${daysBetweenISO(summary.periodStart, summary.periodEnd) + 1} days), a period they did not journal at all. The entries above are from BEFORE that period.\n\nAsk about the period as a whole: what became of the threads left open before it, what changed across it, what stands out in hindsight. Never ask about "today" — there is no single day here.${
         summary.intentions.length > 0
           ? `\n\nIntentions that were live during this period — good material for "what came of it?" questions:\n${summary.intentions
               .map((i) => `- ${i.text} (status: ${i.status}${i.due_date ? `, due: ${i.due_date}` : ''})`)
@@ -277,7 +271,7 @@ export const POST = withSession(async (req) => {
   const recent =
     mode === 'summary' && periodStart
       ? listEntries({
-          to_date: format(subDays(new Date(periodStart + 'T00:00:00'), 1), 'yyyy-MM-dd'),
+          to_date: shiftDaysISO(periodStart, -1),
           page_size: SUMMARY_HISTORY_ENTRIES + 7,
         })
       : listEntries({ to_date: referenceDate, page_size: historyEntries + 7 });

@@ -2,13 +2,14 @@ export const dynamic = 'force-dynamic';
 
 import { getDict } from '@/i18n/request';
 import { withSession } from '@/lib/api-route';
+import { ISO_DAY_PATTERN } from '@/lib/date';
 import { limitPush } from '@/lib/rate-limit';
 import { dismissNotificationsForDate } from '@/lib/push';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 const schema = z.object({
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  date: z.string().regex(ISO_DAY_PATTERN),
 });
 
 export const POST = withSession(async (req) => {

@@ -1,5 +1,6 @@
 import { entryTemplates, entryVersions, pushSubscriptions } from '@/db/schema';
 import type { Dictionary } from '@/i18n/dictionary';
+import { ISO_DAY_PATTERN } from '@/lib/date';
 import { createInsertSchema } from 'drizzle-zod';
 import { z } from 'zod';
 
@@ -21,7 +22,6 @@ import { z } from 'zod';
 // their failures never reach a person, because the routes answer them with a
 // message of their own.
 
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 function scoreField(d: Dictionary) {
   return z.preprocess(
@@ -39,7 +39,7 @@ function scoreField(d: Dictionary) {
  *  before re-applying `refineEntryPeriod`. */
 export function makeEntryInputObjectSchema(d: Dictionary) {
   return createInsertSchema(entryVersions, {
-    entry_date: (s) => s.regex(ISO_DAY, d.errors.validation.dateFormat),
+    entry_date: (s) => s.regex(ISO_DAY_PATTERN, d.errors.validation.dateFormat),
     // No message: 100 000 characters is past anything a person types into the
     // box, so the built-in one is for a broken client, not for a reader.
     text: (s) => s.max(100000),
@@ -58,7 +58,7 @@ export function makeEntryInputObjectSchema(d: Dictionary) {
       kind: z.enum(['daily', 'summary']).optional(),
       period_start: z.preprocess(
         (v) => (v === '' || v === null ? undefined : v),
-        z.string().regex(ISO_DAY, d.errors.validation.dateFormat).optional(),
+        z.string().regex(ISO_DAY_PATTERN, d.errors.validation.dateFormat).optional(),
       ),
     });
 }

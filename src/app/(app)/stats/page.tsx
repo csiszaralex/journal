@@ -4,7 +4,7 @@ import { requirePageSession } from '@/lib/auth';
 import { StatsCharts } from '@/components/journal/StatsCharts';
 import { getDailyStats, getFirstEntryDate, getOverallStats } from '@/db/queries/entries';
 import { getDict } from '@/i18n/request';
-import { daysAgoInAppTZ, formatISODay, journalToday } from '@/lib/date';
+import { daysAgoInAppTZ, daysBetweenISO, formatISODay, journalToday } from '@/lib/date';
 
 /** How many days the two charts cover, inclusive of today. */
 const CHART_DAYS = 90;
@@ -26,9 +26,7 @@ export default async function StatsPage() {
   if (!firstDate) {
     consistencyLabel = d.stats.consistency.none;
   } else {
-    const firstMs = new Date(firstDate + 'T00:00:00').getTime();
-    const todayMs = new Date(today + 'T00:00:00').getTime();
-    const totalDaysSinceStart = Math.round((todayMs - firstMs) / 86400000) + 1;
+    const totalDaysSinceStart = daysBetweenISO(firstDate, today) + 1;
 
     // Count ALL entries since first date (not just chart window)
     const allDaily = getDailyStats(firstDate, today);
