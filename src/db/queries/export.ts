@@ -122,8 +122,8 @@ export function getProfileQaForExport() {
 
 /**
  * The whole key/value table, dumped as-is — it holds the AI history size, the
- * summary gap threshold, the registration toggle and the profile bio. Exported
- * verbatim rather than as named fields so a key added later is in the backup
+ * summary gap threshold, the locale and the profile bio. Exported verbatim
+ * rather than as named fields so a key added later is in the backup
  * without anyone having to remember to add it here.
  */
 export function getSettingsForExport() {

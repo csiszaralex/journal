@@ -1,7 +1,7 @@
 'use server';
 
 import { logAudit } from '@/db/queries/audit';
-import { setLocale, setNumericSetting, setRegistrationEnabled } from '@/db/queries/settings';
+import { setLocale, setNumericSetting } from '@/db/queries/settings';
 import { LOCALES } from '@/i18n/locales';
 import { AI_HISTORY_ENTRIES } from '@/lib/ai/history-config';
 import { numericSettingInput } from '@/lib/numeric-setting';
@@ -9,14 +9,6 @@ import { authActionClient } from '@/lib/safe-action';
 import { SUMMARY_GAP_DAYS } from '@/lib/summary-config';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-
-export const setRegistrationEnabledAction = authActionClient
-  .inputSchema(z.object({ enabled: z.boolean() }))
-  .action(async ({ parsedInput }) => {
-    setRegistrationEnabled(parsedInput.enabled);
-    revalidatePath('/settings');
-    logAudit('settings.registration.toggle', { enabled: parsedInput.enabled });
-  });
 
 export const setLocaleAction = authActionClient
   .inputSchema(z.object({ locale: z.enum(LOCALES) }))

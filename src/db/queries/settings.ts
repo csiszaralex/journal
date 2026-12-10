@@ -17,45 +17,30 @@ function setSetting(key: string, value: string): void {
 }
 
 /**
- * The toggle in Settings. Defaults to OFF: the sign-in page is reachable by
- * anyone who knows the URL, and the one address allowed to register is public
- * knowledge (it is the author of every commit in this repository), so an open
- * registration form is all that stands between a stranger and the journal.
- * Bootstrapping a first passkey does not depend on it — see isRegistrationAllowed,
- * which also says why the toggle rarely has anything left to allow.
- */
-export function getRegistrationEnabled(): boolean {
-  return getSetting('registration_enabled', 'false') === 'true';
-}
-
-/**
- * Whether the sign-in page may enrol a new passkey right now.
+ * Whether the sign-in page may enrol a new passkey: only while no passkey
+ * exists at all. That is how a fresh install gets its first one. After that
+ * the sign-in page only signs in. The page is reachable by anyone, and the one
+ * address allowed to register is public knowledge (it is the author of every
+ * commit in this repository), so an open registration form would be all that
+ * stands between a stranger and the journal. Further passkeys are added signed
+ * in, from the sessions page, which does not go through here.
  *
- * With no passkey registered there is nobody who could turn the toggle on, so
- * an empty authenticator table opens registration by itself — that is how a
- * fresh install gets its first passkey. Once a passkey exists the toggle
- * governs, and it is off unless deliberately enabled.
- *
- * Auth.js decides too, and more narrowly: signed out, it registers a passkey
- * only for an email with no `user` row yet (inferWebAuthnOptions in
- * @auth/core). The signIn callback admits ALLOWED_EMAIL alone, whose row exists
- * as soon as its first passkey does; so with the toggle on, the sign-in form is
- * shown but refused. Further passkeys are added signed in, from the sessions
- * page, which does not go through here.
+ * There used to be a Settings toggle that could reopen registration. It never
+ * could in practice: signed out, Auth.js registers a passkey only for an email
+ * with no `user` row yet (inferWebAuthnOptions in @auth/core), and the owner's
+ * row exists as soon as its first passkey does.
  *
  * Losing every passkey is therefore a lockout, not a reopened door: the owner's
  * row outlives its passkeys. The app never gets there by itself, as
  * deletePasskeyAction refuses to delete the last one. The way out is deleting
  * the owner's `user` row (its accounts, sessions and passkeys cascade; journal
  * data is not tied to it), after which the next registration starts afresh.
+ * Moving the journal to a new ALLOWED_EMAIL goes the same way: delete the old
+ * owner's row, and the new address can register.
  */
 export function isRegistrationAllowed(): boolean {
   const anyPasskey = db.select({ id: authAuthenticators.credentialID }).from(authAuthenticators).get();
-  return !anyPasskey || getRegistrationEnabled();
-}
-
-export function setRegistrationEnabled(enabled: boolean): void {
-  setSetting('registration_enabled', enabled ? 'true' : 'false');
+  return !anyPasskey;
 }
 
 /**

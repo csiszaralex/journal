@@ -92,8 +92,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user.email !== env.ALLOWED_EMAIL) return false;
 
       // New registration = no existing authenticators for this email. Enrolling
-      // one is allowed only while the journal has no passkey at all (there would
-      // be nobody who could turn the toggle on) or when the toggle says so.
+      // one is allowed only while the journal has no passkey at all (see
+      // isRegistrationAllowed).
       const hasAuthenticator = db
         .select({ id: authAuthenticators.credentialID })
         .from(authAuthenticators)

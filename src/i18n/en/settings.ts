@@ -2,8 +2,8 @@ import type { EmphasisedSentence } from '../emphasis';
 
 /**
  * The settings index and everything rendered directly on it: the card grid, the
- * entry templates, the two AI dropdowns, the registration switch, the two
- * collapsibles at the bottom and the export buttons.
+ * entry templates, the two AI dropdowns, the two collapsibles at the bottom and
+ * the export buttons.
  *
  * The subpages the grid links to are NOT here — each has its own area
  * (`sessions`, `devices`, `profile`, `tags`, `auditLog`). Only the labels on the
@@ -51,7 +51,6 @@ export const settings = {
     /** Left as the initialism in every language — it is how the feature is
      *  named on screen, not a word being translated. */
     ai: 'AI',
-    registration: 'Registration',
     export: 'Export data',
   },
 
@@ -111,19 +110,6 @@ export const settings = {
       selectLabel: 'Number of skipped days',
       value: (n: number): string => `${n} ${n === 1 ? 'day' : 'days'}`,
     },
-  },
-
-  /** The switch that opens or closes passkey enrolment on the sign-in page. */
-  registration: {
-    label: 'Allow new registrations',
-    /** The line under the label, which describes the state the switch is in
-     *  rather than what pressing it would do. Two whole sentences, because the
-     *  two states share no wording worth factoring out. */
-    enabled:
-      'New passkey registrations are allowed on the sign-in page. Turn this off once your device is enrolled — the sign-in page is public.',
-    disabled:
-      'Registration is disabled. Only existing passkeys can sign in — except when none is registered at all, which always allows enrolling the first one.',
-    toggleLabel: 'Toggle registration',
   },
 
   /**

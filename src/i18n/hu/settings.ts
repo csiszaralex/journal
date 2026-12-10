@@ -22,7 +22,6 @@ export const settings: Settings = {
   sections: {
     templates: 'Bejegyzéssablonok',
     ai: 'AI',
-    registration: 'Regisztráció',
     export: 'Adatok exportálása',
   },
 
@@ -61,15 +60,6 @@ export const settings: Settings = {
       // Hungarian counts without a plural: "1 nap", "12 nap".
       value: (n) => `${n} nap`,
     },
-  },
-
-  registration: {
-    label: 'Új regisztrációk engedélyezése',
-    enabled:
-      'A bejelentkezési oldalon új azonosítókulcs regisztrálható. Kapcsold ki, amint az eszközöd be van jegyezve — a bejelentkezési oldal nyilvános.',
-    disabled:
-      'A regisztráció ki van kapcsolva. Csak a már meglévő azonosítókulcsokkal lehet belépni — kivéve, ha egy sincs bejegyezve, mert az elsőt mindig fel lehet venni.',
-    toggleLabel: 'Regisztráció be- és kikapcsolása',
   },
 
   shortcuts: {
