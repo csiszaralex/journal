@@ -1,3 +1,4 @@
+import type { EntryKind } from '@/lib/entry-kind';
 import { createId } from '@paralleldrive/cuid2';
 import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
@@ -26,7 +27,6 @@ export type EmotionSummary = {
   emoji: string | null;
 };
 
-export type EntryKind = 'daily' | 'summary';
 
 export type EntryWithVersion = {
   id: string;

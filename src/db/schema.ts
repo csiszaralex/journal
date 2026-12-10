@@ -1,3 +1,4 @@
+import { ENTRY_KINDS } from "../lib/entry-kind";
 import {
   sqliteTable,
   text,
@@ -41,7 +42,7 @@ export const entryVersions = sqliteTable(
     client_id: text("client_id").unique(),
     // 'daily' = one calendar day (entry_date). 'summary' = a range recap:
     // period_start .. entry_date, written after a break in journaling.
-    kind: text("kind").notNull().default("daily"),
+    kind: text("kind", { enum: ENTRY_KINDS }).notNull().default("daily"),
     period_start: text("period_start"),
   },
   (t) => [

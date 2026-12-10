@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
 
-import { listEntries, type EntryKind } from '@/db/queries/entries';
+import { listEntries } from '@/db/queries/entries';
+import { ENTRY_KINDS, type EntryKind } from '@/lib/entry-kind';
 import { listIntentionsForPeriod } from '@/db/queries/intentions';
 import { getProfileBio, listProfileQa } from '@/db/queries/profile';
 import { getNumericSetting } from '@/db/queries/settings';
@@ -36,7 +37,7 @@ const requestSchema = z.object({
     .string()
     .regex(ISO_DAY_PATTERN)
     .optional(),
-  mode: z.enum(['daily', 'summary']).optional(),
+  mode: z.enum(ENTRY_KINDS).optional(),
   periodStart: z
     .string()
     .regex(ISO_DAY_PATTERN)

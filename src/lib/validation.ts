@@ -4,6 +4,7 @@ import { ISO_DAY_PATTERN } from '@/lib/date';
 import { TAXONOMY_ITEMS_PER_ENTRY_MAX, TAXONOMY_NAME_MAX_LENGTH } from '@/lib/taxonomy-config';
 import { createInsertSchema } from 'drizzle-zod';
 import { z } from 'zod';
+import { ENTRY_KINDS, type EntryKind } from '@/lib/entry-kind';
 
 // Why the message-bearing schemas are factories rather than module constants.
 //
@@ -85,7 +86,7 @@ export function makeEntryInputObjectSchema(d: Dictionary) {
     .extend({
       tags: taxonomyNamesField(d),
       emotions: taxonomyNamesField(d),
-      kind: z.enum(['daily', 'summary']).optional(),
+      kind: z.enum(ENTRY_KINDS).optional(),
       period_start: z.preprocess(
         (v) => (v === '' || v === null ? undefined : v),
         z.string().regex(ISO_DAY_PATTERN, d.errors.validation.dateFormat).optional(),
@@ -102,7 +103,7 @@ export function makeEntryInputObjectSchema(d: Dictionary) {
  */
 export function refineEntryPeriod(d: Dictionary) {
   return function (
-    val: { kind?: 'daily' | 'summary'; entry_date: string; period_start?: string },
+    val: { kind?: EntryKind; entry_date: string; period_start?: string },
     ctx: z.RefinementCtx,
   ): void {
     const kind = val.kind ?? 'daily';
