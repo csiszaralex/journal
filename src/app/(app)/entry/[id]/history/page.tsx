@@ -9,7 +9,7 @@ import { ArrowLeftIcon } from "lucide-react";
 import { getEntry, getVersionHistory } from "@/db/queries/entries";
 import { RestoreVersionButton } from "@/components/journal/RestoreVersionButton";
 import { Badge } from "@/components/ui/badge";
-import { getContrastTextColor } from "@/lib/color";
+import { TaxonomyBadges } from "@/components/journal/TaxonomyBadges";
 
 export default async function EntryHistoryPage({
   params,
@@ -92,33 +92,7 @@ export default async function EntryHistoryPage({
 
               {(version.tags.length > 0 || version.emotions.length > 0) && (
                 <div className="flex flex-wrap gap-1">
-                  {version.tags.map((tag) => (
-                    <Badge
-                      key={tag.id}
-                      variant="secondary"
-                      className="h-4 px-1.5 py-0 text-[10px]"
-                      style={{
-                        backgroundColor: tag.color,
-                        color: getContrastTextColor(tag.color),
-                      }}
-                    >
-                      {tag.display_name}
-                    </Badge>
-                  ))}
-                  {version.emotions.map((em) => (
-                    <Badge
-                      key={em.id}
-                      variant="secondary"
-                      className="h-4 gap-1 px-1.5 py-0 text-[10px]"
-                      style={{
-                        backgroundColor: em.color,
-                        color: getContrastTextColor(em.color),
-                      }}
-                    >
-                      {em.emoji && <span className="emoji" aria-hidden>{em.emoji}</span>}
-                      {em.display_name}
-                    </Badge>
-                  ))}
+                  <TaxonomyBadges tags={version.tags} emotions={version.emotions} />
                 </div>
               )}
 
