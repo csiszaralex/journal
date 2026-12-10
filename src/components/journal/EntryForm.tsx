@@ -24,6 +24,7 @@ import { TagCombobox } from './TagCombobox';
 import { EmotionCombobox } from './EmotionCombobox';
 import { TemplateSelector } from './TemplateSelector';
 import { EntryQuestions } from './EntryQuestions';
+import { useEntryQuestions } from './useEntryQuestions';
 import { SummaryPeriodField } from './SummaryPeriodField';
 import { formReducer, stateSnapshot } from './entry-form-state';
 import {
@@ -39,7 +40,6 @@ import {
 } from '@/lib/entry-draft';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { OFFLINE_QUEUE_KEY, onQueueFlushed } from '@/lib/offline';
-import { MAX_REJECTED_QUESTIONS } from '@/lib/ai/question-config';
 import { suggestEmotionsAction } from '@/actions/emotions';
 import { getEntryDatesAction } from '@/actions/entries';
 
@@ -103,9 +103,6 @@ export function EntryForm({
   const [errors, setErrors] = useState<string[]>([]);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
-  // Which regeneration waits for a yes because it would drop typed answers:
-  // the whole set, or the question at this index.
-  const [regenerateConfirm, setRegenerateConfirm] = useState<'all' | number | null>(null);
   // Set only after a NEW SUMMARY is queued offline: it stays on screen instead of
   // resetting, so this is what tells the user the save landed — and stops a second
   // submit from queueing a duplicate recap of the same period.
@@ -184,6 +181,7 @@ export function EntryForm({
     qaError: null,
     pendingDraft: null,
   });
+  const { questionsProps, confirmProps } = useEntryQuestions(state, dispatch, kind);
 
   // What the entry prop says the server holds, recomputed when a refresh delivers a
   // new version. Null for new entries — they have nothing to be dirty against.
@@ -537,151 +535,6 @@ export function EntryForm({
     }
   }
 
-  async function handleFetchQuestions(opts?: { existingQuestions?: string[] }) {
-    dispatch({ type: 'QA_REQUEST_START' });
-    try {
-      const trimmed = state.textValue.trim();
-      const res = await fetch('/api/ai/questions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          todayText: trimmed || undefined,
-          existingQuestions: opts?.existingQuestions,
-          referenceDate: state.entryDate,
-          mode: kind,
-          periodStart: isSummary ? state.periodStart : undefined,
-        }),
-      });
-      const data = (await res.json().catch(() => null)) as
-        | { questions?: string[]; error?: string }
-        | null;
-      if (!res.ok || !data) {
-        dispatch({
-          type: 'QA_REQUEST_ERROR',
-          error: data?.error ?? d.common.networkError,
-        });
-        return;
-      }
-      if (!data.questions || !Array.isArray(data.questions)) {
-        dispatch({ type: 'QA_REQUEST_ERROR', error: data.error ?? d.common.networkError });
-        return;
-      }
-      dispatch({ type: 'QA_REQUEST_SUCCESS', questions: data.questions });
-    } catch {
-      dispatch({ type: 'QA_REQUEST_ERROR', error: d.common.networkError });
-    }
-  }
-
-  function handleRegenerateQuestions() {
-    const hasAnswers = state.qaPairs.some((p) => p.answer.trim().length > 0);
-    if (hasAnswers) setRegenerateConfirm('all');
-    else regenerateAllQuestions();
-  }
-
-  function regenerateAllQuestions() {
-    // Send current questions so the AI gives a substantively different set.
-    const existingQuestions = state.qaPairs.map((p) => p.question);
-    handleFetchQuestions({ existingQuestions });
-  }
-
-  // Every question regenerated away in this form, sent along so the model does
-  // not come back to a theme the user already turned down.
-  const rejectedQuestionsRef = useRef<string[]>([]);
-
-  function handleRegenerateOne(index: number) {
-    const target = state.qaPairs[index];
-    if (!target) return;
-    if (target.answer.trim().length > 0) setRegenerateConfirm(index);
-    else void regenerateOneQuestion(index);
-  }
-
-  async function regenerateOneQuestion(index: number) {
-    const target = state.qaPairs[index];
-    if (!target) return;
-    dispatch({ type: 'QA_REPLACE_ONE_START', index });
-    try {
-      const trimmed = state.textValue.trim();
-      // The other slots must not be duplicated; the one being replaced joins the
-      // rejected list, which the model is told to steer away from entirely.
-      const existingQuestions = state.qaPairs
-        .filter((_, i) => i !== index)
-        .map((p) => p.question);
-      rejectedQuestionsRef.current = [
-        ...rejectedQuestionsRef.current.filter((q) => q !== target.question),
-        target.question,
-      ].slice(-MAX_REJECTED_QUESTIONS);
-      const res = await fetch('/api/ai/questions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          todayText: trimmed || undefined,
-          count: 1,
-          existingQuestions,
-          rejectedQuestions: rejectedQuestionsRef.current,
-          referenceDate: state.entryDate,
-          mode: kind,
-          periodStart: isSummary ? state.periodStart : undefined,
-        }),
-      });
-      const data = (await res.json().catch(() => null)) as
-        | { questions?: string[]; error?: string }
-        | null;
-      if (!res.ok || !data) {
-        dispatch({
-          type: 'QA_REPLACE_ONE_ERROR',
-          error: data?.error ?? d.common.networkError,
-        });
-        return;
-      }
-      const newQ = data.questions?.[0];
-      if (!newQ) {
-        dispatch({ type: 'QA_REPLACE_ONE_ERROR', error: data.error ?? d.common.networkError });
-        return;
-      }
-      dispatch({ type: 'QA_REPLACE_ONE_SUCCESS', index, question: newQ });
-    } catch {
-      dispatch({ type: 'QA_REPLACE_ONE_ERROR', error: d.common.networkError });
-    }
-  }
-
-  async function handleAppendOne() {
-    dispatch({ type: 'QA_APPEND_ONE_START' });
-    try {
-      const trimmed = state.textValue.trim();
-      const existingQuestions = state.qaPairs.map((p) => p.question);
-      const res = await fetch('/api/ai/questions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          todayText: trimmed || undefined,
-          count: 1,
-          existingQuestions,
-          referenceDate: state.entryDate,
-          mode: kind,
-          periodStart: isSummary ? state.periodStart : undefined,
-        }),
-      });
-      const data = (await res.json().catch(() => null)) as
-        | { questions?: string[]; error?: string }
-        | null;
-      if (!res.ok || !data) {
-        dispatch({
-          type: 'QA_APPEND_ONE_ERROR',
-          error: data?.error ?? d.common.networkError,
-        });
-        return;
-      }
-      const newQ = data.questions?.[0];
-      if (!newQ) {
-        dispatch({ type: 'QA_APPEND_ONE_ERROR', error: data.error ?? d.common.networkError });
-        return;
-      }
-      dispatch({ type: 'QA_APPEND_ONE_SUCCESS', question: newQ });
-    } catch {
-      dispatch({ type: 'QA_APPEND_ONE_ERROR', error: d.common.networkError });
-    }
-  }
-
   // Ctrl/Cmd+Enter from any field in the form triggers a save. Lives on the
   // <form> so it catches keystrokes bubbling up from the textarea and answer fields.
   function handleFormKeyDown(e: React.KeyboardEvent<HTMLFormElement>) {
@@ -966,39 +819,8 @@ export function EntryForm({
       </div>
 
       {/* AI questions */}
-      <EntryQuestions
-        pairs={state.qaPairs}
-        loading={state.qaLoading}
-        loadingIndex={state.qaLoadingIndex}
-        appending={state.qaAppending}
-        error={state.qaError}
-        onFetch={() => handleFetchQuestions()}
-        onRegenerate={handleRegenerateQuestions}
-        onRegenerateOne={handleRegenerateOne}
-        onAppendOne={handleAppendOne}
-        onAnswerChange={(index, value) =>
-          dispatch({ type: 'QA_ANSWER_CHANGE', index, value })
-        }
-        onQuestionChange={(index, value) =>
-          dispatch({ type: 'QA_QUESTION_CHANGE', index, value })
-        }
-        onDeleteOne={(index) => dispatch({ type: 'QA_DELETE_ONE', index })}
-      />
-      <ConfirmDialog
-        open={regenerateConfirm !== null}
-        onOpenChange={(open) => {
-          if (!open) setRegenerateConfirm(null);
-        }}
-        {...(regenerateConfirm === 'all'
-          ? d.entry.form.regenerateAllConfirm
-          : d.entry.form.regenerateOneConfirm)}
-        onConfirm={() => {
-          const target = regenerateConfirm;
-          setRegenerateConfirm(null);
-          if (target === 'all') regenerateAllQuestions();
-          else if (target !== null) void regenerateOneQuestion(target);
-        }}
-      />
+      <EntryQuestions {...questionsProps} />
+      <ConfirmDialog {...confirmProps} />
 
       {/* Mood */}
       <div className='flex items-center gap-3'>
