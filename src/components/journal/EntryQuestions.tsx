@@ -14,10 +14,13 @@ import {
   DialogTitle,
   DialogClose,
 } from '@/components/ui/dialog';
+import {
+  FORM_QUESTIONS_MAX,
+  QA_ANSWER_MAX_LENGTH,
+  QA_QUESTION_MAX_LENGTH,
+} from '@/lib/ai/question-config';
 
 export type QaPair = { question: string; answer: string };
-
-const MAX_QUESTIONS = 6;
 
 type EntryQuestionsProps = {
   pairs: QaPair[];
@@ -145,7 +148,7 @@ export function EntryQuestions({
                     cancelEditing();
                   }
                 }}
-                maxLength={500}
+                maxLength={QA_QUESTION_MAX_LENGTH}
                 placeholder={d.entry.questions.questionPlaceholder}
                 className='resize-y text-sm'
               />
@@ -203,7 +206,7 @@ export function EntryQuestions({
               value={pair.answer}
               onChange={(e) => onAnswerChange(idx, e.target.value)}
               placeholder={d.entry.questions.answerPlaceholder}
-              maxLength={2000}
+              maxLength={QA_ANSWER_MAX_LENGTH}
               className='resize-y'
             />
           </div>
@@ -228,7 +231,7 @@ export function EntryQuestions({
           <RefreshCw className='size-3.5' />
           {d.entry.questions.regenerateAll}
         </Button>
-        {pairs.length < MAX_QUESTIONS && (
+        {pairs.length < FORM_QUESTIONS_MAX && (
           <Button
             type='button'
             variant='ghost'

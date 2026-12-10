@@ -15,13 +15,23 @@ import { ISO_DAY_PATTERN, daysBetweenISO, journalToday, shiftDaysISO } from '@/l
 import { SUMMARY_HISTORY_ENTRIES } from '@/lib/summary-config';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { MAX_REJECTED_QUESTIONS } from '@/lib/ai/question-config';
+import {
+  MAX_REJECTED_QUESTIONS,
+  QA_PAIRS_PER_ENTRY_MAX,
+  QA_QUESTION_MAX_LENGTH,
+} from '@/lib/ai/question-config';
 
 const requestSchema = z.object({
   todayText: z.string().max(4000).optional(),
   count: z.number().int().min(1).max(5).optional(),
-  existingQuestions: z.array(z.string().min(1).max(500)).max(10).optional(),
-  rejectedQuestions: z.array(z.string().min(1).max(500)).max(MAX_REJECTED_QUESTIONS).optional(),
+  existingQuestions: z
+    .array(z.string().min(1).max(QA_QUESTION_MAX_LENGTH))
+    .max(QA_PAIRS_PER_ENTRY_MAX)
+    .optional(),
+  rejectedQuestions: z
+    .array(z.string().min(1).max(QA_QUESTION_MAX_LENGTH))
+    .max(MAX_REJECTED_QUESTIONS)
+    .optional(),
   referenceDate: z
     .string()
     .regex(ISO_DAY_PATTERN)

@@ -17,16 +17,21 @@ import { resolveEmotionIds, resolveTagIds } from "@/lib/entry-utils";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { dismissNotificationsForDate } from "@/lib/push";
+import {
+  QA_ANSWER_MAX_LENGTH,
+  QA_PAIRS_PER_ENTRY_MAX,
+  QA_QUESTION_MAX_LENGTH,
+} from "@/lib/ai/question-config";
 
 const qaPairsSchema = z
   .array(
     z.object({
-      position: z.number().int().min(0).max(20),
-      question: z.string().min(1).max(500),
-      answer: z.string().min(1).max(2000),
+      position: z.number().int().min(0).max(QA_PAIRS_PER_ENTRY_MAX - 1),
+      question: z.string().min(1).max(QA_QUESTION_MAX_LENGTH),
+      answer: z.string().min(1).max(QA_ANSWER_MAX_LENGTH),
     }),
   )
-  .max(10)
+  .max(QA_PAIRS_PER_ENTRY_MAX)
   .optional();
 
 /**
