@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EntryTemplate } from '@/db/queries/templates';
-import { formReducer, type FormState } from './entry-form-state';
+import { formReducer, stateSnapshot, type FormState } from './entry-form-state';
 
 function state(over: Partial<FormState> = {}): FormState {
   return {
@@ -180,5 +180,18 @@ describe('formReducer', () => {
     const added = formReducer(before, { type: 'EMOTIONS_AI_ADD', newEmotions: ['öröm', 'hála'] });
     expect(added).toMatchObject({ emotions: ['Öröm', 'hála'], emotionKey: 3 });
     expect(formReducer(before, { type: 'EMOTIONS_AI_ADD', newEmotions: ['ÖRÖM'] })).toBe(before);
+  });
+});
+
+describe('stateSnapshot', () => {
+  it('drops unanswered questions and gives a period only for a summary', () => {
+    const s = state({ periodStart: '2026-12-01', moodScore: 3, qaPairs: pairs });
+    expect(stateSnapshot(s, false)).toMatchObject({
+      mood: 3,
+      energy: null,
+      period: null,
+      qaPairs: [pairs[0], pairs[2]],
+    });
+    expect(stateSnapshot(s, true).period).toEqual({ from: '2026-12-01', to: '2026-12-10' });
   });
 });

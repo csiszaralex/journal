@@ -1,6 +1,6 @@
 import type { EntryTemplate } from '@/db/queries/templates';
 import type { QaPair } from './EntryQuestions';
-import type { DraftPayload } from '@/lib/entry-draft';
+import { answeredPairs, type DraftPayload, type EntrySnapshot } from '@/lib/entry-draft';
 
 // tagKey lives in the reducer so it bumps atomically with form state changes
 // (RESET, APPLY_TEMPLATE, RESTORE_DRAFT) — avoids a separate setState call in effects.
@@ -217,4 +217,16 @@ export function formReducer(state: FormState, action: FormAction): FormState {
         emotionKey: state.emotionKey + 1,
       };
   }
+}
+
+export function stateSnapshot(state: FormState, isSummary: boolean): EntrySnapshot {
+  return {
+    text: state.textValue,
+    mood: state.moodScore ?? null,
+    energy: state.energyScore ?? null,
+    tags: state.tags,
+    emotions: state.emotions,
+    qaPairs: answeredPairs(state.qaPairs),
+    period: isSummary ? { from: state.periodStart, to: state.entryDate } : null,
+  };
 }

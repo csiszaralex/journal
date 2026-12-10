@@ -25,10 +25,20 @@ import { EmotionCombobox } from './EmotionCombobox';
 import { TemplateSelector } from './TemplateSelector';
 import { EntryQuestions } from './EntryQuestions';
 import { SummaryPeriodField } from './SummaryPeriodField';
-import { formReducer, type FormState } from './entry-form-state';
-import { draftSchema, type DraftPayload } from '@/lib/entry-draft';
+import { formReducer, stateSnapshot } from './entry-form-state';
+import {
+  draftKey,
+  draftPeriod,
+  draftSchema,
+  draftSnapshot,
+  editDraftKey,
+  snapshotsEqual,
+  versionSnapshot,
+  type DraftPayload,
+  type EntrySnapshot,
+} from '@/lib/entry-draft';
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { DRAFT_KEY_PREFIX, OFFLINE_QUEUE_KEY, onQueueFlushed } from '@/lib/offline';
+import { OFFLINE_QUEUE_KEY, onQueueFlushed } from '@/lib/offline';
 import { MAX_REJECTED_QUESTIONS } from '@/lib/ai/question-config';
 import { suggestEmotionsAction } from '@/actions/emotions';
 import { getEntryDatesAction } from '@/actions/entries';
@@ -52,128 +62,6 @@ interface EntryFormProps {
   /** The day's prompt (the one the reminder asked), shown as the placeholder of a
    *  new daily entry so an empty page starts with a question, not a blank. */
   dailyPrompt?: string;
-}
-
-// Summary drafts get their own namespace: a summary can end on a day that also
-// has a daily entry, and the two must not overwrite each other's autosave.
-//
-// That namespace holds ONE fixed key rather than one per end date. A new
-// summary's end date is form state that moves in place while the user trims the
-// range, so a date-derived key would leave the draft written under the previous
-// end date orphaned in storage — to be resurrected later into an unrelated form
-// (and to drag its stale period start along with it). Only one unsaved new
-// summary can exist at a time, since it lives on its own route, so a single key
-// holds it and the period travels inside the payload instead of in the key.
-//
-// The daily branch keeps the original key format so pre-existing drafts still load.
-const SUMMARY_DRAFT_KEY = `${DRAFT_KEY_PREFIX}summary:new`;
-const draftKey = (kind: EntryKind, date: string) =>
-  kind === 'summary' ? SUMMARY_DRAFT_KEY : `${DRAFT_KEY_PREFIX}${date}`;
-// Edits get a third namespace, keyed by entry id. An entry's date is not enough:
-// the daily draft for that same date belongs to a DIFFERENT (unsaved) entry, and a
-// summary edit must not land in the single unsaved-summary slot either. The id also
-// keeps the key stable while the form is open — nothing about it is form state.
-const editDraftKey = (entryId: string) => `${DRAFT_KEY_PREFIX}entry:${entryId}`;
-
-// The period the draft's text was written for. Summary drafts live under a fixed
-// key, so neither end can be re-derived from it — both travel in the payload and
-// are restored together or not at all. Pairing a stale start with the end this form
-// happened to open on would rebuild a range the user never chose, and could invert
-// it into one the save path rejects. Daily entries have no period and keep their
-// date from the route.
-function draftPeriod(d: DraftPayload, isSummary: boolean) {
-  return isSummary && d.periodStart && d.entryDate && d.periodStart <= d.entryDate
-    ? { from: d.periodStart, to: d.entryDate }
-    : null;
-}
-
-// The comparable content of an entry — everything the form can change that the
-// server actually stores. Used to answer one question in three places: "does this
-// differ from what is saved?", asked of the live form state, of a stored draft, and
-// of what a save has just sent.
-type EntrySnapshot = {
-  text: string;
-  mood: number | null;
-  energy: number | null;
-  tags: string[];
-  emotions: string[];
-  qaPairs: { question: string; answer: string }[];
-  // Summaries only. A daily entry has no period, and its date cannot change from
-  // the form — the date controls navigate to the other day instead of moving this
-  // entry — so there is nothing to compare for one.
-  period: { from: string; to: string } | null;
-};
-
-// Answers are trimmed on their way to the server and blank ones are dropped there
-// (see handleSubmit), so only answered questions can differ from what is saved.
-// Generating questions and leaving them unanswered is therefore not an unsaved
-// change: it must not arm the unload prompt or strand a draft the next visit would
-// ask about. Unanswered questions still travel in the draft payload, so restoring a
-// draft written for some other reason brings them back with it.
-const answeredPairs = (pairs: { question: string; answer: string }[]) =>
-  pairs
-    .map((p) => ({ question: p.question, answer: p.answer.trim() }))
-    .filter((p) => p.answer.length > 0);
-
-function versionSnapshot(version: EntryWithVersion['version']): EntrySnapshot {
-  return {
-    text: version.text,
-    mood: version.mood_score,
-    energy: version.energy_score,
-    tags: version.tags.map((t) => t.display_name),
-    emotions: version.emotions.map((e) => e.display_name),
-    qaPairs: answeredPairs(version.qa_pairs),
-    period:
-      version.kind === 'summary' && version.period_start
-        ? { from: version.period_start, to: version.entry_date }
-        : null,
-  };
-}
-
-function stateSnapshot(state: FormState, isSummary: boolean): EntrySnapshot {
-  return {
-    text: state.textValue,
-    mood: state.moodScore ?? null,
-    energy: state.energyScore ?? null,
-    tags: state.tags,
-    emotions: state.emotions,
-    qaPairs: answeredPairs(state.qaPairs),
-    period: isSummary ? { from: state.periodStart, to: state.entryDate } : null,
-  };
-}
-
-function draftSnapshot(d: DraftPayload, isSummary: boolean): EntrySnapshot {
-  return {
-    text: d.text ?? '',
-    mood: d.mood ?? null,
-    energy: d.energy ?? null,
-    tags: d.tags ?? [],
-    emotions: d.emotions ?? [],
-    qaPairs: answeredPairs(d.qaPairs ?? []),
-    period: draftPeriod(d, isSummary),
-  };
-}
-
-// Ordered comparison, deliberately: the form's initial state is built from these
-// arrays in their stored order, so a reordered tag/emotion/question list is a real
-// edit (the pickers support dragging) and deserves a draft.
-function snapshotsEqual(a: EntrySnapshot, b: EntrySnapshot): boolean {
-  return (
-    a.text === b.text &&
-    a.mood === b.mood &&
-    a.energy === b.energy &&
-    // Both null for a daily entry, so this collapses to true there.
-    a.period?.from === b.period?.from &&
-    a.period?.to === b.period?.to &&
-    a.tags.length === b.tags.length &&
-    a.tags.every((t, i) => t === b.tags[i]) &&
-    a.emotions.length === b.emotions.length &&
-    a.emotions.every((e, i) => e === b.emotions[i]) &&
-    a.qaPairs.length === b.qaPairs.length &&
-    a.qaPairs.every(
-      (p, i) => p.question === b.qaPairs[i].question && p.answer === b.qaPairs[i].answer,
-    )
-  );
 }
 
 export function EntryForm({
