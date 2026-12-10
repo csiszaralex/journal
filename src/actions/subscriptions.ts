@@ -9,6 +9,7 @@ import {
 import { dictionaryFor } from '@/i18n/dictionary';
 import { APP_NAME } from '@/lib/brand';
 import { composeDailyNotification, localeForSubscription, sendPush } from '@/lib/push';
+import type { PushPayload } from '@/lib/push-payload';
 import { authActionClient } from '@/lib/safe-action';
 import { DEVICE_LABEL_MAX_LENGTH, timeZoneSchema } from '@/lib/validation';
 import { journalToday } from '@/lib/date';
@@ -49,6 +50,32 @@ export const deleteSubscriptionAction = authActionClient
     revalidatePath('/settings/devices');
   });
 
+/**
+ * Sends one push and turns the outcome into both the action's answer and its
+ * audit line (`<event>.success` or `<event>.fail`), so the two buttons on the
+ * devices page report alike.
+ */
+async function sendAndAudit(
+  event: 'push.test' | 'push.preview',
+  sub: NonNullable<ReturnType<typeof getSubscription>>,
+  payload: PushPayload,
+  successDetail: Record<string, unknown> = {},
+): Promise<SendActionResult> {
+  const subscription_id = sub.id;
+  const result = await sendPush(sub, payload);
+  if (result.status === 'sent') {
+    logAudit(`${event}.success`, { subscription_id, ...successDetail });
+    return { ok: true };
+  }
+  if (result.status === 'gone') {
+    logAudit(`${event}.fail`, { subscription_id, reason: 'gone', statusCode: result.statusCode });
+    return { ok: false, reason: 'gone', statusCode: result.statusCode };
+  }
+  const { statusCode, message } = result;
+  logAudit(`${event}.fail`, { subscription_id, reason: 'error', statusCode, message });
+  return { ok: false, reason: 'error', statusCode, message };
+}
+
 export const sendTestNotificationAction = authActionClient
   .inputSchema(idSchema)
   .action(async ({ parsedInput }): Promise<SendActionResult> => {
@@ -60,30 +87,11 @@ export const sendTestNotificationAction = authActionClient
     // Addressed to one device, so it speaks that device's language rather than
     // the one this browser happens to be using — the point of the button is to
     // show what will actually arrive there.
-    const result = await sendPush(sub, {
+    return sendAndAudit('push.test', sub, {
       type: 'daily',
       title: APP_NAME,
       body: dictionaryFor(localeForSubscription(sub.locale)).push.test,
     });
-    if (result.status === 'sent') {
-      logAudit('push.test.success', { subscription_id: parsedInput.id });
-      return { ok: true };
-    }
-    if (result.status === 'gone') {
-      logAudit('push.test.fail', {
-        subscription_id: parsedInput.id,
-        reason: 'gone',
-        statusCode: result.statusCode,
-      });
-      return { ok: false, reason: 'gone', statusCode: result.statusCode };
-    }
-    logAudit('push.test.fail', {
-      subscription_id: parsedInput.id,
-      reason: 'error',
-      statusCode: result.statusCode,
-      message: result.message,
-    });
-    return { ok: false, reason: 'error', statusCode: result.statusCode, message: result.message };
   });
 
 export const sendScheduledPreviewAction = authActionClient
@@ -98,26 +106,9 @@ export const sendScheduledPreviewAction = authActionClient
     const todayStr = journalToday();
     // The same composition the worker sends, so the preview is the message the
     // schedule would have sent rather than an approximation of it.
-    const result = await sendPush(sub, composeDailyNotification(sub, todayStr));
-    if (result.status === 'sent') {
-      logAudit('push.preview.success', { subscription_id: parsedInput.id, date: todayStr });
-      return { ok: true };
-    }
-    if (result.status === 'gone') {
-      logAudit('push.preview.fail', {
-        subscription_id: parsedInput.id,
-        reason: 'gone',
-        statusCode: result.statusCode,
-      });
-      return { ok: false, reason: 'gone', statusCode: result.statusCode };
-    }
-    logAudit('push.preview.fail', {
-      subscription_id: parsedInput.id,
-      reason: 'error',
-      statusCode: result.statusCode,
-      message: result.message,
+    return sendAndAudit('push.preview', sub, composeDailyNotification(sub, todayStr), {
+      date: todayStr,
     });
-    return { ok: false, reason: 'error', statusCode: result.statusCode, message: result.message };
   });
 
 export const toggleSubscriptionAction = authActionClient
