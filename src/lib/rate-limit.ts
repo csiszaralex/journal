@@ -133,8 +133,3 @@ export function limitAi(userId: string): RateLimitResult {
 // exercised on its own, and the cron worker's bundle must not grow a copy of
 // both languages to count requests.
 
-/** Only for tests: forget every bucket. */
-export function resetRateLimits(): void {
-  buckets.clear();
-}
-

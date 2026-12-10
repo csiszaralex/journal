@@ -912,10 +912,6 @@ export function getEntryDates(from: string, to: string): string[] {
   return rows.map((r) => r.entry_date);
 }
 
-export function getTodayEntryId(todayISO: string): string | null {
-  return getEntryByDate(todayISO)?.id ?? null;
-}
-
 export type SummaryRange = { id: string; period_start: string; entry_date: string };
 
 /**

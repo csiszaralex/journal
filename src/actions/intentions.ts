@@ -9,7 +9,6 @@ import {
   dropIntention,
   reopenIntention,
   setCategoryColor,
-  updateIntention,
 } from '@/db/queries/intentions';
 import { HEX_COLOR_REGEX } from '@/lib/color';
 import { authActionClient } from '@/lib/safe-action';
@@ -44,21 +43,6 @@ export const createIntentionAction = authActionClient
     revalidateAll();
     logAudit('intention.create', { id: created.id });
     return { ok: true as const, id: created.id };
-  });
-
-export const updateIntentionAction = authActionClient
-  .inputSchema(
-    z.object({
-      id: z.string().min(1),
-      text: z.string().min(1).max(500).optional(),
-      due_date: z.string().regex(ISO_DAY_PATTERN).optional().nullable(),
-    }),
-  )
-  .action(async ({ parsedInput }) => {
-    updateIntention(parsedInput);
-    revalidateAll();
-    logAudit('intention.update', { id: parsedInput.id });
-    return { ok: true as const };
   });
 
 export const completeIntentionAction = authActionClient

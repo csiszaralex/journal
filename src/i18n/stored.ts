@@ -1,5 +1,4 @@
 import { getStoredLocale } from '@/db/queries/settings';
-import { dictionaryFor, type Dictionary } from './dictionary';
 import { DEFAULT_LOCALE, type Locale } from './locales';
 
 /**
@@ -12,8 +11,4 @@ import { DEFAULT_LOCALE, type Locale } from './locales';
  */
 export function storedLocale(): Locale {
   return getStoredLocale() ?? DEFAULT_LOCALE;
-}
-
-export function storedDict(): Dictionary {
-  return dictionaryFor(storedLocale());
 }

@@ -49,26 +49,6 @@ export function createIntention(input: {
   return row;
 }
 
-export function updateIntention(input: {
-  id: string;
-  text?: string;
-  due_date?: string | null;
-}): void {
-  const patch: Record<string, unknown> = { updated_at: Date.now() };
-  if (input.text !== undefined) {
-    const { category, text } = parseCategory(input.text);
-    patch.text = text;
-    patch.category = category;
-  }
-  if (input.due_date !== undefined) patch.due_date = input.due_date;
-  db.update(intentions)
-    .set(patch)
-    .where(
-      and(eq(intentions.id, input.id), eq(intentions.status, "open"), notDeleted)
-    )
-    .run();
-}
-
 export function completeIntention(id: string): void {
   const now = Date.now();
   db.update(intentions)
