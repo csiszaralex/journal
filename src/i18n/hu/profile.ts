@@ -4,7 +4,7 @@ export const profile: Profile = {
   title: 'Rólam',
 
   intro:
-    'Írd le magadról, ami segíthet a naplónak személyre szabott kérdéseket feltenni — pl. a munkád, a családod, a hobbijaid, a rendszeres szokásaid.',
+    'Írd le magadról, ami segíthet a naplónak személyre szabott kérdéseket feltenni, pl. a munkád, a családod, a hobbijaid, a rendszeres szokásaid.',
 
   bio: {
     heading: 'Szabad leírás',

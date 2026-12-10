@@ -7,5 +7,5 @@ export const push: Push = {
   daily: (prompt, openIntentions) =>
     openIntentions > 0 ? `${prompt} (${openIntentions} nyitott szándék mára)` : prompt,
 
-  test: 'Teszt értesítés — minden működik!',
+  test: 'Teszt értesítés: minden működik!',
 };

@@ -33,7 +33,7 @@ export const stats: Stats = {
       emphasis: `(utolsó ${days} nap)`,
       after: '',
     }),
-    empty: 'Még nincs adat — rögzíts hangulat- és energiaértéket a bejegyzéseidnél.',
+    empty: 'Még nincs adat. Rögzíts hangulat- és energiaértéket a bejegyzéseidnél.',
   },
 
   series: {

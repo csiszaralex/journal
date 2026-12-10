@@ -4,7 +4,7 @@ export const tags: Tags = {
   title: 'Címkék és érzelmek',
 
   intro:
-    'Szerkesztheted a megjelenített nevet, a normalizált (összevonáshoz használt) nevet és a színt. A normalizált név határozza meg, hogy két beírás ugyanazt a címkét jelenti-e — ha „boldog”-ra állítod, akkor a később beírt „BOLDOG” is ehhez fog kapcsolódni.',
+    'Szerkesztheted a megjelenített nevet, a normalizált (összevonáshoz használt) nevet és a színt. A normalizált név határozza meg, hogy két beírás ugyanazt a címkét jelenti-e. Ha „boldog”-ra állítod, akkor a később beírt „BOLDOG” is ehhez fog kapcsolódni.',
 
   sections: {
     tags: 'Címkék',

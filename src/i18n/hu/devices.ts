@@ -11,7 +11,7 @@ export const devices: Devices = {
   subscribe: {
     notSupported: 'Ez a böngésző nem támogatja a push értesítéseket.',
     permissionDenied: 'Az értesítési engedélyt elutasítottad.',
-    serviceWorkerTimeout: 'A service worker nem áll készen — töltsd újra az oldalt.',
+    serviceWorkerTimeout: 'A service worker nem áll készen. Töltsd újra az oldalt.',
     failed: 'Nem sikerült bekapcsolni az értesítéseket.',
     failedWithStatus: (statusCode) =>
       `Nem sikerült bekapcsolni az értesítéseket (HTTP ${statusCode}).`,
@@ -39,7 +39,7 @@ export const devices: Devices = {
       kind === 'test'
         ? 'A teszt küldése nem sikerült: nem jött válasz'
         : 'A mintaüzenet küldése nem sikerült: nem jött válasz',
-    expired: 'A feliratkozás lejárt — kapcsold be újra az értesítéseket ezen az eszközön.',
+    expired: 'A feliratkozás lejárt. Kapcsold be újra az értesítéseket ezen az eszközön.',
     notFound: 'A feliratkozás nem található.',
   },
 

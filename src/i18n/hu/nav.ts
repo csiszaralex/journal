@@ -32,5 +32,5 @@ export const nav: Nav = {
   },
 
   offlineBanner:
-    'Nincs internetkapcsolat — a bejegyzések a kapcsolat helyreállásakor szinkronizálódnak',
+    'Nincs internetkapcsolat. A bejegyzések a kapcsolat helyreállásakor szinkronizálódnak',
 };
