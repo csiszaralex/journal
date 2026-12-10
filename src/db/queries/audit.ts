@@ -1,6 +1,6 @@
 import { CATEGORIES } from '@/app/(app)/settings/audit-log/categories';
 import { createId } from '@paralleldrive/cuid2';
-import { and, count, desc, like, or } from 'drizzle-orm';
+import { and, count, desc, like, or, sql } from 'drizzle-orm';
 import { db } from '../client';
 import { auditLog } from '../schema';
 
@@ -46,7 +46,9 @@ export function listAuditLogs({
     .select()
     .from(auditLog)
     .where(where)
-    .orderBy(desc(auditLog.created_at))
+    // rowid breaks ties: events written in the same millisecond keep the
+    // order they were written in.
+    .orderBy(desc(auditLog.created_at), desc(sql`rowid`))
     .limit(limit)
     .offset((page - 1) * limit)
     .all();
