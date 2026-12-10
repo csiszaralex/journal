@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createEntry, getGapInfo, getLongestStreak, softDeleteEntry } from './entries';
+import { createEntry, getGapInfo, getLongestStreak, softDeleteEntry, updateEntry } from './entries';
+import { getOrCreateTag } from './tags';
 
 // Each test file has its own in-memory database (see vitest.config.ts), so the
 // entries made here start from empty and only see each other.
@@ -52,5 +53,33 @@ describe('getLongestStreak and getGapInfo', () => {
     // 2026-04-03 01:00 in Budapest (UTC+2) is still the journal day 04-02.
     vi.setSystemTime(new Date('2026-04-02T23:00:00Z'));
     expect(getGapInfo()).toEqual({ lastDailyDate: '2026-03-31', gapDays: 2 });
+  });
+});
+
+describe('updateEntry', () => {
+  it('inherits omitted scalars but takes the lists as the full new state', () => {
+    const entry = createEntry({
+      entry_date: '2026-06-01',
+      text: 'Elso.',
+      mood_score: 4,
+      tag_ids: [getOrCreateTag('Kert').id],
+      qa_pairs: [{ position: 0, question: 'Mi tortent?', answer: 'Kerteszkedtem.' }],
+    });
+    // What the form sends after every answer was cleared: no qa_pairs at all,
+    // which the sync route passes on as an empty list.
+    const updated = updateEntry(entry.id, {
+      text: 'Masodik.',
+      tag_ids: [],
+      emotion_ids: [],
+      qa_pairs: [],
+    })!;
+    expect(updated.version).toMatchObject({
+      version_number: 2,
+      text: 'Masodik.',
+      mood_score: 4,
+      entry_date: '2026-06-01',
+      tags: [],
+      qa_pairs: [],
+    });
   });
 });

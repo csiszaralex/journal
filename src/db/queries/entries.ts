@@ -63,14 +63,20 @@ export type CreateEntryInput = {
   period_start?: string | null;
 };
 
+/**
+ * A new version of an entry. Omitted scalars carry over from the current
+ * version; the three lists are required because they are always the complete
+ * new state, an empty one included. "Not sent" cannot mean "keep": the form
+ * leaves qa_pairs out when every answer was cleared, and that must clear them.
+ */
 export type UpdateEntryInput = {
   entry_date?: string;
   text?: string;
   mood_score?: number | null;
   energy_score?: number | null;
-  tag_ids?: string[];
-  emotion_ids?: string[];
-  qa_pairs?: QAPairInput[];
+  tag_ids: string[];
+  emotion_ids: string[];
+  qa_pairs: QAPairInput[];
   kind?: EntryKind;
   period_start?: string | null;
 };
@@ -393,13 +399,13 @@ export function updateEntry(id: string, input: UpdateEntryInput): EntryWithVersi
 
     tx.update(entries).set({ current_version_id: versionId }).where(eq(entries.id, id)).run();
 
-    if (input.tag_ids?.length) {
+    if (input.tag_ids.length) {
       tx.insert(entryVersionTags)
         .values(input.tag_ids.map((tag_id) => ({ version_id: versionId, tag_id })))
         .run();
     }
 
-    if (input.emotion_ids?.length) {
+    if (input.emotion_ids.length) {
       tx.insert(entryVersionEmotions)
         .values(
           input.emotion_ids.map((emotion_id, index) => ({
@@ -411,7 +417,7 @@ export function updateEntry(id: string, input: UpdateEntryInput): EntryWithVersi
         .run();
     }
 
-    insertEntryQAPairs(versionId, input.qa_pairs ?? [], tx);
+    insertEntryQAPairs(versionId, input.qa_pairs, tx);
   });
 
   return getEntry(id);

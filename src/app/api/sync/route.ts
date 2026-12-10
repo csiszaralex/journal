@@ -128,7 +128,8 @@ export async function POST(req: NextRequest) {
           energy_score,
           tag_ids,
           emotion_ids,
-          qa_pairs,
+          // Left out by the form when every answer was cleared (see UpdateEntryInput).
+          qa_pairs: qa_pairs ?? [],
           kind,
           period_start,
         });
@@ -157,7 +158,7 @@ export async function POST(req: NextRequest) {
           energy_score,
           tag_ids: resolveTagIds(tags),
           emotion_ids: resolveEmotionIds(emotions),
-          qa_pairs,
+          qa_pairs: qa_pairs ?? [],
           kind,
           period_start,
         });
