@@ -6,6 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { useI18n } from '@/i18n/provider';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useRouter } from 'next/navigation';
@@ -53,16 +54,11 @@ export function KeyboardShortcuts() {
           {shortcuts.map((s) => (
             <div key={s.keys.join('+')} className='flex items-center justify-between py-1.5'>
               <span className='text-sm text-muted-foreground'>{s.description}</span>
-              <div className='flex items-center gap-1'>
+              <KbdGroup>
                 {s.keys.map((k) => (
-                  <kbd
-                    key={k}
-                    className='inline-flex h-6 items-center rounded border border-border bg-muted px-1.5 font-mono text-xs'
-                  >
-                    {k}
-                  </kbd>
+                  <Kbd key={k}>{k}</Kbd>
                 ))}
-              </div>
+              </KbdGroup>
             </div>
           ))}
         </div>

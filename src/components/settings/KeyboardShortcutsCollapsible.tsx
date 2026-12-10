@@ -1,11 +1,10 @@
 'use client';
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Kbd } from '@/components/ui/kbd';
 import { useI18n } from '@/i18n/provider';
 import { ChevronDownIcon } from 'lucide-react';
 import { useState } from 'react';
-
-const kbdClass = 'rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-xs';
 
 export function KeyboardShortcutsCollapsible() {
   const d = useI18n();
@@ -41,14 +40,14 @@ export function KeyboardShortcutsCollapsible() {
       <CollapsibleContent className='pt-3'>
         <p className='text-sm text-muted-foreground'>
           {intro.before}
-          <kbd className={kbdClass}>{intro.emphasis}</kbd>
+          <Kbd>{intro.emphasis}</Kbd>
           {intro.after}
         </p>
         <div className='mt-2 space-y-1'>
           {shortcuts.map((s) => (
             <div key={s.key} className='flex items-center justify-between gap-3 py-0.5'>
               <span className='text-sm text-muted-foreground'>{s.description}</span>
-              <kbd className={kbdClass}>{s.key}</kbd>
+              <Kbd>{s.key}</Kbd>
             </div>
           ))}
         </div>
