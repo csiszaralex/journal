@@ -71,6 +71,8 @@ export function getPushSubscriptionsForExport() {
       timezone: pushSubscriptions.timezone,
       notify_hour: pushSubscriptions.notify_hour,
       notify_minute: pushSubscriptions.notify_minute,
+      notify_hour_weekend: pushSubscriptions.notify_hour_weekend,
+      notify_minute_weekend: pushSubscriptions.notify_minute_weekend,
       enabled: pushSubscriptions.enabled,
       created_at: pushSubscriptions.created_at,
       last_seen_at: pushSubscriptions.last_seen_at,

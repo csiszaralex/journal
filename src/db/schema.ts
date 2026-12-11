@@ -1,4 +1,5 @@
 import { ENTRY_KINDS } from "../lib/entry-kind";
+import { DEFAULT_NOTIFY_HOUR, DEFAULT_NOTIFY_MINUTE } from "../lib/reminder-defaults";
 import {
   sqliteTable,
   text,
@@ -145,8 +146,14 @@ export const pushSubscriptions = sqliteTable("push_subscriptions", {
   // setting is unset — see localeForSubscription in src/lib/push.ts.
   locale: text("locale"),
   timezone: text("timezone").notNull().default("Europe/Budapest"),
-  notify_hour: integer("notify_hour").notNull().default(21),
-  notify_minute: integer("notify_minute").notNull().default(0),
+  notify_hour: integer("notify_hour").notNull().default(DEFAULT_NOTIFY_HOUR),
+  notify_minute: integer("notify_minute").notNull().default(DEFAULT_NOTIFY_MINUTE),
+  // Saturday and Sunday get their own time. Migration 0023 copied each existing
+  // row's weekday time here, so nobody's reminder moved when the column arrived.
+  notify_hour_weekend: integer("notify_hour_weekend").notNull().default(DEFAULT_NOTIFY_HOUR),
+  notify_minute_weekend: integer("notify_minute_weekend")
+    .notNull()
+    .default(DEFAULT_NOTIFY_MINUTE),
   enabled: integer("enabled").notNull().default(1),
   created_at: integer("created_at").notNull(),
   last_seen_at: integer("last_seen_at").notNull(),
@@ -160,6 +167,12 @@ export const notificationsSent = sqliteTable(
       .references(() => pushSubscriptions.id),
     date: text("date").notNull(),
     sent_at: integer("sent_at").notNull(),
+    // What happened to the day's reminder after it was sent. Times are epoch ms;
+    // null means the event has not happened that day.
+    snooze_count: integer("snooze_count").notNull().default(0),
+    snoozed_until: integer("snoozed_until"),
+    opened_at: integer("opened_at"),
+    dismissed_at: integer("dismissed_at"),
   },
   (t) => [primaryKey({ columns: [t.subscription_id, t.date] })]
 );
