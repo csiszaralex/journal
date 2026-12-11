@@ -24,3 +24,23 @@ export function actionFailure(result: ActionOutcome, fallback: string): string |
   if (result.validationErrors) return firstValidationMessage(result.validationErrors) ?? fallback;
   return null;
 }
+
+/**
+ * Runs an action and returns the message to show if it failed, or null. A call
+ * that throws (the request never reached the server, or the connection
+ * dropped) reads as `messages.networkError`; any other failure as actionFailure
+ * reports it, with `messages.unexpectedError` as its fallback. Callers pass
+ * the dictionary's `common`, which holds both.
+ */
+export async function attemptAction(
+  call: () => Promise<ActionOutcome>,
+  messages: { unexpectedError: string; networkError: string },
+): Promise<string | null> {
+  let result: ActionOutcome;
+  try {
+    result = await call();
+  } catch {
+    return messages.networkError;
+  }
+  return actionFailure(result, messages.unexpectedError);
+}
