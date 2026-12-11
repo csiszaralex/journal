@@ -98,6 +98,15 @@ export const devices = {
      *  what pressing it would do, so both words are needed. */
     toggle: (enabled: boolean): string => (enabled ? 'Disable' : 'Enable'),
     remove: 'Remove device',
+    /** The confirmation before removing one. Removing is not a toggle: the
+     *  device stops getting reminders until notifications are turned on there
+     *  again. `label` is the device's own name. */
+    removeConfirm: {
+      title: 'Remove this device?',
+      description: (label: string) =>
+        `"${label}" will get no more reminders. To get them again, turn notifications on from that device.`,
+      action: 'Remove',
+    },
 
     timezoneLabel: 'Timezone',
     notifyHourLabel: 'Notify hour',

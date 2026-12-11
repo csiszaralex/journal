@@ -21,7 +21,9 @@ import {
   toggleSubscriptionAction,
   type SendActionResult,
 } from "@/actions/subscriptions";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useI18n } from "@/i18n/provider";
+import { attemptAction } from "@/lib/action-result";
 import { DEVICE_LABEL_MAX_LENGTH } from "@/lib/validation";
 import type { SendKind } from "@/i18n/en/devices";
 
@@ -56,6 +58,26 @@ export function DevicesClient({ subscriptions: initial, vapidPublicKey }: { subs
   const [subscriptions, setSubscriptions] = useState(initial);
   const [subscribing, setSubscribing] = useState(false);
   const [isPending, startTransition] = useTransition();
+  // Removing asks first; the other buttons act at once, as each is undone by
+  // pressing it again (or picking the old value).
+  const [removeTarget, setRemoveTarget] = useState<Subscription | null>(null);
+
+  /** Runs a card's action and says so when it fails; true on success. */
+  async function run(call: Parameters<typeof attemptAction>[0]): Promise<boolean> {
+    const failure = await attemptAction(call, d.common);
+    if (failure) toast.error(failure);
+    return failure === null;
+  }
+
+  function confirmRemove() {
+    const target = removeTarget;
+    if (!target) return;
+    startTransition(async () => {
+      if (!(await run(() => deleteSubscriptionAction({ id: target.id })))) return;
+      setSubscriptions((prev) => prev.filter((s) => s.id !== target.id));
+      setRemoveTarget(null);
+    });
+  }
 
   // `kind` names which button was pressed, not the words to print: the
   // dictionary writes each of these messages out in full, per language.
@@ -187,18 +209,13 @@ export function DevicesClient({ subscriptions: initial, vapidPublicKey }: { subs
               isPending={isPending}
               onUpdate={(patch) =>
                 startTransition(async () => {
-                  await updateSubscriptionAction({ id: sub.id, patch });
+                  if (!(await run(() => updateSubscriptionAction({ id: sub.id, patch })))) return;
                   setSubscriptions((prev) =>
                     prev.map((s) => (s.id === sub.id ? { ...s, ...patch } : s))
                   );
                 })
               }
-              onDelete={() =>
-                startTransition(async () => {
-                  await deleteSubscriptionAction({ id: sub.id });
-                  setSubscriptions((prev) => prev.filter((s) => s.id !== sub.id));
-                })
-              }
+              onDelete={() => setRemoveTarget(sub)}
               onTest={() =>
                 startTransition(async () => {
                   const result = await sendTestNotificationAction({ id: sub.id });
@@ -213,7 +230,7 @@ export function DevicesClient({ subscriptions: initial, vapidPublicKey }: { subs
               }
               onToggle={(enabled) =>
                 startTransition(async () => {
-                  await toggleSubscriptionAction({ id: sub.id, enabled });
+                  if (!(await run(() => toggleSubscriptionAction({ id: sub.id, enabled })))) return;
                   setSubscriptions((prev) =>
                     prev.map((s) => (s.id === sub.id ? { ...s, enabled: enabled ? 1 : 0 } : s))
                   );
@@ -223,6 +240,19 @@ export function DevicesClient({ subscriptions: initial, vapidPublicKey }: { subs
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        open={removeTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) setRemoveTarget(null);
+        }}
+        title={d.devices.card.removeConfirm.title}
+        description={d.devices.card.removeConfirm.description(removeTarget?.device_label ?? "")}
+        confirmLabel={d.devices.card.removeConfirm.action}
+        onConfirm={confirmRemove}
+        pending={isPending}
+        pendingLabel={d.common.deleting}
+      />
     </div>
   );
 }
@@ -271,6 +301,7 @@ function SubscriptionCard({
             onClick={onTest}
             disabled={isPending}
             title={d.devices.card.sendTest}
+            aria-label={d.devices.card.sendTest}
           >
             <SendIcon className="size-3.5" />
           </Button>
@@ -281,6 +312,7 @@ function SubscriptionCard({
             onClick={onPreview}
             disabled={isPending}
             title={d.devices.card.sendPreview}
+            aria-label={d.devices.card.sendPreview}
           >
             <SparklesIcon className="size-3.5" />
           </Button>
@@ -291,6 +323,7 @@ function SubscriptionCard({
             onClick={() => onToggle(!sub.enabled)}
             disabled={isPending}
             title={d.devices.card.toggle(Boolean(sub.enabled))}
+            aria-label={d.devices.card.toggle(Boolean(sub.enabled))}
           >
             {sub.enabled ? <BellIcon className="size-3.5" /> : <BellOffIcon className="size-3.5 text-muted-foreground" />}
           </Button>
@@ -301,6 +334,7 @@ function SubscriptionCard({
             onClick={onDelete}
             disabled={isPending}
             title={d.devices.card.remove}
+            aria-label={d.devices.card.remove}
           >
             <TrashIcon className="size-3.5" />
           </Button>

@@ -48,6 +48,12 @@ export const devices: Devices = {
     sendPreview: 'A mai ütemezett üzenet elküldése most (előnézet)',
     toggle: (enabled) => (enabled ? 'Kikapcsolás' : 'Bekapcsolás'),
     remove: 'Eszköz eltávolítása',
+    removeConfirm: {
+      title: 'Eltávolítod ezt az eszközt?',
+      description: (label) =>
+        `A(z) „${label}” nem kap több emlékeztetőt. Ha újra szeretnéd, azon az eszközön kapcsold be az értesítéseket.`,
+      action: 'Eltávolítás',
+    },
 
     timezoneLabel: 'Időzóna',
     notifyHourLabel: 'Értesítés órája',
