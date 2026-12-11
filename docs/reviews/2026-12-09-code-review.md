@@ -20,6 +20,33 @@ encouragement features build on, then refactoring.
 7. **Refactoring** (D7 to D16, dead code), in small commits, ideally with tests first.
 8. **UX polish** (U10 to U32).
 
+## Status, 2026-12-11
+
+All eight batches are committed. Decisions taken along the way, where the fix
+differs from what the finding suggests:
+
+- U7 is not a defect (see its row).
+- U11: 44px targets below `sm` only, through the `touch-target` utility in
+  `globals.css`; desktop keeps its compact sizes. The chip × buttons and the
+  template editor's compact score rows stay small.
+- U19: besides unticking from the done list, ticking shows a toast with undo,
+  because the home list holds open intentions only and drops the row at once.
+- U20: every chip has its own ×; the chip itself no longer removes on a tap or
+  a double tap, and each removal offers undo.
+- U25: only removing a device asks first; the other buttons act at once.
+- U30: the theme follows the device until the Settings card picks one; the
+  card steps through device, light and dark. The web manifest's colours stay
+  dark, as a static file cannot follow the device.
+- U31/U32: a streak forgives one missed day and counts days written
+  (`src/lib/streak.ts`).
+
+Still open:
+
+- U5 was in no batch and is not fixed.
+- `InactivityTimer` still ignores `input` events (a precondition for
+  dictation, see the notes at the end).
+- The findings marked "device" were checked in a desktop browser only.
+
 ## Security
 
 | # | Severity | Where | Finding |
