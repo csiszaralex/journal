@@ -2,7 +2,8 @@ import type { EntryKind } from '@/lib/entry-kind';
 import { createId } from '@paralleldrive/cuid2';
 import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { daysAgoInAppTZ, daysBetweenISO, shiftDaysISO, journalToday } from '@/lib/date';
+import { daysAgoInAppTZ, daysBetweenISO, journalToday } from '@/lib/date';
+import { currentStreak, longestStreak } from '@/lib/streak';
 import { db } from '../client';
 import {
   emotions,
@@ -647,27 +648,7 @@ export function getStreakInfo(): StreakInfo {
     .parse(rawRows)
     .map((r) => r.entry_date);
 
-  if (rows.length === 0) return { streak: 0, wroteToday: false };
-
-  const wroteToday = rows[0] === todayStr;
-
-  // Count consecutive days starting from today (if wrote) or yesterday (grace period).
-  // The cursor walks day strings, which is what the rows are — no Date rounding
-  // and no zone to disagree with the one `todayStr` came from.
-  let cursor = wroteToday ? todayStr : shiftDaysISO(todayStr, -1);
-  if (!wroteToday && rows[0] !== cursor) return { streak: 0, wroteToday: false };
-
-  let streak = 0;
-  for (const date of rows) {
-    if (date === cursor) {
-      streak++;
-      cursor = shiftDaysISO(cursor, -1);
-    } else {
-      break;
-    }
-  }
-
-  return { streak, wroteToday };
+  return { streak: currentStreak(rows, todayStr), wroteToday: rows[0] === todayStr };
 }
 
 export type GapInfo = { lastDailyDate: string | null; gapDays: number };
@@ -715,21 +696,7 @@ export function getLongestStreak(): number {
     .parse(rawRows)
     .map((r) => r.entry_date);
 
-  if (rows.length === 0) return 0;
-
-  let longest = 1;
-  let current = 1;
-
-  for (let i = 1; i < rows.length; i++) {
-    if (daysBetweenISO(rows[i - 1], rows[i]) === 1) {
-      current++;
-      if (current > longest) longest = current;
-    } else {
-      current = 1;
-    }
-  }
-
-  return longest;
+  return longestStreak(rows);
 }
 
 export type OverallStats = {

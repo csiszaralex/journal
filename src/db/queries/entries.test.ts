@@ -34,7 +34,7 @@ describe('getLongestStreak and getGapInfo', () => {
     expect(getGapInfo()).toEqual({ lastDailyDate: '2026-03-31', gapDays: 2 });
   });
 
-  it('break the streak on a missing day and ignore summaries and deleted entries', () => {
+  it('break the streak on a longer gap and ignore summaries and deleted entries', () => {
     vi.setSystemTime(new Date('2026-04-02T10:00:00Z'));
     daily('2026-03-20');
     daily('2026-03-21');

@@ -129,7 +129,8 @@ export const entry = {
   },
 
   today: {
-    /** The streak badge: consecutive days with an entry. A function because
+    /** The streak badge: days written in the current run (the rule is in
+     *  src/lib/streak.ts, currentStreak). A function because
      *  English needs the plural and Hungarian must not have one. */
     streak: (days: number) => `${days} ${days === 1 ? 'day' : 'days'}`,
   },
