@@ -1,5 +1,6 @@
 'use client';
 
+import { LAST_ACTIVITY_KEY, safeReturnPath } from '@/lib/inactivity';
 import { INACTIVITY_TIMEOUT_MINUTES } from '@/lib/inactivity-config';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,7 +10,7 @@ import { Separator } from '@/components/ui/separator';
 import { useI18n } from '@/i18n/provider';
 import { signIn } from 'next-auth/webauthn';
 import { useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { APP_NAME } from '@/lib/brand';
 
 interface Props {
@@ -21,6 +22,14 @@ export function SignInContent({ registrationEnabled }: Props) {
   const searchParams = useSearchParams();
   const urlError = searchParams.get('error');
   const reason = searchParams.get('reason');
+  // The page the inactivity sign-out left, so signing in carries on there.
+  const returnTo = safeReturnPath(searchParams.get('from')) ?? '/';
+
+  // Whoever is here is signed out, so the next sign-in starts with a fresh idle
+  // clock instead of the old session's (see LAST_ACTIVITY_KEY).
+  useEffect(() => {
+    localStorage.removeItem(LAST_ACTIVITY_KEY);
+  }, []);
 
   const [email, setEmail] = useState('');
   const [registering, setRegistering] = useState(false);
@@ -41,7 +50,7 @@ export function SignInContent({ registrationEnabled }: Props) {
   async function handleAuthenticate() {
     setError(null);
     try {
-      await signIn('passkey', { action: 'authenticate', callbackUrl: '/' });
+      await signIn('passkey', { action: 'authenticate', callbackUrl: returnTo });
     } catch (e) {
       if (e instanceof Error && e.message !== 'NEXT_REDIRECT') {
         setError(d.auth.errors.signInFailed);

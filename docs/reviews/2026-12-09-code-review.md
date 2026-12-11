@@ -40,11 +40,14 @@ differs from what the finding suggests:
 - U31/U32: a streak forgives one missed day and counts days written
   (`src/lib/streak.ts`).
 
+- U5 was in no batch and was fixed afterwards. Idle time is measured on the
+  wall clock and shared by every tab, so opening the app, bringing it back
+  from the background, or touching it after 30 idle minutes all sign out
+  alike (before, a touch could revive the session). The sign-in page returns
+  to the page that was open, and `input` events count as activity.
+
 Still open:
 
-- U5 was in no batch and is not fixed.
-- `InactivityTimer` still ignores `input` events (a precondition for
-  dictation, see the notes at the end).
 - The findings marked "device" were checked in a desktop browser only.
 
 ## Security

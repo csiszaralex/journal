@@ -1,7 +1,6 @@
 'use client';
 
-import { signOutAction } from '@/actions/auth';
-import { clearPrivateDeviceData } from '@/lib/offline';
+import { signOutManually } from '@/lib/sign-out';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { useI18n } from '@/i18n/provider';
@@ -33,12 +32,6 @@ const secondaryNavItems: NavItem[] = [
 ];
 
 const allNavItems = [...primaryNavItems, ...secondaryNavItems];
-
-// A manual sign-out clears everything private on the device, drafts included.
-async function signOutWithCleanup() {
-  await clearPrivateDeviceData({ keepDrafts: false });
-  await signOutAction();
-}
 
 export function AppNav() {
   const d = useI18n();
@@ -76,7 +69,7 @@ export function AppNav() {
             ))}
           </nav>
 
-          <form action={signOutWithCleanup} className='hidden sm:block'>
+          <form action={signOutManually} className='hidden sm:block'>
             <Button type='submit' variant='ghost' size='icon' className='size-8' title={d.nav.signOut}>
               <LogOutIcon className='size-3.5' />
             </Button>
@@ -135,7 +128,7 @@ export function AppNav() {
             </div>
 
             <div className='mt-4 border-t border-border pt-4'>
-              <form action={signOutWithCleanup}>
+              <form action={signOutManually}>
                 <Button
                   type='submit'
                   variant='ghost'
