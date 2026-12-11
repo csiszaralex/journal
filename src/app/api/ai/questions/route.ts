@@ -1,18 +1,17 @@
 export const dynamic = 'force-dynamic';
 
 import { listEntries } from '@/db/queries/entries';
-import { ENTRY_KINDS, type EntryKind } from '@/lib/entry-kind';
+import { ENTRY_KINDS } from '@/lib/entry-kind';
 import { listIntentionsForPeriod } from '@/db/queries/intentions';
 import { getProfileBio, listProfileQa } from '@/db/queries/profile';
 import { getNumericSetting } from '@/db/queries/settings';
 import { AI_HISTORY_ENTRIES } from '@/lib/ai/history-config';
-import { exactList, respondWithForcedTool } from '@/lib/ai/forced-tool';
-import { PROMPT_LANGUAGE, type PromptLanguage } from '@/lib/ai/prompt-language';
-import type { Locale } from '@/i18n/locales';
+import { respondWithForcedTool } from '@/lib/ai/forced-tool';
+import { questionsRequest } from '@/lib/ai/prompts/questions';
 import { getDict, getLocale } from '@/i18n/request';
 import { withSession } from '@/lib/api-route';
 import { limitAi } from '@/lib/rate-limit';
-import { ISO_DAY_PATTERN, daysBetweenISO, journalToday, shiftDaysISO } from '@/lib/date';
+import { ISO_DAY_PATTERN, journalToday, shiftDaysISO } from '@/lib/date';
 import { SUMMARY_GAP_DAYS, SUMMARY_HISTORY_ENTRIES } from '@/lib/summary-config';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -44,207 +43,11 @@ const requestSchema = z.object({
     .optional(),
 });
 
-/** The few-shot examples as rule 1 renders them: `"…", "…", "…"`. */
-function quoted(examples: readonly string[]): string {
-  return examples.map((q) => `"${q}"`).join(', ');
-}
-
-/**
- * The system prompt in one language.
- *
- * The instructions stay English in both languages on purpose — they are prompt
- * engineering, not copy anyone reads. What is interpolated is the language the
- * model must answer in and the few-shot questions, which have to be written in
- * that same language or they demonstrate the wrong thing. See
- * `@/lib/ai/prompt-language`.
- */
-function buildSystemPrompt(lang: PromptLanguage): string {
-  return `You are an assistant for a daily reflective journal. The user is currently writing today's entry and wants follow-up questions that help them describe today more accurately and notice things they might otherwise gloss over.
-
-You receive:
-- The past few days of journal entries with their tags (topic labels) and emotions (how the user felt)
-- Optionally, what the user has already written for today
-- Optionally, questions they have already received and want to keep — you MUST NOT duplicate or paraphrase these
-
-Your job: generate N open-ended questions that pull on specific threads from the past entries.
-
-Hard rules — these are strictly enforced:
-1. Each question must reference a SPECIFIC concrete detail from the past entries: a plan that was mentioned, a worry that was expressed, a person or activity named, a recurring tag/theme. Generic catch-all questions are forbidden. Examples of BAD questions (do not produce these or anything like them): ${quoted(lang.questions.badExamples)}. Examples of GOOD questions: ${quoted(lang.questions.goodExamples)}
-2. Open-ended only. No yes/no questions, no questions answerable with a single word.
-3. Maximum 1 sentence per question. Conversational, not formal.
-4. Do not ask about content the user has already written for today.
-5. If existing questions are provided, your new questions must explore SUBSTANTIVELY different topics or angles. No paraphrasing of the existing ones.
-6. If two past days mention the same thread (e.g. a recurring worry, an unfinished task) or share an emotional thread (e.g. recurring frustration, sustained tiredness), prefer asking about the continuation/resolution of it.
-
-${lang.questions.outputRule}
-
-Return your questions ONLY via the \`submit_questions\` tool. Do not produce any free text.`;
-}
-
-/**
- * Both languages, built once at module load rather than per request.
- *
- * The block goes out under `cache_control`, and a cached prefix is a byte
- * match: rebuilding the string per request would be fine as long as it is
- * identical, but building it once makes that impossible to get wrong later.
- * Each language is its own prefix and so its own cache entry, which costs
- * nothing in practice — a request is served in one language, and a given
- * install almost always stays in one.
- *
- * Worth knowing before reasoning about any of this: nothing is cached today.
- * The model's minimum cacheable prefix is 1024 tokens and all three of these
- * prompts are well under it (this one, the longest, is around 540), so the
- * `cache_control` below is accepted, writes nothing, and reports zero created
- * tokens rather than an error. It is kept because it costs nothing and becomes
- * correct the moment the prompt grows past the minimum — but do not read a
- * cache hit into it as things stand.
- */
-const SYSTEM_PROMPT: Record<Locale, string> = {
-  en: buildSystemPrompt(PROMPT_LANGUAGE.en),
-  hu: buildSystemPrompt(PROMPT_LANGUAGE.hu),
-};
-
-
-
-function ageLabel(entryDate: string, referenceDate: string): string {
-  const days = daysBetweenISO(entryDate, referenceDate);
-  if (days <= 0) return 'same day';
-  if (days === 1) return 'yesterday';
-  return `${days} days ago`;
-}
-
-type PriorDay = {
-  entry_date: string;
-  kind: EntryKind;
-  period_start: string | null;
-  text: string;
-  tagNames: string[];
-  emotionNames: string[];
-  qaPairs: { question: string; answer: string }[];
-};
-
-/**
- * The dated header of one prior entry. A summary is a range, not a day —
- * rendering it as `### 2026-08-18 — yesterday` would present a 48-day recap as
- * a single day, exactly the confusion this feature exists to remove. Summaries
- * are labelled, never filtered out: the recap IS the record of the gap.
- * The daily form is unchanged.
- */
-function entryHeading(d: Pick<PriorDay, 'entry_date' | 'kind' | 'period_start'>, referenceDate: string): string {
-  if (d.kind === 'summary' && d.period_start) {
-    const spanDays = daysBetweenISO(d.period_start, d.entry_date) + 1;
-    // Aged by the END date: that is when the period closed.
-    return `${d.period_start} – ${d.entry_date} — recap of ${spanDays} days, ending ${ageLabel(d.entry_date, referenceDate)}`;
-  }
-  return `${d.entry_date} — ${ageLabel(d.entry_date, referenceDate)}`;
-}
-
-function buildUserMessage(
-  referenceDate: string,
-  priorDays: PriorDay[],
-  todayText: string | undefined,
-  existingQuestions: string[] | undefined,
-  rejectedQuestions: string[] | undefined,
-  count: number,
-  gapThreshold: number,
-  summary: {
-    periodStart: string;
-    periodEnd: string;
-    intentions: { text: string; status: string; due_date: string | null }[];
-  } | null,
-  lang: PromptLanguage,
-): string {
-  const priorSection =
-    priorDays.length === 0
-      ? '(no prior entries)'
-      : priorDays
-          .map((d) => {
-            const tagLabels = d.tagNames.length > 0 ? d.tagNames.join(', ') : 'none';
-            const emotionLabels = d.emotionNames.length > 0 ? d.emotionNames.join(', ') : 'none';
-            const qaSection =
-              d.qaPairs.length > 0
-                ? '\n\nQ&A from this day:\n' +
-                  d.qaPairs.map((p) => `- Q: ${p.question}\n  A: ${p.answer}`).join('\n')
-                : '';
-            const body = d.text.trim().length > 0 ? d.text : '(no free text — only the Q&A below)';
-            return `### ${entryHeading(d, referenceDate)} (tags: ${tagLabels} | emotions: ${emotionLabels})\n${body}${qaSection}`;
-          })
-          .join('\n\n');
-
-  const todaySection = todayText && todayText.trim().length > 0 ? todayText : '(empty so far)';
-
-  const existingSection =
-    existingQuestions && existingQuestions.length > 0
-      ? `\n\n## Questions already shown to the user (do NOT duplicate or paraphrase any of these):\n${existingQuestions.map((q) => `- ${q}`).join('\n')}`
-      : '';
-
-  // Without this list the model only ever saw the question currently in the
-  // slot, so regenerating swung back to the theme it had just replaced and
-  // alternated between two topics.
-  const rejectedSection =
-    rejectedQuestions && rejectedQuestions.length > 0
-      ? `\n\n## Questions the user already rejected (regenerated away). Do NOT suggest any of these, a paraphrase, or another question on the same theme; pick a different thread from the entries:\n${rejectedQuestions.map((q) => `- ${q}`).join('\n')}`
-      : '';
-
-  const newestPriorDate = priorDays.length > 0 ? priorDays[priorDays.length - 1].entry_date : null;
-  const gapDays = newestPriorDate ? daysBetweenISO(newestPriorDate, referenceDate) : null;
-
-  // The summary block already carries the "user has been away" framing, so
-  // the two must never render together — they would contradict each other in tone.
-  const gapSection =
-    !summary && gapDays !== null && gapDays >= gapThreshold
-      ? `\n\n## Important — the user has been away\nThe most recent entry above is ${gapDays} days old. Do NOT ask about day-to-day continuations as if they just happened. Ask what became of the threads left open back then, and what filled the silence since. Anchor each question in a specific detail from those older entries, but phrase it across the elapsed time.`
-      : '';
-
-  // The summary block covers the no-history case with its own instruction
-  // below, and the two must never render together — "ask orienting questions
-  // about today" directly contradicts "never ask about today".
-  const noHistorySection =
-    !summary && priorDays.length === 0
-      ? `\n\n## Important — no prior entries\nThis is the user's first entry, so rule 1 cannot be satisfied from past entries. Use the user context block above instead (bio and known facts), and ask orienting questions about today. Still no generic filler like "How are you feeling?".`
-      : '';
-
-  const summarySection = summary
-    ? `\n\n## What the user is writing now\nThis is NOT a single day. The user is writing one recap covering ${summary.periodStart} to ${summary.periodEnd} (${daysBetweenISO(summary.periodStart, summary.periodEnd) + 1} days), a period they did not journal at all. The entries above are from BEFORE that period.\n\nAsk about the period as a whole: what became of the threads left open before it, what changed across it, what stands out in hindsight. Never ask about "today" — there is no single day here.${
-        summary.intentions.length > 0
-          ? `\n\nIntentions that were live during this period — good material for "what came of it?" questions:\n${summary.intentions
-              .map((i) => `- ${i.text} (status: ${i.status}${i.due_date ? `, due: ${i.due_date}` : ''})`)
-              .join('\n')}`
-          : ''
-      }${
-        priorDays.length === 0
-          ? `\n\nThere are no earlier entries to draw on here, so rule 1 cannot be satisfied from history. Use the user context block above instead (bio and known facts), and ask about the period itself. Still no generic filler.`
-          : ''
-      }`
-    : '';
-
-  return `## Today: ${referenceDate}\n\n## Previous days:\n\n${priorSection}\n\n## Today's draft (not yet saved):\n${todaySection}${existingSection}${rejectedSection}${gapSection}${noHistorySection}${summarySection}\n\n## Task\n${lang.questions.taskLine(count)}`;
-}
-
-function buildProfileContext(
-  bio: string,
-  qaItems: { question: string; answer: string | null }[],
-): string | null {
-  const answered = qaItems.filter((q) => q.answer && q.answer.trim().length > 0);
-  if (!bio.trim() && answered.length === 0) return null;
-
-  const lines: string[] = [
-    '[User context — use this to personalize questions and avoid asking things already known]',
-  ];
-  if (bio.trim()) lines.push(`Bio: "${bio.trim()}"`);
-  if (answered.length > 0) {
-    lines.push('Known facts:');
-    answered.forEach((q) => lines.push(`- Q: ${q.question} / A: ${q.answer}`));
-  }
-  return lines.join('\n');
-}
-
 export const POST = withSession(async (req) => {
   const d = await getDict();
   // The language the model must answer in, resolved once for the whole
   // request: the same setting that decides the interface language.
   const locale = await getLocale();
-  const lang = PROMPT_LANGUAGE[locale];
   let rawBody: unknown;
   try {
     rawBody = await req.json();
@@ -314,10 +117,6 @@ export const POST = withSession(async (req) => {
         .map((p) => ({ question: p.question, answer: p.answer })),
     }));
 
-  const bio = getProfileBio();
-  const profileQa = listProfileQa();
-  const profileContext = buildProfileContext(bio, profileQa);
-
   const summaryContext =
     mode === 'summary' && periodStart
       ? {
@@ -331,33 +130,21 @@ export const POST = withSession(async (req) => {
         }
       : null;
 
-  const baseUserMessage = buildUserMessage(
-    referenceDate,
-    priorDays,
-    todayText,
-    existingQuestions,
-    rejectedQuestions,
-    count,
-    gapThreshold,
-    summaryContext,
-    lang,
-  );
-  const userMessage = profileContext ? `${profileContext}\n\n${baseUserMessage}` : baseUserMessage;
-
   return respondWithForcedTool({
     event: 'ai.questions',
     d,
-    system: SYSTEM_PROMPT[locale],
-    user: userMessage,
-    maxTokens: 1024,
-    tool: {
-      name: 'submit_questions',
-      description: lang.questions.toolDescription,
-      // No longer than an entry stores, or the question could not be saved.
-      output: z.object({
-        questions: exactList(count, 'question', z.string().min(1).max(QA_QUESTION_MAX_LENGTH)),
-      }),
-    },
+    request: questionsRequest(locale, {
+      referenceDate,
+      priorDays,
+      todayText,
+      existingQuestions,
+      rejectedQuestions,
+      count,
+      gapThreshold,
+      summary: summaryContext,
+      bio: getProfileBio(),
+      profileQa: listProfileQa(),
+    }),
     audit: { mode },
     successAudit: { count },
   });

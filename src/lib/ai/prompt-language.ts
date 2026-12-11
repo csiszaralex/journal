@@ -18,7 +18,7 @@ import type { Locale } from '@/i18n/locales';
  * ## What is translated and what is not
  *
  * Only what the *model writes* follows the locale. The instructions addressed
- * to the model stay in English in the route files — they are prompt
+ * to the model stay in English in `@/lib/ai/prompts` — they are prompt
  * engineering, not user-visible copy, and English is what they are tuned in.
  * So the section headers, the `(none yet)` / `(empty so far)` placeholders,
  * the `same day` / `yesterday` age labels and the summary framing are all
