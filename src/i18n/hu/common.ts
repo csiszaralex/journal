@@ -13,6 +13,7 @@ export const common: Common = {
   generating: 'Generálás…',
   loading: 'Betöltés…',
   saved: 'Mentve',
+  undo: 'Visszavonás',
   versionLabel: (n: number) => `v${n}`,
   entryTextPlaceholder: 'Írj szabadon…',
   scoreLow: (score: number) => `${score} (alacsony)`,

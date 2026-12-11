@@ -103,6 +103,9 @@ export const intentions = {
     drop: 'Drop',
     /** Putting a completed or dropped one back on the open list. */
     reopen: 'Reopen',
+    /** The toast after ticking one, with `common.undo` beside it: on the home
+     *  page the row leaves the list at once, so the toast is the way back. */
+    completed: (text: string) => `Done: "${text}"`,
 
     /**
      * The line under the text: when it is due, and how long ago that passed.

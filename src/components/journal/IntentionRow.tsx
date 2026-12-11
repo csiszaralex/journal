@@ -19,6 +19,8 @@ import {
 } from '@/actions/intentions';
 import type { Intention } from '@/db/queries/intentions';
 import { useI18n } from '@/i18n/provider';
+import { attemptAction } from '@/lib/action-result';
+import { toast } from 'sonner';
 import { daysBetweenISO, formatISODay } from '@/lib/date';
 import { CategoryChip } from './CategoryChip';
 
@@ -44,17 +46,40 @@ export function IntentionRow({
       ? daysBetweenISO(intention.due_date, todayISO)
       : 0;
 
-  function onToggle(checked: boolean) {
-    if (!isOpen || !checked) return;
+  /** Runs one of the row's actions and says so when it fails. */
+  async function run(call: Parameters<typeof attemptAction>[0]): Promise<boolean> {
+    const failure = await attemptAction(call, d.common);
+    if (failure) toast.error(failure);
+    return failure === null;
+  }
+
+  function reopen() {
     startTransition(async () => {
-      await completeIntentionAction({ id: intention.id });
+      await run(() => reopenIntentionAction({ id: intention.id }));
+    });
+  }
+
+  // Ticking completes; unticking a completed or dropped one reopens it. On the
+  // home page an open-only list drops the row once it is done, so the toast's
+  // undo is the way back there.
+  function onToggle(checked: boolean) {
+    if (!checked) {
+      if (!isOpen) reopen();
+      return;
+    }
+    if (!isOpen) return;
+    startTransition(async () => {
+      if (await run(() => completeIntentionAction({ id: intention.id }))) {
+        toast.success(d.intentions.row.completed(intention.text), {
+          action: { label: d.common.undo, onClick: reopen },
+        });
+      }
     });
   }
 
   function onDeleteConfirmed() {
     startTransition(async () => {
-      await deleteIntentionAction({ id: intention.id });
-      setConfirmOpen(false);
+      if (await run(() => deleteIntentionAction({ id: intention.id }))) setConfirmOpen(false);
     });
   }
 
@@ -62,7 +87,7 @@ export function IntentionRow({
     <div className="flex items-start gap-3 py-2">
       <Checkbox
         checked={!isOpen}
-        disabled={pending || !isOpen}
+        disabled={pending}
         onCheckedChange={onToggle}
         aria-label={d.intentions.row.complete}
       />
@@ -113,7 +138,7 @@ export function IntentionRow({
               <DropdownMenuItem
                 onClick={() =>
                   startTransition(async () => {
-                    await dropIntentionAction({ id: intention.id });
+                    await run(() => dropIntentionAction({ id: intention.id }));
                   })
                 }
               >
@@ -125,13 +150,7 @@ export function IntentionRow({
             </>
           ) : (
             <>
-              <DropdownMenuItem
-                onClick={() =>
-                  startTransition(async () => {
-                    await reopenIntentionAction({ id: intention.id });
-                  })
-                }
-              >
+              <DropdownMenuItem onClick={reopen}>
                 <Undo2Icon className="h-4 w-4 mr-2" /> {d.intentions.row.reopen}
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => setConfirmOpen(true)}>

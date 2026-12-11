@@ -45,6 +45,7 @@ export const intentions: Intentions = {
     actions: 'Műveletek',
     drop: 'Elejtés',
     reopen: 'Visszanyit',
+    completed: (text) => `Kész: „${text}”`,
 
     // Hungarian counts without a plural: "1 napja lejárt", "12 napja lejárt".
     dueLabel: (date, overdueDays) =>

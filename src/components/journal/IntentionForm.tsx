@@ -5,12 +5,14 @@ import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useI18n } from '@/i18n/provider';
+import { attemptAction } from '@/lib/action-result';
 import { getContrastTextColor, resolveCategoryColor } from '@/lib/color';
 import { formatISODay, parseISODay } from '@/lib/date';
 import { MAX_CATEGORY_LENGTH, normalizeCategory } from '@/lib/intentions';
 import { format } from 'date-fns';
 import { CalendarIcon, XIcon } from 'lucide-react';
 import { useEffect, useRef, useState, useTransition } from 'react';
+import { toast } from 'sonner';
 
 export type IntentionFormProps = {
   enableDueDate?: boolean;
@@ -102,16 +104,22 @@ export function IntentionForm({
     e.preventDefault();
     if (!text.trim()) return;
     const full = (category ? `${category}: ${text}` : text).trim();
-    const d = dueDate.trim() || null;
+    const due = dueDate.trim() || null;
     refocusRef.current = true;
     startTransition(async () => {
-      const res = await createIntentionAction({ text: full, due_date: d });
-      if (res?.data?.ok) {
-        setCategory(null);
-        setText('');
-        setEditingCat(false);
-        setDueDate(defaultDueDate);
+      // A failure keeps the typed text, so sending again is one tap.
+      const failure = await attemptAction(
+        () => createIntentionAction({ text: full, due_date: due }),
+        d.common,
+      );
+      if (failure) {
+        toast.error(failure);
+        return;
       }
+      setCategory(null);
+      setText('');
+      setEditingCat(false);
+      setDueDate(defaultDueDate);
     });
   }
 
