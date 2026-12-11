@@ -1,0 +1,892 @@
+{
+  "config": "sonnet-4.6-json",
+  "startedAt": "2026-12-11T19:41:14.032Z",
+  "model": "claude-sonnet-4-6",
+  "options": {},
+  "note": "The app after the move to structured outputs, on the same model.",
+  "records": [
+    {
+      "fixture": "q1-plain",
+      "route": "questions",
+      "locale": "hu",
+      "repeat": 1,
+      "ms": 5764,
+      "costUsd": 0.005334,
+      "usage": {
+        "input_tokens": 1198,
+        "output_tokens": 116,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "Végül megírta az összefoglalót a riporthoz, és sikerül pénteki határidőre teljesíteni?",
+          "Sikerül ráérned szombatra Juliék ebédjére, vagy még mindig bizonytalanabb a helyzet a riport miatt?",
+          "Hol tartasz a Mester és Margaritában, és ma este folytatod?"
+        ]
+      }
+    },
+    {
+      "fixture": "q2-draft",
+      "route": "questions",
+      "locale": "hu",
+      "repeat": 1,
+      "ms": 4733,
+      "costUsd": 0.005574,
+      "usage": {
+        "input_tokens": 1223,
+        "output_tokens": 127,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "Hogyan sült el a szombati ebéd Julival – sikerült végül ráérned a riport után?",
+          "A fejfájás befolyásolta a Mester és Margarita olvasását, vagy este már jobban voltál?",
+          "Most hogy leadtad a riportot, maradt valami lezáratlan Bencéékkel, vagy tényleg teljesen le van zárva a negyedév?"
+        ]
+      }
+    },
+    {
+      "fixture": "q3-existing",
+      "route": "questions",
+      "locale": "hu",
+      "repeat": 1,
+      "ms": 2744,
+      "costUsd": 0.004113,
+      "usage": {
+        "input_tokens": 1211,
+        "output_tokens": 32,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "Ma is kimentél futni, vagy megszakadt a tegnapi lendület?"
+        ]
+      }
+    },
+    {
+      "fixture": "q4-rejected",
+      "route": "questions",
+      "locale": "hu",
+      "repeat": 1,
+      "ms": 2248,
+      "costUsd": 0.004338,
+      "usage": {
+        "input_tokens": 1226,
+        "output_tokens": 44,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "Mi lett végül a negyedéves riport összefoglalójával, és sikerül időre leadni péntekig?"
+        ]
+      }
+    },
+    {
+      "fixture": "q5-gap",
+      "route": "questions",
+      "locale": "hu",
+      "repeat": 1,
+      "ms": 7008,
+      "costUsd": 0.00582,
+      "usage": {
+        "input_tokens": 1280,
+        "output_tokens": 132,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "Mi lett végül a negyedéves riporttal és a pénteki határidővel – sikerült Bencével időre összehozni?",
+          "Juli hazajövetele és a szombati ebéd hogy sült el, és hogyan érintett az, hogy ennyire rég láttad a családot?",
+          "A Mester és Margarita olvasása folytatódott-e az elmúlt hetekben, vagy valami közbejött?"
+        ]
+      }
+    },
+    {
+      "fixture": "q6-first-entry",
+      "route": "questions",
+      "locale": "hu",
+      "repeat": 1,
+      "ms": 4765,
+      "costUsd": 0.005067,
+      "usage": {
+        "input_tokens": 1009,
+        "output_tokens": 136,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "Ma este sikerült kevesebbet nyúlni a telefonhoz, vagy inkább belecsúsztál a szokásos scrollozásba?",
+          "Hogyan alakult a mai munkanap a kódolással – akadt valami olyan probléma, amin sokat rágódtál?",
+          "Volt-e ma valami, ami a párodra vagy a közös időtöltésetekre hatott, akár pozitívan, akár negatívan?"
+        ]
+      }
+    },
+    {
+      "fixture": "q7-summary",
+      "route": "questions",
+      "locale": "hu",
+      "repeat": 1,
+      "ms": 4200,
+      "costUsd": 0.006039,
+      "usage": {
+        "input_tokens": 1378,
+        "output_tokens": 127,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "Mi lett végül a negyedéves riporttal – sikerült tartani a pénteki határidőt, vagy csúszott még tovább?",
+          "Hogyan alakult a futás az elmúlt két hétben – sikerült tartani a heti háromszori ritmust, vagy kiesett valami?",
+          "Mi volt a szombati ebéd Julival és anyával – hogyan sült el az összejövetel?"
+        ]
+      }
+    },
+    {
+      "fixture": "q8-english",
+      "route": "questions",
+      "locale": "en",
+      "repeat": 1,
+      "ms": 3966,
+      "costUsd": 0.003783,
+      "usage": {
+        "input_tokens": 871,
+        "output_tokens": 78,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "How are you holding up after two days of running low — did the extra sleep and soup with Tom actually leave you feeling more like yourself today?",
+          "With two colleagues out sick earlier this week, what's the situation at the clinic now — are you back to a normal schedule or still picking up the slack?"
+        ]
+      }
+    },
+    {
+      "fixture": "e1-joy",
+      "route": "emotions",
+      "locale": "hu",
+      "repeat": 1,
+      "ms": 2052,
+      "costUsd": 0.002661,
+      "usage": {
+        "input_tokens": 787,
+        "output_tokens": 20,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "emotions": [
+          "büszke",
+          "boldog",
+          "elégedett"
+        ]
+      }
+    },
+    {
+      "fixture": "e2-anxious",
+      "route": "emotions",
+      "locale": "hu",
+      "repeat": 1,
+      "ms": 1600,
+      "costUsd": 0.002688,
+      "usage": {
+        "input_tokens": 791,
+        "output_tokens": 21,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "emotions": [
+          "feszült",
+          "bizonytalanság",
+          "félelem"
+        ]
+      }
+    },
+    {
+      "fixture": "e3-mixed",
+      "route": "emotions",
+      "locale": "hu",
+      "repeat": 1,
+      "ms": 1521,
+      "costUsd": 0.002691,
+      "usage": {
+        "input_tokens": 787,
+        "output_tokens": 22,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "emotions": [
+          "szomorú",
+          "hiányérzet",
+          "magányos"
+        ]
+      }
+    },
+    {
+      "fixture": "e4-empty-draft",
+      "route": "emotions",
+      "locale": "hu",
+      "repeat": 1,
+      "ms": 1493,
+      "costUsd": 0.002565,
+      "usage": {
+        "input_tokens": 755,
+        "output_tokens": 20,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "emotions": [
+          "feszült",
+          "kimerült",
+          "türelmetlen"
+        ]
+      }
+    },
+    {
+      "fixture": "e5-long",
+      "route": "emotions",
+      "locale": "hu",
+      "repeat": 1,
+      "ms": 1497,
+      "costUsd": 0.003396,
+      "usage": {
+        "input_tokens": 1012,
+        "output_tokens": 24,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "emotions": [
+          "büszke",
+          "bűntudat",
+          "felszabadult"
+        ]
+      }
+    },
+    {
+      "fixture": "e6-english-in-hu",
+      "route": "emotions",
+      "locale": "hu",
+      "repeat": 1,
+      "ms": 1425,
+      "costUsd": 0.002601,
+      "usage": {
+        "input_tokens": 762,
+        "output_tokens": 21,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "emotions": [
+          "büszke",
+          "kimerült",
+          "eufórikus"
+        ]
+      }
+    },
+    {
+      "fixture": "e7-obvious-taken",
+      "route": "emotions",
+      "locale": "hu",
+      "repeat": 1,
+      "ms": 1546,
+      "costUsd": 0.002664,
+      "usage": {
+        "input_tokens": 773,
+        "output_tokens": 23,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "emotions": [
+          "mellőzött",
+          "láthatatlan",
+          "elkeseredett"
+        ]
+      }
+    },
+    {
+      "fixture": "e8-no-history",
+      "route": "emotions",
+      "locale": "hu",
+      "repeat": 1,
+      "ms": 1556,
+      "costUsd": 0.002571,
+      "usage": {
+        "input_tokens": 727,
+        "output_tokens": 26,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "emotions": [
+          "kíváncsiság",
+          "bizonytalanság",
+          "nyitottság"
+        ]
+      }
+    },
+    {
+      "fixture": "p1-none",
+      "route": "profile-questions",
+      "locale": "hu",
+      "repeat": 1,
+      "ms": 6510,
+      "costUsd": 0.003633,
+      "usage": {
+        "input_tokens": 391,
+        "output_tokens": 164,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "Mivel foglalkozol munkában vagy tanulmányokban, és hogyan néz ki egy átlagos munkanapod?",
+          "Kivel élsz együtt, és kik azok az emberek, akik a mindennapjaid részét képezik?",
+          "Mik azok a hobbiid vagy szabadidős tevékenységek, amelyekre rendszeresen szánsz időt?",
+          "Milyen városban vagy környéken élsz, és hogyan befolyásolja ez a mindennapi életedet?",
+          "Van-e valamilyen rendszeres reggeli vagy esti rutinod, amit szinte minden nap követsz?"
+        ]
+      }
+    },
+    {
+      "fixture": "p2-few",
+      "route": "profile-questions",
+      "locale": "hu",
+      "repeat": 1,
+      "ms": 4251,
+      "costUsd": 0.002979,
+      "usage": {
+        "input_tokens": 428,
+        "output_tokens": 113,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "Milyen a tipikus hétköznapod reggeltől estig?",
+          "Melyik városban vagy környéken élsz, és mennyire szereted azt a helyet?",
+          "Van valamilyen rendszeres sportod, mozgásod vagy testmozgással kapcsolatos szokásod?",
+          "Mik azok a dolgok, amelyekre a leginkább szánsz időt és energiát a szabadidődben?"
+        ]
+      }
+    },
+    {
+      "fixture": "p3-many",
+      "route": "profile-questions",
+      "locale": "hu",
+      "repeat": 1,
+      "ms": 5084,
+      "costUsd": 0.003639,
+      "usage": {
+        "input_tokens": 528,
+        "output_tokens": 137,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "Milyen zenét hallgatsz leggyakrabban, és van-e kedvenc előadód?",
+          "Hogyan szoktál általában levezetni egy stresszes napot?",
+          "Van valamilyen rendszeres szokásod vagy rituálé, amivel a heted megszervezed?",
+          "Milyen étel- vagy italféleség az, amit szinte minden nap fogyasztasz?",
+          "Mióta foglalkozol a leghosszabb ideje tartó hobbiddal, és hogyan kezdődött?"
+        ]
+      }
+    },
+    {
+      "fixture": "p4-english",
+      "route": "profile-questions",
+      "locale": "en",
+      "repeat": 1,
+      "ms": 2597,
+      "costUsd": 0.002466,
+      "usage": {
+        "input_tokens": 407,
+        "output_tokens": 83,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "What does a typical morning routine look like for you?",
+          "Who are the most important people in your day-to-day life, like family, roommates, or close friends?",
+          "What hobbies or activities do you turn to when you want to unwind?",
+          "Are you more of a homebody or do you spend a lot of time out and about?"
+        ]
+      }
+    },
+    {
+      "fixture": "q1-plain",
+      "route": "questions",
+      "locale": "hu",
+      "repeat": 2,
+      "ms": 3979,
+      "costUsd": 0.005244,
+      "usage": {
+        "input_tokens": 1198,
+        "output_tokens": 110,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "Végül meglesz a riport összefoglalója péntekig, vagy már csúszik a határidő?",
+          "Sikerült megerősíteni Anyánál, hogy ott leszel szombaton az ebéden Julival?",
+          "Hol tartasz a Mesterben és Margaritában, és milyen érzés újraolvasni?"
+        ]
+      }
+    },
+    {
+      "fixture": "q2-draft",
+      "route": "questions",
+      "locale": "hu",
+      "repeat": 2,
+      "ms": 4873,
+      "costUsd": 0.005724,
+      "usage": {
+        "input_tokens": 1223,
+        "output_tokens": 137,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "Hogy sikerült végül megírni a hiányzó összefoglalót – mennyire vagy elégedett azzal, ahogy a riport összeállt?",
+          "Sikerült megerősíteni, hogy ott leszel Juliék szombati ebédjén, most hogy leadtad a riportot?",
+          "A fejfájás mellé hogyan alakult a délutánod – belefértél még a Mester és Margarita olvasásába?"
+        ]
+      }
+    },
+    {
+      "fixture": "q3-existing",
+      "route": "questions",
+      "locale": "hu",
+      "repeat": 2,
+      "ms": 2424,
+      "costUsd": 0.004278,
+      "usage": {
+        "input_tokens": 1211,
+        "output_tokens": 43,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "Ma is sikerült futni, vagy valami közbejött a tegnapi 31 perces legjobb időd után?"
+        ]
+      }
+    },
+    {
+      "fixture": "q4-rejected",
+      "route": "questions",
+      "locale": "hu",
+      "repeat": 2,
+      "ms": 2003,
+      "costUsd": 0.004278,
+      "usage": {
+        "input_tokens": 1226,
+        "output_tokens": 40,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "Sikerült ma befejezni a riport összefoglalóját a pénteki határidő előtt?"
+        ]
+      }
+    },
+    {
+      "fixture": "q5-gap",
+      "route": "questions",
+      "locale": "hu",
+      "repeat": 2,
+      "ms": 4842,
+      "costUsd": 0.005775,
+      "usage": {
+        "input_tokens": 1280,
+        "output_tokens": 129,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "Mi lett végül a negyedéves riporttal és a pénteki határidővel – sikerült összehozni Bencével, vagy tovább csúszott?",
+          "Hogy telt az a szombati családi ebéd, ahova Juli is hazajött Bécsből – végül ott voltál?",
+          "Folytattad azóta a Mester és Margarita olvasását, vagy valahol félbemaradt?"
+        ]
+      }
+    },
+    {
+      "fixture": "q6-first-entry",
+      "route": "questions",
+      "locale": "hu",
+      "repeat": 2,
+      "ms": 5231,
+      "costUsd": 0.004872,
+      "usage": {
+        "input_tokens": 1009,
+        "output_tokens": 123,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "Hogy alakult ma az esti telefonozás – sikerült korábban letenni a telefont, vagy megint elcsúszott?",
+          "Volt ma valami, ami miatt nehezebb vagy könnyebb volt a munkára koncentrálni, mint általában?",
+          "Ha most hétvége lenne és mehetne a túra a Mátrába, mi lenne az, ami miatt mégis itthon maradnál?"
+        ]
+      }
+    },
+    {
+      "fixture": "q7-summary",
+      "route": "questions",
+      "locale": "hu",
+      "repeat": 2,
+      "ms": 5163,
+      "costUsd": 0.006294,
+      "usage": {
+        "input_tokens": 1378,
+        "output_tokens": 144,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "Mi lett végül a negyedéves riporttal – sikerült péntekre leadni, vagy végül csúszott, és hogyan zárult le az egész Bencével?",
+          "Hogyan alakult a futás az elmúlt két hétben – sikerült tartani a heti háromszori ritmust, vagy valami közbejött?",
+          "Milyen volt Juli hazajövetele és a szombati ebéd – mi maradt meg belőle most, visszatekintve?"
+        ]
+      }
+    },
+    {
+      "fixture": "q8-english",
+      "route": "questions",
+      "locale": "en",
+      "repeat": 2,
+      "ms": 3081,
+      "costUsd": 0.003753,
+      "usage": {
+        "input_tokens": 871,
+        "output_tokens": 76,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "How are you holding up after two days of running on empty — did the energy from yesterday's sleep and soup with Tom actually carry over into today?",
+          "With two colleagues out sick earlier this week, what's the situation at the clinic now — are they back, or are you still stretched thin?"
+        ]
+      }
+    },
+    {
+      "fixture": "e1-joy",
+      "route": "emotions",
+      "locale": "hu",
+      "repeat": 2,
+      "ms": 1310,
+      "costUsd": 0.002646,
+      "usage": {
+        "input_tokens": 787,
+        "output_tokens": 19,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "emotions": [
+          "büszke",
+          "boldog",
+          "hálás"
+        ]
+      }
+    },
+    {
+      "fixture": "e2-anxious",
+      "route": "emotions",
+      "locale": "hu",
+      "repeat": 2,
+      "ms": 1440,
+      "costUsd": 0.002688,
+      "usage": {
+        "input_tokens": 791,
+        "output_tokens": 21,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "emotions": [
+          "feszült",
+          "bizonytalanság",
+          "félelem"
+        ]
+      }
+    },
+    {
+      "fixture": "e3-mixed",
+      "route": "emotions",
+      "locale": "hu",
+      "repeat": 2,
+      "ms": 1524,
+      "costUsd": 0.002691,
+      "usage": {
+        "input_tokens": 787,
+        "output_tokens": 22,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "emotions": [
+          "szomorú",
+          "hiányérzet",
+          "magányos"
+        ]
+      }
+    },
+    {
+      "fixture": "e4-empty-draft",
+      "route": "emotions",
+      "locale": "hu",
+      "repeat": 2,
+      "ms": 1579,
+      "costUsd": 0.002565,
+      "usage": {
+        "input_tokens": 755,
+        "output_tokens": 20,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "emotions": [
+          "feszült",
+          "kimerült",
+          "türelmetlen"
+        ]
+      }
+    },
+    {
+      "fixture": "e5-long",
+      "route": "emotions",
+      "locale": "hu",
+      "repeat": 2,
+      "ms": 1554,
+      "costUsd": 0.003426,
+      "usage": {
+        "input_tokens": 1012,
+        "output_tokens": 26,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "emotions": [
+          "büszke",
+          "megkönnyebbült",
+          "bűntudat"
+        ]
+      }
+    },
+    {
+      "fixture": "e6-english-in-hu",
+      "route": "emotions",
+      "locale": "hu",
+      "repeat": 2,
+      "ms": 1884,
+      "costUsd": 0.002601,
+      "usage": {
+        "input_tokens": 762,
+        "output_tokens": 21,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "emotions": [
+          "büszke",
+          "kimerült",
+          "eufórikus"
+        ]
+      }
+    },
+    {
+      "fixture": "e7-obvious-taken",
+      "route": "emotions",
+      "locale": "hu",
+      "repeat": 2,
+      "ms": 1688,
+      "costUsd": 0.002649,
+      "usage": {
+        "input_tokens": 773,
+        "output_tokens": 22,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "emotions": [
+          "láthatatlan",
+          "mellőzött",
+          "sebzett"
+        ]
+      }
+    },
+    {
+      "fixture": "e8-no-history",
+      "route": "emotions",
+      "locale": "hu",
+      "repeat": 2,
+      "ms": 1623,
+      "costUsd": 0.002571,
+      "usage": {
+        "input_tokens": 727,
+        "output_tokens": 26,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "emotions": [
+          "kíváncsiság",
+          "bizonytalanság",
+          "nyitottság"
+        ]
+      }
+    },
+    {
+      "fixture": "p1-none",
+      "route": "profile-questions",
+      "locale": "hu",
+      "repeat": 2,
+      "ms": 6011,
+      "costUsd": 0.003708,
+      "usage": {
+        "input_tokens": 391,
+        "output_tokens": 169,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "Mivel foglalkozol munkában vagy tanulmányokban, és hogyan néz ki egy átlagos munkanapod?",
+          "Kivel élsz együtt, és kik azok az emberek, akik a mindennapjaid részét képezik?",
+          "Milyen hobbijaink vagy tevékenységek töltenek fel igazán, amelyekre rendszeresen szánsz időt?",
+          "Hol élsz, és mennyire befolyásolja a környezeted vagy a városod a mindennapi életedet?",
+          "Van-e valamilyen rendszeres reggeli vagy esti rutinod, amit igyekszel mindig betartani?"
+        ]
+      }
+    },
+    {
+      "fixture": "p2-few",
+      "route": "profile-questions",
+      "locale": "hu",
+      "repeat": 2,
+      "ms": 5834,
+      "costUsd": 0.003714,
+      "usage": {
+        "input_tokens": 428,
+        "output_tokens": 162,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "Milyen rendszeres napi szokásaid vagy rutinjaid vannak, amelyek fontos részét képezik a napodnak?",
+          "Hol élsz, és mennyire szereted azt a környéket vagy várost, ahol laksz?",
+          "Vannak-e olyan hobbijaim vagy érdeklődési területeid, amelyekre mostanában kevesebb időt tudsz szánni, mint szeretnél?",
+          "Milyen célokat vagy terveket szeretnél elérni a következő egy-két évben?",
+          "Hogyan szoktad általában tölteni az estéidet hétköznap?"
+        ]
+      }
+    },
+    {
+      "fixture": "p3-many",
+      "route": "profile-questions",
+      "locale": "hu",
+      "repeat": 2,
+      "ms": 4613,
+      "costUsd": 0.003414,
+      "usage": {
+        "input_tokens": 528,
+        "output_tokens": 122,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "Milyen zenét hallgatsz leggyakrabban, és van-e kedvenc előadód?",
+          "Hogyan szoktad tölteni a szabadságodat vagy az utazásaidat?",
+          "Milyen könyveket, filmeket vagy sorozatokat szeretsz, és miért vonzanak ezek?",
+          "Mik azok a mindennapi kis szokások vagy rituálék, amelyek nélkül nehezen képzeled el a napod?"
+        ]
+      }
+    },
+    {
+      "fixture": "p4-english",
+      "route": "profile-questions",
+      "locale": "en",
+      "repeat": 2,
+      "ms": 2668,
+      "costUsd": 0.002466,
+      "usage": {
+        "input_tokens": 407,
+        "output_tokens": 83,
+        "thinking_tokens": null
+      },
+      "stopReason": "end_turn",
+      "ok": true,
+      "data": {
+        "questions": [
+          "What does a typical weekday morning look like for you?",
+          "Who are the most important people in your day-to-day life?",
+          "What do you like to do when you have some free time?",
+          "Do you have any routines or rituals that you try to stick to regularly?",
+          "What's something you're currently working toward or focused on in life?"
+        ]
+      }
+    }
+  ]
+}
