@@ -6,8 +6,9 @@ import { NextResponse } from 'next/server';
 import type { z } from 'zod';
 import { logAudit } from '@/db/queries/audit';
 import type { Dictionary } from '@/i18n/dictionary';
-import { getAnthropicClient, QUESTIONS_MODEL } from '@/lib/ai/anthropic';
+import { getAnthropicClient } from '@/lib/ai/anthropic';
 import { askStructured, type AiRequest } from '@/lib/ai/ask';
+import { askOptionsFor, QUESTIONS_MODEL } from '@/lib/ai/model-config';
 
 type AiAuditEvent = 'ai.emotions' | 'ai.questions' | 'ai.profile-questions';
 
@@ -31,7 +32,12 @@ export async function respondWithAnswer<Output extends z.ZodObject>(options: {
   const base = { model: QUESTIONS_MODEL, ...options.audit };
 
   try {
-    const answer = await askStructured(getAnthropicClient(), QUESTIONS_MODEL, options.request);
+    const answer = await askStructured(
+      getAnthropicClient(),
+      QUESTIONS_MODEL,
+      options.request,
+      askOptionsFor(options.request),
+    );
     if (!answer.ok) {
       console.error(logTag, answer.error, answer.detail);
       logAudit(event, { ...base, success: false, error: answer.error });

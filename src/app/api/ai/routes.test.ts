@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { listAuditLogs } from '@/db/queries/audit';
 import { dictionaryFor } from '@/i18n/dictionary';
+import { z } from 'zod';
 
 // The three AI routes run for real against this file's in-memory database; the
 // session, the request language and the Anthropic client are replaced. The
@@ -19,9 +20,9 @@ vi.mock('@/lib/rate-limit', async (importOriginal) => ({
   limitAi: () => ({ ok: true }),
 }));
 vi.mock('@/lib/ai/anthropic', () => ({
-  QUESTIONS_MODEL: 'test-model',
   getAnthropicClient: () => ({ messages: { create } }),
 }));
+const { QUESTIONS_MODEL, askOptionsFor } = await import('@/lib/ai/model-config');
 
 const emotions = await import('./emotions/route');
 const questions = await import('./questions/route');
@@ -100,13 +101,19 @@ describe.each(routes)('POST /api/ai/$name', (r) => {
     expect(await res.json()).toEqual(r.good);
 
     const request = create.mock.calls[0][0];
+    // The route's answer budget, with the app's model settings on top.
+    const settings = askOptionsFor({ system: '', user: '', maxTokens: r.maxTokens, output: z.object({}) });
     expect(request).toMatchObject({
-      model: 'test-model',
-      max_tokens: r.maxTokens,
+      model: QUESTIONS_MODEL,
+      max_tokens: settings.maxTokens,
       system: [{ type: 'text', cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user' }],
-      output_config: { format: { type: 'json_schema', schema: { type: 'object', additionalProperties: false } } },
+      output_config: {
+        effort: settings.effort,
+        format: { type: 'json_schema', schema: { type: 'object', additionalProperties: false } },
+      },
     });
+    expect(settings.maxTokens).toBeGreaterThan(r.maxTokens);
     expect(request.tools).toBeUndefined();
     // Derived from the route's zod check (see outputSchema), minus $schema
     // and the keywords structured outputs refuse.
@@ -116,7 +123,7 @@ describe.each(routes)('POST /api/ai/$name', (r) => {
     }
     expect(lastAudit()).toMatchObject({
       event: r.event,
-      metadata: { model: 'test-model', input_tokens: 11, output_tokens: 7, success: true },
+      metadata: { model: QUESTIONS_MODEL, input_tokens: 11, output_tokens: 7, success: true },
     });
   });
 
