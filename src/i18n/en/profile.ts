@@ -2,7 +2,7 @@
  * The "About me" settings page: the free-text bio the AI is given as context,
  * and the list of profile questions it asks alongside it.
  *
- * Words shared with the rest of the app — the "Saved" toast, the generating
+ * Words shared with the rest of the app — the saving and saved status, the generating
  * state of the button, the network and unexpected errors, and the cancel and
  * delete buttons in the dialog — are NOT here. They live in `common`.
  */
