@@ -27,7 +27,7 @@ export function EntryFormHeader({
   const d = useI18n();
   const heading = d.entry.form.heading;
   return (
-    <div className='flex items-center justify-between gap-2'>
+    <div className='flex flex-wrap items-center justify-between gap-2'>
       <div className='flex items-center gap-1.5'>
         <span className='text-xs font-medium uppercase tracking-wider text-muted-foreground'>
           {isSummary

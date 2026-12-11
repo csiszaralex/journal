@@ -383,7 +383,7 @@ export function EntryForm({
         <div className='flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2'>
           <p className='text-xs text-muted-foreground'>{draftBannerText}</p>
           <div className='flex items-center gap-1.5'>
-            <Button type='button' variant='outline' size='xs' onClick={handleRestoreDraft}>
+            <Button type='button' variant='outline' size='xs' onClick={handleRestoreDraft} className='touch-target'>
               {d.entry.form.restoreDraft}
             </Button>
             <Button
@@ -391,7 +391,7 @@ export function EntryForm({
               variant='ghost'
               size='xs'
               onClick={handleDismissDraft}
-              className='text-muted-foreground'
+              className='touch-target text-muted-foreground'
             >
               {d.entry.form.dismissDraft}
             </Button>
@@ -453,7 +453,7 @@ export function EntryForm({
             size='xs'
             onClick={handleGenerateEmotions}
             disabled={isGeneratingEmotions}
-            className='text-muted-foreground'
+            className='touch-target text-muted-foreground'
           >
             <Sparkles className='size-3' />
             {isGeneratingEmotions ? d.common.generating : d.entry.form.aiSuggest}
@@ -484,7 +484,7 @@ export function EntryForm({
         <div className='flex items-center gap-2'>
           {!isEdit && (
             <>
-              <Button type='button' variant='ghost' size='sm' onClick={() => setConfirmClearOpen(true)}>
+              <Button type='button' variant='ghost' size='sm' onClick={() => setConfirmClearOpen(true)} className='touch-target'>
                 {d.common.clear}
               </Button>
               <ConfirmDialog
@@ -497,7 +497,7 @@ export function EntryForm({
               />
             </>
           )}
-          <Button type='submit' disabled={isPending || (offlineQueued && isSummary)} size='sm'>
+          <Button type='submit' disabled={isPending || (offlineQueued && isSummary)} size='sm' className='touch-target'>
             {isPending
               ? d.common.saving
               : isEdit

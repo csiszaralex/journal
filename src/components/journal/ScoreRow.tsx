@@ -16,7 +16,9 @@ const SCORE_COLORS: Record<number, string> = {
 
 /**
  * A 1–5 score picker (mood, energy) with its label. Clicking the chosen score
- * again clears it. `compact` is the smaller variant of the template editor;
+ * again clears it. `compact` is the smaller variant of the template editor,
+ * which skips the 44px phone size: two of its rows sit side by side there.
+ * The row wraps, so a long label (a summary's) puts the buttons under it.
  * `labelClassName` sets the label's width, so that rows stacked under each
  * other line up.
  *
@@ -41,7 +43,7 @@ export function ScoreRow({
   const labelId = useId();
 
   return (
-    <div className={cn('flex items-center', compact ? 'gap-2' : 'gap-3')}>
+    <div className={cn('flex flex-wrap items-center gap-y-1.5', compact ? 'gap-x-2' : 'gap-x-3')}>
       <Label id={labelId} className={cn('text-xs text-muted-foreground', labelClassName)}>
         {label}
       </Label>
@@ -58,7 +60,7 @@ export function ScoreRow({
               onClick={() => onChange(value === s ? undefined : s)}
               className={cn(
                 'cursor-pointer rounded-full border text-xs font-medium transition-all',
-                compact ? 'size-6' : 'size-7',
+                compact ? 'size-6' : 'touch-target size-7',
                 value === s ? SCORE_COLORS[s] : 'border-border text-muted-foreground hover:bg-muted',
               )}
             >

@@ -70,14 +70,14 @@ export function EntryDateNav({
         type='button'
         onClick={() => shiftDate(-1)}
         aria-label={d.entry.form.previousDay}
-        className='inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
+        className='touch-target inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
       >
         <ChevronLeftIcon className='size-4' />
       </button>
       <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
         <PopoverTrigger
           type='button'
-          className='inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
+          className='touch-target inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
         >
           <CalendarIcon className='size-3' />
           {formatISODay(entryDate, d.dates.dayInput, d.dates.locale)}
@@ -107,7 +107,7 @@ export function EntryDateNav({
         type='button'
         onClick={() => shiftDate(1)}
         aria-label={d.entry.form.nextDay}
-        className='inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
+        className='touch-target inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
       >
         <ChevronRightIcon className='size-4' />
       </button>

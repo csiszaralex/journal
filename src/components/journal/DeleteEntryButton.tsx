@@ -42,7 +42,7 @@ export function DeleteEntryButton({ entryId, dateLabel }: DeleteEntryButtonProps
         type='button'
         variant='ghost'
         size='icon'
-        className='size-6 text-destructive hover:bg-destructive/10 hover:text-destructive'
+        className='touch-target size-6 text-destructive hover:bg-destructive/10 hover:text-destructive'
         title={d.common.delete}
         aria-label={d.common.delete}
         onClick={() => setConfirmOpen(true)}

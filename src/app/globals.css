@@ -138,6 +138,17 @@
     font-variant-emoji: emoji;
   }
 }
+
+/* A 44px minimum hit area below sm, where the app is used with a finger
+   (the WCAG 2.5.5 and Apple HIG size). From sm up the control keeps its own
+   compact size. min-height and min-width beat a smaller h-* or size-*, so the
+   control's own sizing classes can stay as they are. */
+@utility touch-target {
+  @media (width < 40rem) {
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+}
 /* Honour the OS "reduce motion" setting everywhere at once: pulsing
    skeletons, spinners, dialog and sheet transitions, smooth scrolling.
    Durations go to near zero rather than none so that animationend and

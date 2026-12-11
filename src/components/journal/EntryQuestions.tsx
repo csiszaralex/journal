@@ -87,7 +87,7 @@ export function EntryQuestions({
       return (
         <div className='mt-4 flex items-center gap-2'>
           <p className='text-xs text-destructive'>{error}</p>
-          <Button type='button' variant='ghost' size='sm' onClick={onFetch}>
+          <Button type='button' variant='ghost' size='sm' onClick={onFetch} className='touch-target'>
             {d.entry.questions.retry}
           </Button>
         </div>
@@ -100,7 +100,7 @@ export function EntryQuestions({
           variant='outline'
           size='sm'
           onClick={onFetch}
-          className='text-muted-foreground'
+          className='touch-target text-muted-foreground'
         >
           <Sparkles className='size-3.5' />
           {d.entry.questions.ask}
@@ -156,7 +156,7 @@ export function EntryQuestions({
                   disabled={busy}
                   title={d.entry.questions.editQuestion}
                   aria-label={d.entry.questions.editQuestion}
-                  className='text-muted-foreground/60'
+                  className='touch-target text-muted-foreground/60'
                 >
                   <Pencil className='size-3' />
                 </Button>
@@ -168,7 +168,7 @@ export function EntryQuestions({
                   disabled={busy}
                   title={d.entry.questions.replaceQuestion}
                   aria-label={d.entry.questions.replaceQuestion}
-                  className='text-muted-foreground/60'
+                  className='touch-target text-muted-foreground/60'
                 >
                   <RefreshCw className='size-3' />
                 </Button>
@@ -186,7 +186,7 @@ export function EntryQuestions({
                   disabled={busy}
                   title={d.common.deleteQuestion}
                   aria-label={d.common.deleteQuestion}
-                  className='text-muted-foreground/60 hover:text-destructive'
+                  className='touch-target text-muted-foreground/60 hover:text-destructive'
                 >
                   <CircleMinus className='size-3' />
                 </Button>
@@ -218,7 +218,7 @@ export function EntryQuestions({
           size='sm'
           onClick={onRegenerate}
           disabled={busy}
-          className='text-muted-foreground'
+          className='touch-target text-muted-foreground'
         >
           <RefreshCw className='size-3.5' />
           {d.entry.questions.regenerateAll}
@@ -230,7 +230,7 @@ export function EntryQuestions({
             size='sm'
             onClick={onAppendOne}
             disabled={busy}
-            className='text-muted-foreground'
+            className='touch-target text-muted-foreground'
           >
             <Plus className='size-3.5' />
             {d.entry.questions.addOne}

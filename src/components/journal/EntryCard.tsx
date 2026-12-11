@@ -98,7 +98,7 @@ export function EntryCard({ entry, today }: EntryCardProps) {
         <div className="flex shrink-0 items-center gap-0.5 transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-within:opacity-100">
           <Link
             href={`/entry/${entry.id}/history`}
-            className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "size-6")}
+            className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "touch-target size-6")}
             title={d.entry.card.versionHistory}
             aria-label={d.entry.card.versionHistory}
           >
@@ -106,7 +106,7 @@ export function EntryCard({ entry, today }: EntryCardProps) {
           </Link>
           <Link
             href={`/entry/${entry.id}`}
-            className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "size-6")}
+            className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "touch-target size-6")}
             title={d.common.edit}
             aria-label={d.common.edit}
           >
