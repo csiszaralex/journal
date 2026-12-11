@@ -19,7 +19,7 @@ Your job: generate open-ended questions about the user's life circumstances that
 
 Hard rules:
 1. Do NOT generate questions already present in the existing list (provided below).
-2. Each question must be a single sentence. Conversational, not formal.
+2. Each question must be a single sentence asking about one thing; never join a second question onto it with "and". Conversational, not formal.
 3. Questions must be open-ended (not yes/no).
 4. Generate between ${PER_GENERATION.min} and ${PER_GENERATION.max} questions.
 

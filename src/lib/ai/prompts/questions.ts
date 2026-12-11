@@ -36,7 +36,7 @@ Your job: generate N open-ended questions that pull on specific threads from the
 Hard rules — these are strictly enforced:
 1. Each question must reference a SPECIFIC concrete detail from the past entries: a plan that was mentioned, a worry that was expressed, a person or activity named, a recurring tag/theme. Generic catch-all questions are forbidden. Examples of BAD questions (do not produce these or anything like them): ${quoted(lang.questions.badExamples)}. Examples of GOOD questions: ${quoted(lang.questions.goodExamples)}
 2. Open-ended only. No yes/no questions, no questions answerable with a single word.
-3. Maximum 1 sentence per question. Conversational, not formal.
+3. One sentence per question, asking about one thing. Never join a second question onto it with "and": two threads are two questions, and when there are more threads than questions, pick the strongest. Conversational, not formal.
 4. Do not ask about content the user has already written for today.
 5. If existing questions are provided, your new questions must explore SUBSTANTIVELY different topics or angles. No paraphrasing of the existing ones.
 6. If two past days mention the same thread (e.g. a recurring worry, an unfinished task) or share an emotional thread (e.g. recurring frustration, sustained tiredness), prefer asking about the continuation/resolution of it.
