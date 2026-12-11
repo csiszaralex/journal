@@ -6,7 +6,7 @@ import { listIntentionsForPeriod } from '@/db/queries/intentions';
 import { getProfileBio, listProfileQa } from '@/db/queries/profile';
 import { getNumericSetting } from '@/db/queries/settings';
 import { AI_HISTORY_ENTRIES } from '@/lib/ai/history-config';
-import { respondWithForcedTool } from '@/lib/ai/forced-tool';
+import { respondWithAnswer } from '@/lib/ai/respond';
 import { questionsRequest } from '@/lib/ai/prompts/questions';
 import { getDict, getLocale } from '@/i18n/request';
 import { withSession } from '@/lib/api-route';
@@ -130,7 +130,7 @@ export const POST = withSession(async (req) => {
         }
       : null;
 
-  return respondWithForcedTool({
+  return respondWithAnswer({
     event: 'ai.questions',
     d,
     request: questionsRequest(locale, {

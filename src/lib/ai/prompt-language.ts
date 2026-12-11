@@ -24,7 +24,7 @@ import type { Locale } from '@/i18n/locales';
  * the `same day` / `yesterday` age labels and the summary framing are all
  * English in both languages; what varies is the output-language rule, the
  * few-shot examples (which have to be written in the language being asked
- * for, or they teach the wrong thing), the task line, the tool descriptions,
+ * for, or they teach the wrong thing), the task line,
  * and the emotion vocabulary guidance, which is about the grammar of the
  * target language.
  *
@@ -67,24 +67,12 @@ export type PromptLanguage = {
     badExamples: readonly string[];
     /** The `## Task` line closing the user message. */
     taskLine: (count: number) => string;
-    /**
-     * The `submit_questions` tool description.
-     *
-     * It deliberately does not state how many questions to submit, though the
-     * sentence it replaced did. The count is already enforced twice — by
-     * `minItems`/`maxItems` on the tool's own schema, and by the task line in
-     * the user message — while tools are the first thing in the cached prefix,
-     * so naming it here made that prefix a different one for every count.
-     */
-    toolDescription: string;
   };
   profileQuestions: {
     /** The `OUTPUT LANGUAGE:` directive of the profile system prompt. */
     outputRule: string;
     /** The `## Task` line closing the user message. */
     taskLine: string;
-    /** The `submit_questions` tool description. */
-    toolDescription: string;
   };
   emotions: {
     /**
@@ -133,13 +121,11 @@ export const PROMPT_LANGUAGE: Record<Locale, PromptLanguage> = {
       ],
       taskLine: (count) =>
         `Generate exactly ${count} new question${count === 1 ? '' : 's'} in English, following all the rules in the system prompt.`,
-      toolDescription: 'Submit the reflective questions in English.',
     },
     profileQuestions: {
       outputRule:
         'OUTPUT LANGUAGE: All questions must be written in ENGLISH. Address the user directly as "you", in a casual, everyday register.',
       taskLine: "Generate 3 to 5 new questions in English about this person's life circumstances.",
-      toolDescription: 'Submit 3 to 5 life-circumstance questions in English.',
     },
     emotions: {
       outputRule:
@@ -167,14 +153,12 @@ export const PROMPT_LANGUAGE: Record<Locale, PromptLanguage> = {
       ],
       taskLine: (count) =>
         `Generate exactly ${count} new question${count === 1 ? '' : 's'} in Hungarian, following all the rules in the system prompt.`,
-      toolDescription: 'Submit the reflective questions in Hungarian.',
     },
     profileQuestions: {
       outputRule:
         'OUTPUT LANGUAGE: All questions must be written in HUNGARIAN, using the informal/familiar (tegező) form.',
       taskLine:
         "Generate 3 to 5 new questions in Hungarian about this person's life circumstances.",
-      toolDescription: 'Submit 3 to 5 life-circumstance questions in Hungarian.',
     },
     emotions: {
       outputRule:

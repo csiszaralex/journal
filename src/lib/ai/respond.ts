@@ -7,19 +7,19 @@ import type { z } from 'zod';
 import { logAudit } from '@/db/queries/audit';
 import type { Dictionary } from '@/i18n/dictionary';
 import { getAnthropicClient, QUESTIONS_MODEL } from '@/lib/ai/anthropic';
-import { askWithForcedTool, type AiRequest } from '@/lib/ai/ask';
+import { askStructured, type AiRequest } from '@/lib/ai/ask';
 
 type AiAuditEvent = 'ai.emotions' | 'ai.questions' | 'ai.profile-questions';
 
 /**
  * Sends `request` and answers the HTTP request with the validated answer.
  *
- * Failures map to the same responses on every route: no tool call or an input
- * outside the contract is a 502 (the model answered, but not usefully), a
+ * Failures map to the same responses on every route: an answer that is not
+ * one the request accepts is a 502 (the model answered, but not usefully), a
  * thrown call is a 500. Each outcome writes one `event` audit line; `audit`
  * adds route detail to all of them, `successAudit` to the successful one.
  */
-export async function respondWithForcedTool<Output extends z.ZodObject>(options: {
+export async function respondWithAnswer<Output extends z.ZodObject>(options: {
   event: AiAuditEvent;
   d: Dictionary;
   request: AiRequest<Output>;
@@ -31,7 +31,7 @@ export async function respondWithForcedTool<Output extends z.ZodObject>(options:
   const base = { model: QUESTIONS_MODEL, ...options.audit };
 
   try {
-    const answer = await askWithForcedTool(getAnthropicClient(), QUESTIONS_MODEL, options.request);
+    const answer = await askStructured(getAnthropicClient(), QUESTIONS_MODEL, options.request);
     if (!answer.ok) {
       console.error(logTag, answer.error, answer.detail);
       logAudit(event, { ...base, success: false, error: answer.error });

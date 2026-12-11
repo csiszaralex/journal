@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import { listProfileQa } from '@/db/queries/profile';
-import { respondWithForcedTool } from '@/lib/ai/forced-tool';
+import { respondWithAnswer } from '@/lib/ai/respond';
 import { profileQuestionsRequest } from '@/lib/ai/prompts/profile-questions';
 import { getDict, getLocale } from '@/i18n/request';
 import { withSession } from '@/lib/api-route';
@@ -17,7 +17,7 @@ export const POST = withSession(async () => {
   // generation after that failed) or differ from what is stored.
   const existingQuestions = listProfileQa().map((q) => q.question);
 
-  return respondWithForcedTool({
+  return respondWithAnswer({
     event: 'ai.profile-questions',
     d,
     request: profileQuestionsRequest(locale, existingQuestions),

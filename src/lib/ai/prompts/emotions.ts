@@ -6,8 +6,8 @@ import type { AiRequest } from '@/lib/ai/ask';
 import { PROMPT_LANGUAGE, type PromptLanguage } from '@/lib/ai/prompt-language';
 import { z } from 'zod';
 
-/** Emotions one request suggests at most: said in the prompt, the tool and the
- *  check alike. */
+/** Emotions one request suggests at most: said in the prompt and enforced by
+ *  the check. */
 const SUGGESTIONS_MAX = 3;
 
 /**
@@ -40,9 +40,7 @@ ${lang.emotions.vocabularyRules}
 5. Suggest emotions that are specific and meaningful, not generic catch-alls like ${lang.emotions.genericExamples} unless contextually appropriate.
 6. If the entry content is empty, base suggestions on the current emotions already selected.
 
-${lang.emotions.outputRule}
-
-Return your suggestions ONLY via the \`submit_emotions\` tool. Do not produce any free text.`;
+${lang.emotions.outputRule}`;
 }
 
 /**
@@ -86,15 +84,11 @@ export function emotionsRequest(locale: Locale, { popularEmotions, currentEmotio
     system: SYSTEM_PROMPT[locale],
     user,
     maxTokens: 256,
-    tool: {
-      name: 'submit_emotions',
-      description: `Submit up to ${SUGGESTIONS_MAX} emotion suggestions for the journal entry.`,
-      // Strict mode cannot cap the list, so the extra ones are cut here.
-      output: z.object({
-        emotions: z
-          .array(z.string().min(1).max(100))
-          .transform((emotions) => emotions.slice(0, SUGGESTIONS_MAX)),
-      }),
-    },
+    // Structured outputs cannot cap the list, so the extra ones are cut here.
+    output: z.object({
+      emotions: z
+        .array(z.string().min(1).max(100))
+        .transform((emotions) => emotions.slice(0, SUGGESTIONS_MAX)),
+    }),
   } satisfies AiRequest;
 }

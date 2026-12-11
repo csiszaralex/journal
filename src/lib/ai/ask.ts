@@ -1,10 +1,11 @@
 // One model call whose answer is a validated object. A route builds the
 // request (AiRequest: its prompt and the zod check its answer must pass); this
-// sends it as a single forced tool call and reads the tool's input back.
+// sends it with structured outputs, so the reply is JSON in the request's
+// shape, and checks it.
 //
 // Free of server imports (env, database, Next), so a script can send exactly
 // the requests the app sends; the route glue (audit line, HTTP response) is in
-// `forced-tool.ts`.
+// `respond.ts`.
 
 import type Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
@@ -14,53 +15,80 @@ export type AiRequest<Output extends z.ZodObject = z.ZodObject> = {
   system: string;
   user: string;
   maxTokens: number;
-  tool: { name: string; description: string; output: Output };
+  output: Output;
 };
 
-export type AiUsage = { input_tokens: number; output_tokens: number };
+/** Settings a model takes beyond the request itself (see the comparison in
+ *  scripts/ai-compare); the app sends none today. */
+export type AskOptions = {
+  effort?: 'low' | 'medium' | 'high';
+  /** Overrides `request.maxTokens`, which a thinking model also spends on
+   *  its thinking. */
+  maxTokens?: number;
+};
+
+/** Tokens as the response reports them. `input_tokens` excludes the cached
+ *  part of the prompt, which is billed apart (read or written). */
+export type AiUsage = {
+  input_tokens: number;
+  cache_read_input_tokens: number;
+  cache_creation_input_tokens: number;
+  output_tokens: number;
+  thinking_tokens: number | null;
+};
+
+export type AiFailure =
+  /** The model declined (`stop_reason: refusal`). */
+  | 'refused'
+  /** `max_tokens` cut the reply off. */
+  | 'truncated'
+  /** No text came back. */
+  | 'no_answer'
+  /** The text was not JSON, or not the JSON the request accepts. */
+  | 'validation_failed';
 
 export type AiAnswer<Output extends z.ZodObject> =
   | { ok: true; data: z.output<Output>; usage: AiUsage; stopReason: string | null }
   | {
       ok: false;
-      error: 'no_tool_use' | 'validation_failed';
-      /** What came back instead: the content blocks, or the failed input. */
+      error: AiFailure;
+      /** What came back instead. */
       detail: unknown;
       usage: AiUsage;
       stopReason: string | null;
     };
 
-// Keywords strict tool use does not take. They stay in the zod schema, which
-// still enforces them on the answer; the API is only told the shape. Strict
-// mode also wants every object closed, which zod's input-side schema is not.
-const STRICT_UNSUPPORTED = ['minLength', 'maxLength', 'minItems', 'maxItems', 'minimum', 'maximum'];
+// Keywords structured outputs do not take. They stay in the zod schema, which
+// still enforces them on the answer; the API is only told the shape. It also
+// wants every object closed, which zod's input-side schema is not.
+const UNSUPPORTED_KEYWORDS = ['minLength', 'maxLength', 'minItems', 'maxItems', 'minimum', 'maximum'];
 
-function forStrictMode(schema: unknown): unknown {
-  if (Array.isArray(schema)) return schema.map(forStrictMode);
+function forStructuredOutputs(schema: unknown): unknown {
+  if (Array.isArray(schema)) return schema.map(forStructuredOutputs);
   if (!schema || typeof schema !== 'object') return schema;
   const node = Object.fromEntries(
     Object.entries(schema)
-      .filter(([key]) => !STRICT_UNSUPPORTED.includes(key))
-      .map(([key, value]) => [key, forStrictMode(value)]),
+      .filter(([key]) => !UNSUPPORTED_KEYWORDS.includes(key))
+      .map(([key, value]) => [key, forStructuredOutputs(value)]),
   );
   if (node.type === 'object') node.additionalProperties = false;
   return node;
 }
 
 /**
- * A tool's input schema for the API, derived from the zod schema that later
- * checks the same input. It describes what the model may send (`io: 'input'`,
- * before any transform), minus `$schema`, in the form strict mode takes.
+ * The answer's JSON schema for the API, derived from the zod schema that later
+ * checks the same answer. It describes what the model may send (`io: 'input'`,
+ * before any transform), minus `$schema`, in the form structured outputs take.
  */
-export function toolInputSchema(output: z.ZodObject) {
+export function outputSchema(output: z.ZodObject) {
   const schema = z.toJSONSchema(output, { io: 'input' });
   delete schema.$schema;
-  return forStrictMode(schema) as { type: 'object'; [key: string]: unknown };
+  return forStructuredOutputs(schema) as { type: 'object'; [key: string]: unknown };
 }
 
 /**
- * A list of exactly `count` items, in a form strict mode can hold the model
- * to. Strict mode cannot bound an array, and an unbounded one now and then ran
+ * A list of exactly `count` items, in a form structured outputs can hold the
+ * model to. They cannot bound an array, and an unbounded one now and then ran
  * on until `max_tokens` cut it off; so the model fills `count` required slots
  * (`question_1`, `question_2`, …) and the answer is read back as an array.
  */
@@ -72,41 +100,50 @@ export function exactList<Item extends z.ZodType>(count: number, slot: string, i
 }
 
 /**
- * Sends `request` to `model` with its one tool forced, and returns the tool's
- * input once it passes `request.tool.output`. A thrown call is not caught.
+ * Sends `request` to `model` and returns its answer once it passes
+ * `request.output`. A thrown call is not caught.
  */
-export async function askWithForcedTool<Output extends z.ZodObject>(
+export async function askStructured<Output extends z.ZodObject>(
   client: Anthropic,
   model: string,
   request: AiRequest<Output>,
+  options: AskOptions = {},
 ): Promise<AiAnswer<Output>> {
-  const { tool } = request;
   const message = await client.messages.create({
     model,
-    max_tokens: request.maxTokens,
+    max_tokens: options.maxTokens ?? request.maxTokens,
     system: [{ type: 'text', text: request.system, cache_control: { type: 'ephemeral' } }],
-    tools: [
-      {
-        name: tool.name,
-        description: tool.description,
-        input_schema: toolInputSchema(tool.output),
-        // Without it the model, given Hungarian text with quotes in it, sent
-        // most arrays as their JSON text, often broken by an unescaped quote.
-        strict: true,
-      },
-    ],
-    tool_choice: { type: 'tool', name: tool.name },
     messages: [{ role: 'user', content: request.user }],
+    output_config: {
+      format: { type: 'json_schema', schema: outputSchema(request.output) },
+      ...(options.effort && { effort: options.effort }),
+    },
   });
-  const usage = { input_tokens: message.usage.input_tokens, output_tokens: message.usage.output_tokens };
+  const usage = {
+    input_tokens: message.usage.input_tokens,
+    cache_read_input_tokens: message.usage.cache_read_input_tokens ?? 0,
+    cache_creation_input_tokens: message.usage.cache_creation_input_tokens ?? 0,
+    output_tokens: message.usage.output_tokens,
+    thinking_tokens: message.usage.output_tokens_details?.thinking_tokens ?? null,
+  };
   const stopReason = message.stop_reason ?? null;
+  // A thinking model puts thinking blocks first; the answer is the text.
+  const text = message.content
+    .flatMap((b) => (b.type === 'text' ? [b.text] : []))
+    .join('');
+  const fail = (error: AiFailure, detail: unknown): AiAnswer<Output> => ({ ok: false, error, detail, usage, stopReason });
 
-  const toolUse = message.content.find((b) => b.type === 'tool_use');
-  if (!toolUse) return { ok: false, error: 'no_tool_use', detail: message.content, usage, stopReason };
+  if (stopReason === 'refusal') return fail('refused', message.stop_details ?? text);
+  if (stopReason === 'max_tokens') return fail('truncated', text);
+  if (!text) return fail('no_answer', message.content);
 
-  const validated = tool.output.safeParse(toolUse.input);
-  if (!validated.success) {
-    return { ok: false, error: 'validation_failed', detail: toolUse.input, usage, stopReason };
+  let json: unknown;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return fail('validation_failed', text);
   }
+  const validated = request.output.safeParse(json);
+  if (!validated.success) return fail('validation_failed', json);
   return { ok: true, data: validated.data, usage, stopReason };
 }

@@ -41,9 +41,7 @@ Hard rules — these are strictly enforced:
 5. If existing questions are provided, your new questions must explore SUBSTANTIVELY different topics or angles. No paraphrasing of the existing ones.
 6. If two past days mention the same thread (e.g. a recurring worry, an unfinished task) or share an emotional thread (e.g. recurring frustration, sustained tiredness), prefer asking about the continuation/resolution of it.
 
-${lang.questions.outputRule}
-
-Return your questions ONLY via the \`submit_questions\` tool. Do not produce any free text.`;
+${lang.questions.outputRule}`;
 }
 
 /**
@@ -242,13 +240,9 @@ export function questionsRequest(locale: Locale, input: QuestionsInput) {
     system: SYSTEM_PROMPT[locale],
     user: profileContext ? `${profileContext}\n\n${baseUserMessage}` : baseUserMessage,
     maxTokens: 1024,
-    tool: {
-      name: 'submit_questions',
-      description: lang.questions.toolDescription,
-      // No longer than an entry stores, or the question could not be saved.
-      output: z.object({
-        questions: exactList(input.count, 'question', z.string().min(1).max(QA_QUESTION_MAX_LENGTH)),
-      }),
-    },
+    // No longer than an entry stores, or the question could not be saved.
+    output: z.object({
+      questions: exactList(input.count, 'question', z.string().min(1).max(QA_QUESTION_MAX_LENGTH)),
+    }),
   } satisfies AiRequest;
 }

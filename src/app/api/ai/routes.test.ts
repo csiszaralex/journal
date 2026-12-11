@@ -37,9 +37,10 @@ function post(handler: (req: NextRequest) => Promise<Response>, body: unknown = 
   );
 }
 
-function toolAnswer(input: unknown) {
+function jsonAnswer(answer: unknown) {
   return {
-    content: [{ type: 'tool_use', id: 't1', name: 'x', input }],
+    content: [{ type: 'text', text: JSON.stringify(answer) }],
+    stop_reason: 'end_turn',
     usage: { input_tokens: 11, output_tokens: 7 },
   };
 }
@@ -61,7 +62,6 @@ const routes = [
     handler: emotions.POST,
     body: { entryContent: 'Kitalalt.' },
     event: 'ai.emotions',
-    tool: 'submit_emotions',
     maxTokens: 256,
     good: { emotions: ['calm'] },
     long: { emotions: ['a', 'b', 'c', 'd', 'e'] },
@@ -73,7 +73,6 @@ const routes = [
     handler: questions.POST,
     body: { todayText: 'Kitalalt.', count: 2 },
     event: 'ai.questions',
-    tool: 'submit_questions',
     maxTokens: 1024,
     // The model fills numbered slots (see exactList); the route answers a list.
     answer: { questions: { question_1: 'Egy?', question_2: 'Ketto?' } },
@@ -85,7 +84,6 @@ const routes = [
     handler: profileQuestions.POST,
     body: {},
     event: 'ai.profile-questions',
-    tool: 'submit_questions',
     maxTokens: 512,
     good: { questions: ['Egy?', 'Ketto?', 'Harom?'] },
     long: { questions: ['1?', '2?', '3?', '4?', '5?', '6?'] },
@@ -95,8 +93,8 @@ const routes = [
 ];
 
 describe.each(routes)('POST /api/ai/$name', (r) => {
-  it('forces its tool with the cached system prompt and returns the validated answer', async () => {
-    create.mockResolvedValue(toolAnswer(r.answer ?? r.good));
+  it('asks for its JSON shape with the cached system prompt and returns the validated answer', async () => {
+    create.mockResolvedValue(jsonAnswer(r.answer ?? r.good));
     const res = await post(r.handler, r.body);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(r.good);
@@ -105,19 +103,14 @@ describe.each(routes)('POST /api/ai/$name', (r) => {
     expect(request).toMatchObject({
       model: 'test-model',
       max_tokens: r.maxTokens,
-      tool_choice: { type: 'tool', name: r.tool },
       system: [{ type: 'text', cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user' }],
+      output_config: { format: { type: 'json_schema', schema: { type: 'object', additionalProperties: false } } },
     });
-    expect(request.tools).toHaveLength(1);
-    expect(request.tools[0]).toMatchObject({
-      name: r.tool,
-      strict: true,
-      input_schema: { type: 'object', additionalProperties: false },
-    });
-    // Derived from the route's zod check (see toolInputSchema), minus $schema
-    // and the keywords strict mode refuses.
-    const schemaText = JSON.stringify(request.tools[0].input_schema);
+    expect(request.tools).toBeUndefined();
+    // Derived from the route's zod check (see outputSchema), minus $schema
+    // and the keywords structured outputs refuse.
+    const schemaText = JSON.stringify(request.output_config.format.schema);
     for (const keyword of ['$schema', 'minLength', 'maxLength', 'minItems', 'maxItems']) {
       expect(schemaText).not.toContain(`"${keyword}"`);
     }
@@ -127,26 +120,28 @@ describe.each(routes)('POST /api/ai/$name', (r) => {
     });
   });
 
-  it.runIf(r.long)('cuts a list longer than allowed, which strict mode cannot prevent', async () => {
-    create.mockResolvedValue(toolAnswer(r.long));
+  it.runIf(r.long)('cuts a list longer than allowed, which structured outputs cannot prevent', async () => {
+    create.mockResolvedValue(jsonAnswer(r.long));
     const res = await post(r.handler, r.body);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(r.cut);
   });
 
-  it('answers 502 when the model skips the tool', async () => {
-    create.mockResolvedValue({ content: [{ type: 'text', text: 'no' }], usage: {} });
+  it.each([
+    ['no text comes back', { content: [], stop_reason: 'end_turn' }, 'no_answer'],
+    ['the text is not JSON', { content: [{ type: 'text', text: 'no' }], stop_reason: 'end_turn' }, 'validation_failed'],
+    ['the model declines', { content: [], stop_reason: 'refusal', stop_details: { category: 'general_harms' } }, 'refused'],
+    ['max_tokens cuts the answer off', { content: [{ type: 'text', text: '{"a' }], stop_reason: 'max_tokens' }, 'truncated'],
+  ])('answers 502 when %s', async (_, reply, error) => {
+    create.mockResolvedValue({ ...reply, usage: { input_tokens: 1, output_tokens: 1 } });
     const res = await post(r.handler, r.body);
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: dictionaryFor('en').errors.api.aiBadResponse });
-    expect(lastAudit()).toMatchObject({
-      event: r.event,
-      metadata: { success: false, error: 'no_tool_use' },
-    });
+    expect(lastAudit()).toMatchObject({ event: r.event, metadata: { success: false, error } });
   });
 
-  it('answers 502 when the tool input breaks the contract', async () => {
-    create.mockResolvedValue(toolAnswer(r.bad));
+  it('answers 502 when the answer breaks the contract', async () => {
+    create.mockResolvedValue(jsonAnswer(r.bad));
     const res = await post(r.handler, r.body);
     expect(res.status).toBe(502);
     expect(lastAudit()).toMatchObject({
@@ -165,9 +160,9 @@ describe.each(routes)('POST /api/ai/$name', (r) => {
 
 describe('POST /api/ai/questions', () => {
   it('asks for exactly the count, as required numbered slots', async () => {
-    create.mockResolvedValue(toolAnswer({ questions: { question_1: 'Egy?', question_2: 'Ketto?' } }));
+    create.mockResolvedValue(jsonAnswer({ questions: { question_1: 'Egy?', question_2: 'Ketto?' } }));
     await post(questions.POST, { todayText: 'Kitalalt.', count: 2 });
-    expect(create.mock.calls[0][0].tools[0].input_schema.properties.questions).toEqual({
+    expect(create.mock.calls[0][0].output_config.format.schema.properties.questions).toEqual({
       type: 'object',
       properties: { question_1: { type: 'string' }, question_2: { type: 'string' } },
       required: ['question_1', 'question_2'],
@@ -176,7 +171,7 @@ describe('POST /api/ai/questions', () => {
   });
 
   it('audits the mode and the count', async () => {
-    create.mockResolvedValue(toolAnswer({ questions: { question_1: 'Egy?', question_2: 'Ketto?' } }));
+    create.mockResolvedValue(jsonAnswer({ questions: { question_1: 'Egy?', question_2: 'Ketto?' } }));
     await post(questions.POST, { todayText: 'Kitalalt.', count: 2 });
     expect(lastAudit().metadata).toMatchObject({ mode: 'daily', count: 2 });
   });

@@ -23,9 +23,7 @@ Hard rules:
 3. Questions must be open-ended (not yes/no).
 4. Generate between ${PER_GENERATION.min} and ${PER_GENERATION.max} questions.
 
-${lang.profileQuestions.outputRule}
-
-Return your questions ONLY via the submit_questions tool. No free text.`;
+${lang.profileQuestions.outputRule}`;
 }
 
 /**
@@ -55,16 +53,12 @@ export function profileQuestionsRequest(locale: Locale, existingQuestions: strin
     system: SYSTEM_PROMPT[locale],
     user,
     maxTokens: 512,
-    tool: {
-      name: 'submit_questions',
-      description: lang.profileQuestions.toolDescription,
-      output: z.object({
-        questions: z
-          .array(z.string().min(1).max(PROFILE_QUESTION_MAX_LENGTH))
-          .min(PER_GENERATION.min)
-          // Strict mode cannot cap the list, so the extra ones are cut here.
-          .transform((questions) => questions.slice(0, PER_GENERATION.max)),
-      }),
-    },
+    output: z.object({
+      questions: z
+        .array(z.string().min(1).max(PROFILE_QUESTION_MAX_LENGTH))
+        .min(PER_GENERATION.min)
+        // Structured outputs cannot cap the list, so the extra ones are cut here.
+        .transform((questions) => questions.slice(0, PER_GENERATION.max)),
+    }),
   } satisfies AiRequest;
 }

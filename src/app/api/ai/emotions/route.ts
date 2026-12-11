@@ -1,7 +1,7 @@
 export const dynamic = 'force-dynamic';
 
 import { getPopularEmotions } from '@/db/queries/emotions';
-import { respondWithForcedTool } from '@/lib/ai/forced-tool';
+import { respondWithAnswer } from '@/lib/ai/respond';
 import { emotionsRequest } from '@/lib/ai/prompts/emotions';
 import { getDict, getLocale } from '@/i18n/request';
 import { withSession } from '@/lib/api-route';
@@ -31,7 +31,7 @@ export const POST = withSession(async (req) => {
   }
   const { currentEmotions = [], entryContent } = parsed.data;
 
-  return respondWithForcedTool({
+  return respondWithAnswer({
     event: 'ai.emotions',
     d,
     request: emotionsRequest(locale, {
