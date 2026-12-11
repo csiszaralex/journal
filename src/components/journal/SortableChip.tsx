@@ -1,8 +1,8 @@
 'use client';
 
-import { useI18n } from '@/i18n/provider';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { ChipRemoveButton } from './ChipRemoveButton';
 
 interface SortableChipProps {
   id: string;
@@ -12,8 +12,12 @@ interface SortableChipProps {
   onRemove: (e: React.MouseEvent) => void;
 }
 
+/**
+ * A draggable chip: the name is the drag handle, the × beside it removes. The
+ * two are separate elements so that neither a drag nor a stray tap on the name
+ * can remove the chip.
+ */
 export function SortableChip({ id, bg, fg, emoji, onRemove }: SortableChipProps) {
-  const d = useI18n();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id,
   });
@@ -29,13 +33,11 @@ export function SortableChip({ id, bg, fg, emoji, onRemove }: SortableChipProps)
         color: fg,
       }}
       className='inline-flex select-none items-center rounded-md text-xs'
-      {...attributes}
     >
       <span
+        {...attributes}
         {...listeners}
-        onDoubleClick={onRemove}
-        title={d.entry.pickers.doubleClickToRemove}
-        className='inline-flex cursor-grab items-center gap-1 px-2 py-0.5 active:cursor-grabbing'
+        className='inline-flex cursor-grab items-center gap-1 py-0.5 pl-2 active:cursor-grabbing'
       >
         {emoji && (
           <span className='emoji' aria-hidden>
@@ -44,7 +46,7 @@ export function SortableChip({ id, bg, fg, emoji, onRemove }: SortableChipProps)
         )}
         {id}
       </span>
+      <ChipRemoveButton name={id} onRemove={onRemove} />
     </div>
   );
 }
-

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback, type ComponentType } from "react";
-import { XIcon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import {
   DndContext,
   closestCenter,
@@ -15,6 +15,7 @@ import {
   horizontalListSortingStrategy,
   arrayMove,
 } from "@dnd-kit/sortable";
+import { ChipRemoveButton } from "./ChipRemoveButton";
 import { SortableChip } from "./SortableChip";
 import {
   Command,
@@ -32,6 +33,7 @@ import {
 import { cn } from "@/lib/utils";
 import { DEFAULT_TAG_COLOR, getContrastTextColor } from "@/lib/color";
 import { useI18n } from "@/i18n/provider";
+import { toast } from "sonner";
 import { TAXONOMY_NAME_MAX_LENGTH } from "@/lib/taxonomy-config";
 
 export type TaggableItem = {
@@ -179,15 +181,37 @@ export function TaggablePicker({
     [selected, onValueChange]
   );
 
+  // The latest selection, for the undo toast: it fires after later changes
+  // (another chip removed, one added), and must put the chip back into the
+  // list as it is then, not as it was when the toast opened.
+  const selectedRef = useRef(selected);
+  useEffect(() => {
+    selectedRef.current = selected;
+  }, [selected]);
+
   const removeItem = useCallback(
     (e: React.MouseEvent, displayName: string) => {
       e.preventDefault();
       e.stopPropagation();
+      const index = selected.indexOf(displayName);
       const next = selected.filter((t) => t !== displayName);
       setSelected(next);
       onValueChange?.(next);
+      toast(d.entry.pickers.removed(displayName), {
+        action: {
+          label: d.common.undo,
+          onClick: () => {
+            const current = selectedRef.current;
+            if (current.includes(displayName)) return;
+            const restored = [...current.slice(0, index), displayName, ...current.slice(index)];
+            selectedRef.current = restored;
+            setSelected(restored);
+            onValueChange?.(restored);
+          },
+        },
+      });
     },
-    [selected, onValueChange]
+    [selected, onValueChange, d]
   );
 
   function handleDragEnd(event: DragEndEvent) {
@@ -226,18 +250,17 @@ export function TaggablePicker({
           );
         }
         return (
-          <button
+          <span
             key={item}
-            type="button"
-            onClick={(e) => removeItem(e, item)}
-            aria-label={d.entry.pickers.remove(item)}
-            className="inline-flex cursor-pointer select-none items-center gap-1 rounded-md px-2 py-0.5 text-xs transition-opacity hover:opacity-80"
+            className="inline-flex select-none items-center rounded-md text-xs"
             style={{ backgroundColor: bg, color: fg }}
           >
-            {emoji && <span className="emoji" aria-hidden>{emoji}</span>}
-            {item}
-            <XIcon className="size-3 opacity-70" aria-hidden />
-          </button>
+            <span className="inline-flex items-center gap-1 py-0.5 pl-2">
+              {emoji && <span className="emoji" aria-hidden>{emoji}</span>}
+              {item}
+            </span>
+            <ChipRemoveButton name={item} onRemove={(e) => removeItem(e, item)} />
+          </span>
         );
       })}
     </div>

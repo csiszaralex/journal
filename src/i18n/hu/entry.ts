@@ -107,6 +107,6 @@ export const entry: Entry = {
     empty: 'Még nincs elem.',
     create: (name) => `„${name}” létrehozása`,
     remove: (name) => `${name} eltávolítása`,
-    doubleClickToRemove: 'Dupla kattintás az eltávolításhoz',
+    removed: (name) => `„${name}” eltávolítva`,
   },
 };

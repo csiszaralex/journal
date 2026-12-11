@@ -170,9 +170,11 @@ export const entry = {
     empty: 'No items yet.',
     /** Offered when what was typed matches nothing that exists yet. */
     create: (name: string) => `Create "${name}"`,
+    /** The × on a chip. The chip itself does nothing on a tap (an emotion chip
+     *  is dragged to reorder), so only the × removes. */
     remove: (name: string) => `Remove ${name}`,
-    /** Emotion chips are draggable, so a click cannot also mean "remove". */
-    doubleClickToRemove: 'Double-click to remove',
+    /** The toast after a chip's ×, with `common.undo` beside it. */
+    removed: (name: string) => `Removed "${name}"`,
   },
 };
 
