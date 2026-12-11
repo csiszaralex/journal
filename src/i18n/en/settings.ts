@@ -25,13 +25,15 @@ export const settings = {
   language: 'Language',
 
   /**
-   * The theme card. It is labelled with the theme a press switches TO, not the
-   * one in force — `light` is what the card reads while the app is dark — so
-   * the two must stay separate keys rather than one "theme" noun.
+   * The theme card. Each press steps to the next setting: following the
+   * device's own light or dark mode, then light, then dark, then back. The
+   * card names the setting in force, as with three of them "the one a press
+   * switches to" would no longer be obvious.
    */
   theme: {
-    light: 'Light mode',
-    dark: 'Dark mode',
+    system: 'Theme: as device',
+    light: 'Theme: light',
+    dark: 'Theme: dark',
   },
 
   /** The rest of the card grid, in the order it is laid out. Each opens a

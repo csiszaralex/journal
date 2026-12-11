@@ -6,8 +6,9 @@ export const settings: Settings = {
   language: 'Nyelv',
 
   theme: {
-    light: 'Világos mód',
-    dark: 'Sötét mód',
+    system: 'Téma: az eszköz szerint',
+    light: 'Téma: világos',
+    dark: 'Téma: sötét',
   },
 
   cards: {
