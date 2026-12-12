@@ -62,10 +62,22 @@ export function upsertSubscription(input: CreateSubscriptionInput) {
   return id;
 }
 
+/**
+ * Removes a device and its reminder records. notifications_sent references the
+ * device without a cascade, so its rows go first, in the same transaction:
+ * otherwise a device that was ever sent a reminder cannot be removed.
+ */
 export function removeSubscription(endpoint: string) {
-  db.delete(pushSubscriptions)
-    .where(eq(pushSubscriptions.endpoint, endpoint))
-    .run();
+  db.transaction((tx) => {
+    const sub = tx
+      .select({ id: pushSubscriptions.id })
+      .from(pushSubscriptions)
+      .where(eq(pushSubscriptions.endpoint, endpoint))
+      .get();
+    if (!sub) return;
+    tx.delete(notificationsSent).where(eq(notificationsSent.subscription_id, sub.id)).run();
+    tx.delete(pushSubscriptions).where(eq(pushSubscriptions.id, sub.id)).run();
+  });
 }
 
 export function listSubscriptions() {

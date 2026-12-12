@@ -9,6 +9,7 @@ import {
   recordNotificationSent,
   recordOpened,
   recordSnooze,
+  removeSubscription,
   upsertSubscription,
 } from './subscriptions';
 
@@ -78,5 +79,17 @@ describe('subscriptions', () => {
     const { id, endpoint } = subscribe();
     expect(getSubscriptionByEndpoint(endpoint)?.id).toBe(id);
     expect(getSubscriptionByEndpoint('https://fcm.googleapis.com/fcm/send/kitalalt-nincs')).toBeUndefined();
+  });
+
+  it('removes a device together with its reminder records', () => {
+    const { id, endpoint } = subscribe();
+    recordNotificationSent(id, '2026-12-11');
+    recordNotificationSent(id, '2026-12-12');
+
+    removeSubscription(endpoint);
+
+    expect(getSubscription(id)).toBeUndefined();
+    expect(getDayRecord(id, '2026-12-11')).toBeUndefined();
+    expect(getDayRecord(id, '2026-12-12')).toBeUndefined();
   });
 });
