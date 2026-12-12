@@ -55,11 +55,18 @@ export async function sendPush(
   }
 }
 
-export async function dismissNotificationsForDate(date: string): Promise<void> {
+/**
+ * Close the day's reminder on every enabled device. `exceptEndpoint` leaves one
+ * device out, for the caller whose notification is already closed.
+ */
+export async function dismissNotificationsForDate(
+  date: string,
+  options: { exceptEndpoint?: string } = {},
+): Promise<void> {
   const subscriptions = listSubscriptions();
   await Promise.allSettled(
     subscriptions
-      .filter((sub) => !!sub.enabled)
+      .filter((sub) => !!sub.enabled && sub.endpoint !== options.exceptEndpoint)
       .map((sub) => sendPush(sub, { type: "close", date }))
   );
 }

@@ -118,23 +118,18 @@ self.addEventListener('push', (event) => {
     return;
   }
 
-  // A test push carries no labels and gets no buttons. Snooze is offered only
-  // while the server still allows it (canSnooze).
-  const actions: NotificationAction[] = [];
-  if (data.actions) {
-    actions.push({ action: 'write', title: data.actions.write });
-    if (data.snoozable) actions.push({ action: 'snooze', title: data.actions.snooze });
-  }
-
-  const options: NotificationOptionsWithActions = {
-    body: data.body ?? '',
-    icon: '/icons/192.png',
-    badge: '/icons/badge.png',
-    tag: data.date ? notificationTag(data.date) : undefined,
-    data: { url: '/', date: data.date ?? null, preview: !!data.preview },
-    ...(actions.length > 0 && { actions }),
-  };
-  event.waitUntil(self.registration.showNotification(data.title ?? APP_NAME, options));
+  event.waitUntil(
+    showReminder({
+      url: '/',
+      title: data.title ?? APP_NAME,
+      body: data.body ?? '',
+      date: data.date ?? null,
+      preview: !!data.preview,
+      token: data.token ?? null,
+      labels: data.actions ?? null,
+      snoozable: !!data.snoozable,
+    }),
+  );
 });
 
 // TypeScript's lib.webworker drops `actions` from NotificationOptions, though
@@ -147,38 +142,82 @@ interface NotificationOptionsWithActions extends NotificationOptions {
   actions?: NotificationAction[];
 }
 
+// Everything a reminder was shown with, kept on the notification so that a
+// failed snooze can show the same reminder again.
 interface ReminderData {
   url: string;
+  title: string;
+  body: string;
   date: string | null;
   preview?: boolean;
+  /** The token from the push (src/lib/reminder-token.ts); null on a preview,
+   *  a test push and a notification shown before tokens existed. */
+  token?: string | null;
+  /** The button labels; null on a test push, which gets no buttons. */
+  labels?: { write: string; snooze: string } | null;
+  snoozable?: boolean;
+}
+
+function showReminder(data: ReminderData) {
+  // Snooze is offered only while the server still allows it (canSnooze).
+  const actions: NotificationAction[] = [];
+  if (data.labels) {
+    actions.push({ action: 'write', title: data.labels.write });
+    if (data.snoozable) actions.push({ action: 'snooze', title: data.labels.snooze });
+  }
+  const options: NotificationOptionsWithActions = {
+    body: data.body,
+    icon: '/icons/192.png',
+    badge: '/icons/badge.png',
+    tag: data.date ? notificationTag(data.date) : undefined,
+    data,
+    ...(actions.length > 0 && { actions }),
+  };
+  return self.registration.showNotification(data.title, options);
 }
 
 type ReminderEvent = 'opened' | 'snoozed' | 'dismissed';
 
+/** What a report about the day's reminder needs; see reportable. */
+type Reportable = { date: string; token: string };
+
 // Tells the server what this device did with the day's reminder (see
 // src/app/api/push/reminder/route.ts). The push endpoint identifies the device;
-// without a subscription there is nothing to report against.
-async function postReminderEvent(action: ReminderEvent, date: string) {
+// without a subscription there is nothing to report against. Resolves to
+// whether the server took the event ({ ok: true }).
+async function postReminderEvent(action: ReminderEvent, { date, token }: Reportable): Promise<boolean> {
   try {
     const endpoint = (await self.registration.pushManager.getSubscription())?.endpoint;
-    if (!endpoint) return;
-    await fetch('/api/push/reminder', {
+    if (!endpoint) return false;
+    const res = await fetch('/api/push/reminder', {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action, date, endpoint }),
+      body: JSON.stringify({ action, date, endpoint, token }),
     });
+    if (!res.ok) return false;
+    const body: unknown = await res.json();
+    return typeof body === 'object' && body !== null && (body as { ok?: unknown }).ok === true;
   } catch {
-    // A network error loses the event (an error status is ignored the same
-    // way); the notification itself is handled either way.
+    return false;
   }
 }
 
-// A preview from Settings → Devices and a test push without a date must not
-// touch the day's reminder record.
-function reportableDate(data: ReminderData | null): string | null {
-  if (!data || data.preview) return null;
-  return data.date;
+// Only a scheduled reminder carries a token, and the server takes no report
+// without one: a preview from Settings → Devices, a test push and a
+// notification shown before tokens existed are not reported.
+function reportable(data: ReminderData | null): Reportable | null {
+  if (!data || data.preview || !data.date || !data.token) return null;
+  return { date: data.date, token: data.token };
+}
+
+// A snooze the server did not take (network error, error status, or a refusal
+// such as the limit) would otherwise lose the reminder for the day: the
+// notification is already closed. It comes back as it was, with only the write
+// button, and marked so that it is not offered again.
+async function snoozeOrShowAgain(data: ReminderData, report: Reportable) {
+  if (await postReminderEvent('snoozed', report)) return;
+  await showReminder({ ...data, snoozable: false });
 }
 
 // Brings an already open app window to the front instead of stacking a new one
@@ -196,27 +235,28 @@ async function focusOrOpen(url: string) {
 
 self.addEventListener('notificationclick', (event) => {
   const data = event.notification.data as ReminderData | null;
-  const date = reportableDate(data);
+  const report = reportable(data);
   // close() from script does not fire notificationclose (Notifications spec,
   // "handle close events": only a close by the end user does), so a click is
   // not also reported as a dismissal.
   event.notification.close();
 
   if (event.action === 'snooze') {
-    if (date) event.waitUntil(postReminderEvent('snoozed', date));
+    if (data && report) event.waitUntil(snoozeOrShowAgain(data, report));
     return;
   }
 
+  // A failed open or dismissal report is let go: the person is in the app.
   event.waitUntil(
     Promise.all([
       focusOrOpen(data?.url ?? '/'),
-      date ? postReminderEvent('opened', date) : Promise.resolve(),
+      report ? postReminderEvent('opened', report) : Promise.resolve(),
     ]),
   );
 });
 
 self.addEventListener('notificationclose', (event) => {
-  const date = reportableDate(event.notification.data as ReminderData | null);
-  if (date) event.waitUntil(postReminderEvent('dismissed', date));
+  const report = reportable(event.notification.data as ReminderData | null);
+  if (report) event.waitUntil(postReminderEvent('dismissed', report));
 });
 

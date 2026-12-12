@@ -102,10 +102,12 @@ describe('the payloads', () => {
     expect(preview).toMatchObject({ type: 'daily', title: 'Journal', date: expect.any(String) });
   });
 
-  it('preview payload is marked as preview', async () => {
+  it('preview payload is marked as preview and carries no reminder token', async () => {
     vi.mocked(sendPush).mockReset();
     vi.mocked(sendPush).mockResolvedValue({ status: 'sent' });
     await sendScheduledPreviewAction({ id: subId });
-    expect(vi.mocked(sendPush).mock.calls[0][1]).toMatchObject({ preview: true });
+    const payload = vi.mocked(sendPush).mock.calls[0][1];
+    expect(payload).toMatchObject({ preview: true });
+    expect(payload).not.toHaveProperty('token');
   });
 });

@@ -102,9 +102,11 @@ export function clientIp(req: Request): string {
 }
 
 /**
- * The limit the three push routes share. They are session-gated already, so
- * this is depth rather than the first line of defence: it caps what a stolen
- * session could do to the push tables. Roomy enough that enabling, renaming and
+ * The limit the push routes share. Subscribe and unsubscribe are session-gated
+ * and key it by the user; POST /api/push/reminder has no session and keys it by
+ * the device whose reminder token it checked. Either way this is depth rather
+ * than the first line of defence: it caps what a stolen session or a leaked
+ * token could do to the push tables. Roomy enough that enabling, renaming and
  * retiming a few devices in one sitting never trips it.
  *
  * Not applied to POST /api/sync on purpose: that endpoint replays writes made
@@ -113,6 +115,16 @@ export function clientIp(req: Request): string {
  */
 export function limitPush(key: string): RateLimitResult {
   return rateLimit(`push:${key}`, { limit: 60, windowMs: 60_000, event: 'push.rate_limited' });
+}
+
+/**
+ * The outer limit on POST /api/push/reminder, keyed by the client address and
+ * checked before the reminder token: without a session, it is what throttles
+ * requests that never prove one. Several times limitPush, so that the devices
+ * behind one address never reach it before their own per-device limit.
+ */
+export function limitReminderSource(ip: string): RateLimitResult {
+  return rateLimit(`reminder-ip:${ip}`, { limit: 300, windowMs: 60_000, event: 'push.rate_limited' });
 }
 
 /**

@@ -8,6 +8,7 @@ import {
   recordSnooze,
   upsertSubscription,
 } from '@/db/queries/subscriptions';
+import { verifyReminderToken } from '@/lib/reminder-token';
 
 // The tick runs for real against this file's in-memory database; only the push
 // service is replaced. The real composeDailyNotification stays, so the payload
@@ -20,7 +21,8 @@ vi.mock('@/lib/push', async (importOriginal) => ({
 const { tick } = await import('./tick');
 const { sendPush } = await import('@/lib/push');
 
-// Mondays in December, so the weekday time applies; Budapest is UTC+1 then.
+// Mondays in December 2026 and January 2027, so the weekday time applies;
+// Budapest is UTC+1 then.
 // Each test uses its own day, because records and entries outlive a test.
 const at = (date: string, time: string) => new Date(`${date}T${time}:00+01:00`);
 
@@ -37,6 +39,12 @@ function subscribe() {
     notify_hour_weekend: 10,
     notify_minute_weekend: 0,
   });
+}
+
+/** The token a sent reminder carries, checked against its device and day. */
+function tokenFits(call: number, id: string, date: string) {
+  const payload = vi.mocked(sendPush).mock.calls[call][1];
+  return payload.type === 'daily' && verifyReminderToken(payload.token ?? '', id, date);
 }
 
 function sentPayloads() {
@@ -68,6 +76,7 @@ describe('tick', () => {
       },
     ]);
     expect(getDayRecord(id, '2026-12-14')).toBeDefined();
+    expect(tokenFits(0, id, '2026-12-14')).toBe(true);
   });
 
   it('sends a due snooze to that device only and clears it', async () => {
@@ -80,6 +89,8 @@ describe('tick', () => {
     await tick(at('2026-12-21', '22:01'));
 
     expect(sentPayloads()).toEqual([{ id: snoozed, payload: expect.objectContaining({ snoozable: true }) }]);
+    expect(tokenFits(0, snoozed, '2026-12-21')).toBe(true);
+    expect(tokenFits(0, other, '2026-12-21')).toBe(false);
     expect(getDayRecord(snoozed, '2026-12-21')?.snoozed_until).toBeNull();
   });
 

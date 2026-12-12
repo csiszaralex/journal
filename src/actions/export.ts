@@ -24,7 +24,9 @@ import { authActionClient } from "@/lib/safe-action";
 // Still out, on purpose: the push subscriptions' p256dh/auth keys (device
 // secrets, unusable from a file), the Auth.js user/session/passkey tables
 // (credentials do not belong in a downloadable dump, and a passkey cannot be
-// restored from one), and notifications_sent (send bookkeeping, worthless here).
+// restored from one), and notifications_sent (each device's per-day reminder
+// record: when it was sent, opened, dismissed or postponed. The worker's and
+// the service worker's state about the reminders, not anything the user wrote).
 const SCHEMA_VERSION = 2;
 
 export const exportJsonAction = authActionClient.action(async () => {

@@ -18,7 +18,12 @@ export type ReminderTimes = {
 
 export type DueReminder = 'none' | 'fixed' | 'snoozed';
 
-/** The reminder time that applies on the device's own calendar day (Saturday and Sunday use the weekend time). */
+/**
+ * The reminder time that applies on the device's own calendar day (Saturday and
+ * Sunday use the weekend time). The calendar day, not the journal day
+ * (journalDayOf in src/lib/date.ts): a time after midnight such as 00:30 on
+ * Saturday uses the weekend time, although it reminds about Friday's journal day.
+ */
 export function reminderTimeFor(sub: ReminderTimes, now: Date): { hour: number; minute: number } {
   const day = toZonedTime(now, sub.timezone).getDay();
   const weekend = day === 0 || day === 6;

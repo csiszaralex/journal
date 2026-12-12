@@ -8,6 +8,7 @@ import {
   clearSnooze,
 } from "../db/queries/subscriptions";
 import { sendPush, composeDailyNotification } from "../lib/push";
+import { reminderToken } from "../lib/reminder-token";
 
 /**
  * One minute of the worker: send every device the reminder that is due now,
@@ -50,7 +51,11 @@ export async function tick(now: Date): Promise<void> {
     const snoozable = snoozed ? canSnooze(record, date, now) : canSnooze({ snooze_count: 0 }, date, now);
 
     try {
-      const result = await sendPush(sub, composeDailyNotification(sub, date, { snoozable }));
+      // The token is added here, not in composeDailyNotification, so the
+      // preview from Settings → Devices carries none and cannot touch the
+      // day's record.
+      const payload = { ...composeDailyNotification(sub, date, { snoozable }), token: reminderToken(sub.id, date) };
+      const result = await sendPush(sub, payload);
       if (result.status === "sent") {
         if (!snoozed) recordNotificationSent(sub.id, date);
         console.log(JSON.stringify({ evt: "tick.sent", sub: sub.id, label: sub.device_label, date, ...(snoozed && { snoozed: true }) }));

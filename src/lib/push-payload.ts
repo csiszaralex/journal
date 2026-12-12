@@ -13,6 +13,9 @@ export type PushPayload =
       snoozable?: boolean;
       /** Sent by the preview button in Settings → Devices, not by the schedule. */
       preview?: boolean;
+      /** Proves the device's reports about this reminder (reminderToken in
+       *  src/lib/reminder-token.ts). Only the scheduled sends carry one. */
+      token?: string;
     }
   | { type: 'close'; date: string };
 
