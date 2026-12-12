@@ -73,10 +73,9 @@ export const errors = {
      *  AI routes. */
     aiBadResponse: 'The AI gave an invalid answer',
 
-    /** The three push routes' rejected payloads. */
+    /** The subscribe and unsubscribe routes' rejected payloads. */
     invalidSubscription: 'Invalid subscription',
     missingEndpoint: 'Missing endpoint',
-    invalidDate: 'Invalid date',
 
     /** POST /api/sync, replaying a write made offline. */
     entryNotFound: 'Entry not found',

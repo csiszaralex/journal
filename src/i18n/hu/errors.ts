@@ -31,7 +31,6 @@ export const errors: Errors = {
 
     invalidSubscription: 'Érvénytelen feliratkozás',
     missingEndpoint: 'Hiányzik a végpont',
-    invalidDate: 'Érvénytelen dátum',
 
     entryNotFound: 'A bejegyzés nem található',
     duplicateEntryDate: 'Erre a napra már van aktív bejegyzés',
