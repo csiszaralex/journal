@@ -118,16 +118,68 @@ self.addEventListener('push', (event) => {
     return;
   }
 
-  event.waitUntil(
-    self.registration.showNotification(data.title ?? APP_NAME, {
-      body: data.body ?? '',
-      icon: '/icons/192.png',
-      badge: '/icons/badge.png',
-      tag: data.date ? notificationTag(data.date) : undefined,
-      data: { url: '/', date: data.date ?? null },
-    }),
-  );
+  // A test push carries no labels and gets no buttons. Snooze is offered only
+  // while the server still allows it (canSnooze).
+  const actions: NotificationAction[] = [];
+  if (data.actions) {
+    actions.push({ action: 'write', title: data.actions.write });
+    if (data.snoozable) actions.push({ action: 'snooze', title: data.actions.snooze });
+  }
+
+  const options: NotificationOptionsWithActions = {
+    body: data.body ?? '',
+    icon: '/icons/192.png',
+    badge: '/icons/badge.png',
+    tag: data.date ? notificationTag(data.date) : undefined,
+    data: { url: '/', date: data.date ?? null, preview: !!data.preview },
+    ...(actions.length > 0 && { actions }),
+  };
+  event.waitUntil(self.registration.showNotification(data.title ?? APP_NAME, options));
 });
+
+// TypeScript's lib.webworker drops `actions` from NotificationOptions, though
+// the Notifications spec defines it for persistent notifications.
+interface NotificationAction {
+  action: string;
+  title: string;
+}
+interface NotificationOptionsWithActions extends NotificationOptions {
+  actions?: NotificationAction[];
+}
+
+interface ReminderData {
+  url: string;
+  date: string | null;
+  preview?: boolean;
+}
+
+type ReminderEvent = 'opened' | 'snoozed' | 'dismissed';
+
+// Tells the server what this device did with the day's reminder (see
+// src/app/api/push/reminder/route.ts). The push endpoint identifies the device;
+// without a subscription there is nothing to report against.
+async function postReminderEvent(action: ReminderEvent, date: string) {
+  try {
+    const endpoint = (await self.registration.pushManager.getSubscription())?.endpoint;
+    if (!endpoint) return;
+    await fetch('/api/push/reminder', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action, date, endpoint }),
+    });
+  } catch {
+    // A network error loses the event (an error status is ignored the same
+    // way); the notification itself is handled either way.
+  }
+}
+
+// A preview from Settings → Devices and a test push without a date must not
+// touch the day's reminder record.
+function reportableDate(data: ReminderData | null): string | null {
+  if (!data || data.preview) return null;
+  return data.date;
+}
 
 // Brings an already open app window to the front instead of stacking a new one
 // on every tap; opens one only when none is open.
@@ -143,20 +195,28 @@ async function focusOrOpen(url: string) {
 }
 
 self.addEventListener('notificationclick', (event) => {
-  const { url, date } = event.notification.data as { url: string; date: string | null };
+  const data = event.notification.data as ReminderData | null;
+  const date = reportableDate(data);
+  // close() from script does not fire notificationclose (Notifications spec,
+  // "handle close events": only a close by the end user does), so a click is
+  // not also reported as a dismissal.
   event.notification.close();
+
+  if (event.action === 'snooze') {
+    if (date) event.waitUntil(postReminderEvent('snoozed', date));
+    return;
+  }
+
   event.waitUntil(
     Promise.all([
-      focusOrOpen(url),
-      date
-        ? fetch('/api/push/dismiss', {
-            method: 'POST',
-            credentials: 'same-origin',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ date }),
-          }).catch(() => {})
-        : Promise.resolve(),
+      focusOrOpen(data?.url ?? '/'),
+      date ? postReminderEvent('opened', date) : Promise.resolve(),
     ]),
   );
+});
+
+self.addEventListener('notificationclose', (event) => {
+  const date = reportableDate(event.notification.data as ReminderData | null);
+  if (date) event.waitUntil(postReminderEvent('dismissed', date));
 });
 
