@@ -1,18 +1,20 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { BellIcon, BellOffIcon, LoaderIcon, SmartphoneIcon, TrashIcon, SendIcon, SparklesIcon } from "lucide-react";
+import { useMemo, useState, useTransition } from "react";
+import { BellIcon, BellOffIcon, ClockIcon, LoaderIcon, SmartphoneIcon, TrashIcon, SendIcon, SparklesIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  Combobox,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxList,
+} from "@/components/ui/combobox";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import {
   updateSubscriptionAction,
   deleteSubscriptionAction,
@@ -24,6 +26,7 @@ import {
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useI18n } from "@/i18n/provider";
 import { attemptAction } from "@/lib/action-result";
+import { formatClockTime, parseClockTime } from "@/lib/clock-time";
 import { DEVICE_LABEL_MAX_LENGTH } from "@/lib/validation";
 import type { SendKind } from "@/i18n/en/devices";
 
@@ -34,24 +37,22 @@ type Subscription = {
   timezone: string;
   notify_hour: number;
   notify_minute: number;
+  notify_hour_weekend: number;
+  notify_minute_weekend: number;
   enabled: number;
   created_at: number;
 };
 
-const TIMEZONES = [
-  "Europe/Budapest",
-  "Europe/London",
-  "Europe/Paris",
-  "Europe/Berlin",
-  "America/New_York",
-  "America/Chicago",
-  "America/Denver",
-  "America/Los_Angeles",
-  "Asia/Tokyo",
-  "Asia/Singapore",
-  "Australia/Sydney",
-  "UTC",
-];
+const ALL_TIMEZONES = (() => {
+  // Chrome leaves "UTC" out of the list it reports.
+  const zones = new Set([...Intl.supportedValuesOf("timeZone"), "UTC"]);
+  return [...zones].sort();
+})();
+
+/** Every zone the browser knows, plus the card's own zone if the list lacks it. */
+function timezoneOptions(current: string): string[] {
+  return ALL_TIMEZONES.includes(current) ? ALL_TIMEZONES : [...ALL_TIMEZONES, current].sort();
+}
 
 export function DevicesClient({ subscriptions: initial, vapidPublicKey }: { subscriptions: Subscription[]; vapidPublicKey: string }) {
   const d = useI18n();
@@ -277,8 +278,11 @@ function SubscriptionCard({
   const d = useI18n();
   const [label, setLabel] = useState(sub.device_label);
   const [timezone, setTimezone] = useState(sub.timezone);
+  const timezones = useMemo(() => timezoneOptions(sub.timezone), [sub.timezone]);
   const [hour, setHour] = useState(sub.notify_hour);
   const [minute, setMinute] = useState(sub.notify_minute);
+  const [weekendHour, setWeekendHour] = useState(sub.notify_hour_weekend);
+  const [weekendMinute, setWeekendMinute] = useState(sub.notify_minute_weekend);
 
   return (
     <div className="rounded-xl border border-border bg-card p-4 space-y-4">
@@ -341,10 +345,11 @@ function SubscriptionCard({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="flex flex-col gap-1">
           <Label className="text-xs text-muted-foreground">{d.devices.card.timezoneLabel}</Label>
-          <Select
+          <Combobox
+            items={timezones}
             value={timezone}
             onValueChange={(v) => {
               if (!v) return;
@@ -352,65 +357,105 @@ function SubscriptionCard({
               onUpdate({ timezone: v });
             }}
           >
-            <SelectTrigger size="sm" className="text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {TIMEZONES.map((tz) => (
-                <SelectItem key={tz} value={tz}>{tz}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            <ComboboxInput
+              placeholder={d.devices.card.timezoneSearchPlaceholder}
+              className="h-7 text-xs [&_input]:h-full [&_input]:text-xs md:[&_input]:text-xs"
+              // The field shows the current zone; selecting it on focus lets the
+              // first keystroke start a search instead of editing that name.
+              onFocus={(e) => e.currentTarget.select()}
+            />
+            <ComboboxContent>
+              <ComboboxEmpty>{d.devices.card.timezoneEmpty}</ComboboxEmpty>
+              <ComboboxList>
+                {(tz: string) => (
+                  <ComboboxItem key={tz} value={tz}>{tz}</ComboboxItem>
+                )}
+              </ComboboxList>
+            </ComboboxContent>
+          </Combobox>
         </div>
-        <div className="flex flex-col gap-1">
-          <Label className="text-xs text-muted-foreground">{d.devices.card.notifyHourLabel}</Label>
-          <Select
-            value={String(hour)}
-            onValueChange={(v) => {
-              if (!v) return;
-              const n = parseInt(v, 10);
-              setHour(n);
-              onUpdate({ notify_hour: n });
-            }}
-          >
-            <SelectTrigger size="sm" className="text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            {/* Clock numerals, not words: "07:00" and ":15" are the same in
-                every language this app is read in, so they stay arithmetic. */}
-            <SelectContent>
-              {Array.from({ length: 24 }, (_, i) => (
-                <SelectItem key={i} value={String(i)}>{String(i).padStart(2, "0")}:00</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex flex-col gap-1">
-          <Label className="text-xs text-muted-foreground">{d.devices.card.notifyMinuteLabel}</Label>
-          <Select
-            value={String(minute)}
-            onValueChange={(v) => {
-              if (!v) return;
-              const n = parseInt(v, 10);
-              setMinute(n);
-              onUpdate({ notify_minute: n });
-            }}
-          >
-            <SelectTrigger size="sm" className="text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {[0, 15, 30, 45].map((m) => (
-                <SelectItem key={m} value={String(m)}>:{String(m).padStart(2, "0")}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <TimeField
+          label={d.devices.card.notifyWeekdayTimeLabel}
+          hour={hour}
+          minute={minute}
+          onChange={(h, m) => {
+            setHour(h);
+            setMinute(m);
+            onUpdate({ notify_hour: h, notify_minute: m });
+          }}
+        />
+        <TimeField
+          label={d.devices.card.notifyWeekendTimeLabel}
+          hour={weekendHour}
+          minute={weekendMinute}
+          onChange={(h, m) => {
+            setWeekendHour(h);
+            setWeekendMinute(m);
+            onUpdate({ notify_hour_weekend: h, notify_minute_weekend: m });
+          }}
+        />
       </div>
 
       <p className="text-[10px] text-muted-foreground/50 truncate" title={sub.endpoint}>
         {sub.endpoint.slice(0, 60)}…
       </p>
+    </div>
+  );
+}
+
+/**
+ * A labelled 24-hour "HH:MM" text field (the native time input follows the
+ * OS locale, so it can show AM/PM). Any minute is allowed: the server accepts
+ * 0..59 and the worker checks every minute. The text is read on blur or Enter:
+ * a valid time is shown zero-padded and saved if it changed, anything else
+ * goes back to the last saved time.
+ */
+function TimeField({
+  label,
+  hour,
+  minute,
+  onChange,
+}: {
+  label: string;
+  hour: number;
+  minute: number;
+  onChange: (hour: number, minute: number) => void;
+}) {
+  const saved = formatClockTime(hour, minute);
+  const [draft, setDraft] = useState(saved);
+
+  function commit() {
+    const parsed = parseClockTime(draft);
+    if (!parsed) {
+      setDraft(saved);
+      return;
+    }
+    const text = formatClockTime(parsed.hour, parsed.minute);
+    setDraft(text);
+    if (text !== saved) onChange(parsed.hour, parsed.minute);
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      <Label className="text-xs text-muted-foreground">{label}</Label>
+      <InputGroup className="h-7">
+        <InputGroupInput
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") commit();
+          }}
+          placeholder="21:00"
+          inputMode="numeric"
+          maxLength={5}
+          aria-label={label}
+          className="h-full text-xs md:text-xs"
+        />
+        <InputGroupAddon align="inline-end">
+          <ClockIcon />
+        </InputGroupAddon>
+      </InputGroup>
     </div>
   );
 }

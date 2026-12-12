@@ -17,6 +17,8 @@ export default async function DevicesPage() {
     timezone: s.timezone,
     notify_hour: s.notify_hour,
     notify_minute: s.notify_minute,
+    notify_hour_weekend: s.notify_hour_weekend,
+    notify_minute_weekend: s.notify_minute_weekend,
     enabled: s.enabled,
     created_at: s.created_at,
   }));

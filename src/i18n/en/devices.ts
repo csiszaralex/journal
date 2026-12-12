@@ -109,8 +109,10 @@ export const devices = {
     },
 
     timezoneLabel: 'Timezone',
-    notifyHourLabel: 'Notify hour',
-    notifyMinuteLabel: 'Notify minute',
+    timezoneSearchPlaceholder: 'Search time zone',
+    timezoneEmpty: 'No time zone found',
+    notifyWeekdayTimeLabel: 'Weekdays',
+    notifyWeekendTimeLabel: 'Weekend',
   },
 };
 

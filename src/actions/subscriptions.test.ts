@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { listAuditLogs } from '@/db/queries/audit';
-import { upsertSubscription } from '@/db/queries/subscriptions';
+import { getSubscription, upsertSubscription } from '@/db/queries/subscriptions';
 import { dictionaryFor } from '@/i18n/dictionary';
 import type { SendPushResult } from '@/lib/push';
 
@@ -15,7 +15,8 @@ vi.mock('@/lib/push', async (importOriginal) => ({
   sendPush: vi.fn(),
 }));
 
-const { sendScheduledPreviewAction, sendTestNotificationAction } = await import('./subscriptions');
+const { sendScheduledPreviewAction, sendTestNotificationAction, updateSubscriptionAction } =
+  await import('./subscriptions');
 const { sendPush } = await import('@/lib/push');
 
 const subId = upsertSubscription({
@@ -69,6 +70,25 @@ describe.each([
       event: `${prefix}.fail`,
       metadata: { subscription_id: 'nincs', reason: 'not-found' },
     });
+  });
+});
+
+describe('updateSubscriptionAction', () => {
+  it('stores the weekend time', async () => {
+    const res = await updateSubscriptionAction({
+      id: subId,
+      patch: { notify_hour_weekend: 20, notify_minute_weekend: 15 },
+    });
+    expect(res.serverError).toBeUndefined();
+    expect(res.validationErrors).toBeUndefined();
+    expect(getSubscription(subId)).toMatchObject({ notify_hour_weekend: 20, notify_minute_weekend: 15 });
+  });
+
+  it('refuses a weekend hour of 24', async () => {
+    const before = getSubscription(subId);
+    const res = await updateSubscriptionAction({ id: subId, patch: { notify_hour_weekend: 24 } });
+    expect(res.validationErrors).toBeDefined();
+    expect(getSubscription(subId)?.notify_hour_weekend).toBe(before?.notify_hour_weekend);
   });
 });
 

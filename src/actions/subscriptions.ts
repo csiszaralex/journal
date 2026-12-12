@@ -25,6 +25,8 @@ const patchSchema = z.object({
     timezone: timeZoneSchema.optional(),
     notify_hour: z.number().int().min(0).max(23).optional(),
     notify_minute: z.number().int().min(0).max(59).optional(),
+    notify_hour_weekend: z.number().int().min(0).max(23).optional(),
+    notify_minute_weekend: z.number().int().min(0).max(59).optional(),
     enabled: z.number().int().min(0).max(1).optional(),
   }),
 });

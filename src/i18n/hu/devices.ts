@@ -56,7 +56,9 @@ export const devices: Devices = {
     },
 
     timezoneLabel: 'Időzóna',
-    notifyHourLabel: 'Értesítés órája',
-    notifyMinuteLabel: 'Értesítés perce',
+    timezoneSearchPlaceholder: 'Időzóna keresése',
+    timezoneEmpty: 'Nincs ilyen időzóna',
+    notifyWeekdayTimeLabel: 'Hétköznap',
+    notifyWeekendTimeLabel: 'Hétvége',
   },
 };
