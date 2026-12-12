@@ -92,6 +92,8 @@ export const devices = {
 
   /** One registered device's card. */
   card: {
+    /** Marks the card of the device this browser is subscribed as. */
+    thisDevice: 'This device',
     sendTest: 'Send test notification',
     sendPreview: "Send today's scheduled prompt now (preview)",
     /** The bell button toggles notifications for this device; its tooltip names

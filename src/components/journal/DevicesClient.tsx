@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { BellIcon, BellOffIcon, ClockIcon, LoaderIcon, SmartphoneIcon, TrashIcon, SendIcon, SparklesIcon } from "lucide-react";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -62,6 +63,29 @@ export function DevicesClient({ subscriptions: initial, vapidPublicKey }: { subs
   // Removing asks first; the other buttons act at once, as each is undone by
   // pressing it again (or picking the old value).
   const [removeTarget, setRemoveTarget] = useState<Subscription | null>(null);
+  // The push endpoint this browser is subscribed with, which is how its own
+  // card is found among the others. Null when it is not subscribed.
+  const [ownEndpoint, setOwnEndpoint] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    let cancelled = false;
+    navigator.serviceWorker.ready
+      .then((reg) => reg.pushManager.getSubscription())
+      .then((sub) => {
+        if (!cancelled) setOwnEndpoint(sub?.endpoint ?? null);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // This device first, the rest in the server's order.
+  const ordered = useMemo(
+    () => [...subscriptions].sort((a, b) => Number(b.endpoint === ownEndpoint) - Number(a.endpoint === ownEndpoint)),
+    [subscriptions, ownEndpoint]
+  );
 
   /** Runs a card's action and says so when it fails; true on success. */
   async function run(call: Parameters<typeof attemptAction>[0]): Promise<boolean> {
@@ -203,10 +227,11 @@ export function DevicesClient({ subscriptions: initial, vapidPublicKey }: { subs
         <p className="text-sm text-muted-foreground/60 py-4">{d.devices.empty}</p>
       ) : (
         <div className="space-y-4">
-          {subscriptions.map((sub) => (
+          {ordered.map((sub) => (
             <SubscriptionCard
               key={sub.id}
               sub={sub}
+              isOwn={sub.endpoint === ownEndpoint}
               isPending={isPending}
               onUpdate={(patch) =>
                 startTransition(async () => {
@@ -260,6 +285,7 @@ export function DevicesClient({ subscriptions: initial, vapidPublicKey }: { subs
 
 function SubscriptionCard({
   sub,
+  isOwn,
   isPending,
   onUpdate,
   onDelete,
@@ -268,6 +294,8 @@ function SubscriptionCard({
   onToggle,
 }: {
   sub: Subscription;
+  /** Whether this browser is the device on the card. */
+  isOwn: boolean;
   isPending: boolean;
   onUpdate: (patch: Partial<Subscription>) => void;
   onDelete: () => void;
@@ -296,6 +324,7 @@ function SubscriptionCard({
             maxLength={DEVICE_LABEL_MAX_LENGTH}
             className="h-7 text-sm font-medium border-transparent bg-transparent px-1 focus:border-input focus:bg-background"
           />
+          {isOwn && <Badge variant="secondary">{d.devices.card.thisDevice}</Badge>}
         </div>
         <div className="flex items-center gap-1 shrink-0">
           <Button

@@ -44,6 +44,7 @@ export const devices: Devices = {
   },
 
   card: {
+    thisDevice: 'Ez az eszköz',
     sendTest: 'Teszt értesítés küldése',
     sendPreview: 'A mai ütemezett üzenet elküldése most (előnézet)',
     toggle: (enabled) => (enabled ? 'Kikapcsolás' : 'Bekapcsolás'),
