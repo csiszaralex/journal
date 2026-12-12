@@ -47,3 +47,6 @@ data/*.db-wal
 .env.*.local
 *.local.*
 public/sw.js
+
+# Speech-to-text comparison: Alex's own recordings and their transcripts (scripts/stt-compare)
+/stt-samples/
