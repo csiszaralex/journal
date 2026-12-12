@@ -81,4 +81,11 @@ describe('the payloads', () => {
     expect(test).toEqual({ type: 'daily', title: 'Journal', body: dictionaryFor('hu').push.test });
     expect(preview).toMatchObject({ type: 'daily', title: 'Journal', date: expect.any(String) });
   });
+
+  it('preview payload is marked as preview', async () => {
+    vi.mocked(sendPush).mockReset();
+    vi.mocked(sendPush).mockResolvedValue({ status: 'sent' });
+    await sendScheduledPreviewAction({ id: subId });
+    expect(vi.mocked(sendPush).mock.calls[0][1]).toMatchObject({ preview: true });
+  });
 });

@@ -36,6 +36,11 @@ export const push = {
 
   /** Sent by the Test button in Settings → Devices. */
   test: 'Test notification — everything is working!',
+
+  /** The buttons on the daily reminder: open today's entry, or postpone the
+   *  reminder by an hour. "1 hour" restates SNOOZE_MS in src/lib/reminder-rule.ts:
+   *  change both together. */
+  actions: { write: 'Write', snooze: 'In 1 hour' },
 };
 
 export type Push = typeof push;

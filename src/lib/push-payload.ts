@@ -2,7 +2,18 @@
 // imports so src/app/sw.ts can share it.
 
 export type PushPayload =
-  | { type: 'daily'; title: string; body: string; date?: string }
+  | {
+      type: 'daily';
+      title: string;
+      body: string;
+      date?: string;
+      /** The labels of the notification's buttons, in the device's language. */
+      actions?: { write: string; snooze: string };
+      /** Whether the reminder may still be postponed (see canSnooze). */
+      snoozable?: boolean;
+      /** Sent by the preview button in Settings → Devices, not by the schedule. */
+      preview?: boolean;
+    }
   | { type: 'close'; date: string };
 
 /** The tag a day's reminder is shown under. The `close` push finds it by the

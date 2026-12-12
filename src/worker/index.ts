@@ -2,18 +2,11 @@ import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import cron from "node-cron";
-import { toZonedTime } from "date-fns-tz";
-import { journalDayOf } from "@/lib/date";
-import { hasDailyEntryOn } from "../db/queries/entries";
-import {
-  listSubscriptions,
-  hasNotificationBeenSent,
-  recordNotificationSent,
-} from "../db/queries/subscriptions";
-import { sendPush, composeDailyNotification } from "../lib/push";
+import { listSubscriptions } from "../db/queries/subscriptions";
 import { getPromptCount } from "../lib/daily-prompt";
 import { storedLocale } from "@/i18n/stored";
 import { env } from "../env";
+import { tick } from "./tick";
 
 function maskSubject(subject: string): string {
   // mailto:foo@bar.com → mailto:f**@bar.com
@@ -29,62 +22,15 @@ const HEARTBEAT_PATH = join(tmpdir(), "journal-worker.heartbeat");
 
 let running = false;
 
-async function tick() {
+async function runTick() {
   if (running) return;
   running = true;
   try {
-    const subscriptions = listSubscriptions();
-    const nowUtc = new Date();
-    let matched = 0;
-
-    for (const sub of subscriptions) {
-      if (!sub.enabled) continue;
-
-      const zonedNow = toZonedTime(nowUtc, sub.timezone);
-      const currentHour = zonedNow.getHours();
-      const currentMinute = zonedNow.getMinutes();
-
-      if (currentHour !== sub.notify_hour || currentMinute !== sub.notify_minute) {
-        continue;
-      }
-
-      matched++;
-      // The device's clock decides WHEN to remind (above); the journal day
-      // decides WHICH day the reminder is about, so "already written today" is
-      // judged by the same day the entries are stored under.
-      const todayStr = journalDayOf(nowUtc);
-
-      if (hasNotificationBeenSent(sub.id, todayStr)) {
-        console.log(JSON.stringify({ evt: "tick.skip", reason: "already-sent", sub: sub.id, label: sub.device_label, date: todayStr }));
-        continue;
-      }
-      if (hasDailyEntryOn(todayStr)) {
-        console.log(JSON.stringify({ evt: "tick.skip", reason: "entry-exists", sub: sub.id, label: sub.device_label, date: todayStr }));
-        continue;
-      }
-
-      try {
-        const result = await sendPush(sub, composeDailyNotification(sub, todayStr));
-        if (result.status === "sent") {
-          recordNotificationSent(sub.id, todayStr);
-          console.log(JSON.stringify({ evt: "tick.sent", sub: sub.id, label: sub.device_label, date: todayStr }));
-        } else if (result.status === "gone") {
-          console.warn(JSON.stringify({ evt: "tick.gone", sub: sub.id, label: sub.device_label, statusCode: result.statusCode }));
-        } else {
-          console.error(JSON.stringify({ evt: "tick.error", sub: sub.id, label: sub.device_label, statusCode: result.statusCode, message: result.message }));
-        }
-      } catch (err) {
-        console.error(JSON.stringify({ evt: "tick.exception", sub: sub.id, message: err instanceof Error ? err.message : String(err) }));
-      }
-    }
-
-    if (matched === 0 && nowUtc.getSeconds() < 5) {
-      // Lightweight heartbeat — one log per minute, but only when the minute rolls over.
-      console.log(JSON.stringify({ evt: "tick.idle", enabled: subscriptions.filter(s => s.enabled).length }));
-    }
+    const now = new Date();
+    await tick(now);
     // Written only after a tick that finished, so a crashed or stuck worker
     // lets it go stale and the container healthcheck sees that.
-    writeFileSync(HEARTBEAT_PATH, nowUtc.toISOString());
+    writeFileSync(HEARTBEAT_PATH, now.toISOString());
   } finally {
     running = false;
   }
@@ -102,5 +48,5 @@ console.log(JSON.stringify({
 }));
 
 cron.schedule("* * * * *", () => {
-  tick().catch((err) => console.error(JSON.stringify({ evt: "tick.fatal", message: err instanceof Error ? err.message : String(err) })));
+  runTick().catch((err) => console.error(JSON.stringify({ evt: "tick.fatal", message: err instanceof Error ? err.message : String(err) })));
 });

@@ -110,10 +110,6 @@ export function disableSubscription(id: string) {
     .run();
 }
 
-export function hasNotificationBeenSent(subscriptionId: string, date: string) {
-  return !!db.select().from(notificationsSent).where(dayRow(subscriptionId, date)).get();
-}
-
 export function recordNotificationSent(subscriptionId: string, date: string) {
   db.insert(notificationsSent)
     .values({

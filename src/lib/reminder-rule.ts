@@ -27,6 +27,13 @@ export function reminderTimeFor(sub: ReminderTimes, now: Date): { hour: number; 
     : { hour: sub.notify_hour, minute: sub.notify_minute };
 }
 
+/** Whether `now` is the reminder's minute on the device's clock. */
+export function atReminderTime(sub: ReminderTimes, now: Date): boolean {
+  const zoned = toZonedTime(now, sub.timezone);
+  const { hour, minute } = reminderTimeFor(sub, now);
+  return zoned.getHours() === hour && zoned.getMinutes() === minute;
+}
+
 /**
  * What to send right now. A snooze that has come due wins over the fixed time;
  * the fixed reminder goes out only while the day has no reminder record yet.
@@ -41,9 +48,7 @@ export function dueReminder(
   if (record) {
     return record.snoozed_until !== null && record.snoozed_until <= now.getTime() ? 'snoozed' : 'none';
   }
-  const zoned = toZonedTime(now, sub.timezone);
-  const { hour, minute } = reminderTimeFor(sub, now);
-  return zoned.getHours() === hour && zoned.getMinutes() === minute ? 'fixed' : 'none';
+  return atReminderTime(sub, now) ? 'fixed' : 'none';
 }
 
 /** A snooze needs a record, a free slot, and must land inside the same journal day. */

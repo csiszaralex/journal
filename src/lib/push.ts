@@ -92,10 +92,13 @@ export function localeForSubscription(subscriptionLocale: string | null): Locale
  * this and the devices page previews it, so the preview is the real message.
  * There is no request to negotiate a language from, so the language falls back
  * to what the device asked for when it subscribed (localeForSubscription).
+ * Whether the reminder may still be postponed is the caller's to decide
+ * (canSnooze in src/lib/reminder-rule.ts).
  */
 export function composeDailyNotification(
   subscription: { locale: string | null },
   date: string,
+  options: { snoozable: boolean },
 ): Extract<PushPayload, { type: "daily" }> {
   const locale = localeForSubscription(subscription.locale);
   const d = dictionaryFor(locale);
@@ -105,5 +108,7 @@ export function composeDailyNotification(
     title: APP_NAME,
     body: d.push.daily(prompt, countOpenIntentionsForToday(date)),
     date,
+    actions: d.push.actions,
+    snoozable: options.snoozable,
   };
 }

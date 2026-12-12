@@ -102,13 +102,17 @@ export const sendScheduledPreviewAction = authActionClient
       logAudit('push.preview.fail', { subscription_id: parsedInput.id, reason: 'not-found' });
       return { ok: false, reason: 'not-found' };
     }
-    // The journal day, as the worker uses it (see tick in src/worker/index.ts).
+    // The journal day, as the worker uses it (see tick in src/worker/tick.ts).
     const todayStr = journalToday();
     // The same composition the worker sends, so the preview is the message the
-    // schedule would have sent rather than an approximation of it.
-    return sendAndAudit('push.preview', sub, composeDailyNotification(sub, todayStr), {
-      date: todayStr,
-    });
+    // schedule would have sent rather than an approximation of it. Only the
+    // preview carries `preview: true`; the worker never sets it.
+    return sendAndAudit(
+      'push.preview',
+      sub,
+      { ...composeDailyNotification(sub, todayStr, { snoozable: true }), preview: true },
+      { date: todayStr },
+    );
   });
 
 export const toggleSubscriptionAction = authActionClient

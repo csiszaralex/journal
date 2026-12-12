@@ -8,4 +8,6 @@ export const push: Push = {
     openIntentions > 0 ? `${prompt} (${openIntentions} nyitott szándék mára)` : prompt,
 
   test: 'Teszt értesítés: minden működik!',
+
+  actions: { write: 'Írok', snooze: '1 óra múlva' },
 };
