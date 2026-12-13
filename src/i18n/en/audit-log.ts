@@ -46,7 +46,6 @@ export const auditLog = {
     export: 'Export',
     push: 'Push notifications',
     settings: 'Settings',
-    ai: 'AI',
     dictation: 'Dictation',
   },
 

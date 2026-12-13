@@ -1,6 +1,9 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { sql } from 'drizzle-orm';
+import { db } from '@/db/client';
 import { listAuditLogs } from '@/db/queries/audit';
+import { aiCalls } from '@/db/schema';
 import { dictionaryFor } from '@/i18n/dictionary';
 import { z } from 'zod';
 
@@ -46,9 +49,9 @@ function jsonAnswer(answer: unknown) {
   };
 }
 
-function lastAudit() {
-  const row = listAuditLogs({ page: 1, limit: 1 }).items[0];
-  return { event: row.event, metadata: JSON.parse(row.metadata ?? '{}') };
+/** The newest `ai_calls` row: each call writes one. */
+function lastCall() {
+  return db.select().from(aiCalls).orderBy(sql`rowid desc`).limit(1).all()[0];
 }
 
 beforeEach(() => {
@@ -62,7 +65,7 @@ const routes = [
     name: 'emotions',
     handler: emotions.POST,
     body: { entryContent: 'Kitalalt.' },
-    event: 'ai.emotions',
+    feature: 'emotions',
     maxTokens: 256,
     good: { emotions: ['calm'] },
     long: { emotions: ['a', 'b', 'c', 'd', 'e'] },
@@ -73,7 +76,7 @@ const routes = [
     name: 'questions',
     handler: questions.POST,
     body: { todayText: 'Kitalalt.', count: 2 },
-    event: 'ai.questions',
+    feature: 'questions',
     maxTokens: 1024,
     // The model fills numbered slots (see exactList); the route answers a list.
     answer: { questions: { question_1: 'Egy?', question_2: 'Ketto?' } },
@@ -84,7 +87,7 @@ const routes = [
     name: 'profile questions',
     handler: profileQuestions.POST,
     body: {},
-    event: 'ai.profile-questions',
+    feature: 'profile-questions',
     maxTokens: 512,
     good: { questions: ['Egy?', 'Ketto?', 'Harom?'] },
     long: { questions: ['1?', '2?', '3?', '4?', '5?', '6?'] },
@@ -121,9 +124,13 @@ describe.each(routes)('POST /api/ai/$name', (r) => {
     for (const keyword of ['$schema', 'minLength', 'maxLength', 'minItems', 'maxItems']) {
       expect(schemaText).not.toContain(`"${keyword}"`);
     }
-    expect(lastAudit()).toMatchObject({
-      event: r.event,
-      metadata: { model: QUESTIONS_MODEL, input_tokens: 11, output_tokens: 7, success: true },
+    expect(lastCall()).toMatchObject({
+      provider: 'anthropic',
+      feature: r.feature,
+      model: QUESTIONS_MODEL,
+      outcome: 'ok',
+      input_tokens: 11,
+      output_tokens: 7,
     });
   });
 
@@ -144,24 +151,28 @@ describe.each(routes)('POST /api/ai/$name', (r) => {
     const res = await post(r.handler, r.body);
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: dictionaryFor('en').errors.api.aiBadResponse });
-    expect(lastAudit()).toMatchObject({ event: r.event, metadata: { success: false, error } });
+    expect(lastCall()).toMatchObject({ feature: r.feature, outcome: error });
   });
 
   it('answers 502 when the answer breaks the contract', async () => {
     create.mockResolvedValue(jsonAnswer(r.bad));
     const res = await post(r.handler, r.body);
     expect(res.status).toBe(502);
-    expect(lastAudit()).toMatchObject({
-      event: r.event,
-      metadata: { success: false, error: 'validation_failed' },
-    });
+    expect(lastCall()).toMatchObject({ feature: r.feature, outcome: 'validation_failed' });
   });
 
   it('answers 500 when the call throws', async () => {
     create.mockRejectedValue(new Error('network'));
     const res = await post(r.handler, r.body);
     expect(res.status).toBe(500);
-    expect(lastAudit()).toMatchObject({ event: r.event, metadata: { success: false, error: 'exception' } });
+    // The thrown error's name.
+    expect(lastCall()).toMatchObject({ feature: r.feature, outcome: 'Error' });
+  });
+
+  it('writes no audit line', async () => {
+    create.mockResolvedValue(jsonAnswer(r.answer ?? r.good));
+    await post(r.handler, r.body);
+    expect(listAuditLogs({ page: 1, limit: 1 }).total).toBe(0);
   });
 });
 
@@ -177,10 +188,10 @@ describe('POST /api/ai/questions', () => {
     });
   });
 
-  it('audits the mode and the count', async () => {
+  it('logs the mode and the count', async () => {
     create.mockResolvedValue(jsonAnswer({ questions: { question_1: 'Egy?', question_2: 'Ketto?' } }));
     await post(questions.POST, { todayText: 'Kitalalt.', count: 2 });
-    expect(lastAudit().metadata).toMatchObject({ mode: 'daily', count: 2 });
+    expect(JSON.parse(lastCall().meta ?? '{}')).toEqual({ mode: 'daily', count: 2 });
   });
 
   it('refuses a summary request without its period start', async () => {

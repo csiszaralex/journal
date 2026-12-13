@@ -19,7 +19,6 @@ export const auditLog: AuditLog = {
     export: 'Exportálás',
     push: 'Push értesítések',
     settings: 'Beállítások',
-    ai: 'AI',
     dictation: 'Diktálás',
   },
 

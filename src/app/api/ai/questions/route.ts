@@ -1,12 +1,13 @@
 export const dynamic = 'force-dynamic';
 
-import { listEntries } from '@/db/queries/entries';
+import { listEntries, type EntryWithVersion } from '@/db/queries/entries';
 import { ENTRY_KINDS } from '@/lib/entry-kind';
 import { listIntentionsForPeriod } from '@/db/queries/intentions';
 import { lockCurrentProfileVersion } from '@/db/queries/profile';
 import { getNumericSetting } from '@/db/queries/settings';
 import { AI_HISTORY_ENTRIES } from '@/lib/ai/history-config';
 import { respondWithAnswer } from '@/lib/ai/respond';
+import { refToken, type PromptRef } from '@/lib/ai-log/placeholders';
 import { questionsRequest } from '@/lib/ai/prompts/questions';
 import { getDict, getLocale } from '@/i18n/request';
 import { withSession } from '@/lib/api-route';
@@ -42,6 +43,12 @@ const requestSchema = z.object({
     .regex(ISO_DAY_PATTERN)
     .optional(),
 });
+
+/** The pairs of an entry version that carry an answer: the only ones the
+ *  prompt shows. */
+function answeredPairs(e: EntryWithVersion) {
+  return e.version.qa_pairs.filter((p) => p.answer.trim().length > 0);
+}
 
 export const POST = withSession(async (req) => {
   const d = await getDict();
@@ -86,7 +93,7 @@ export const POST = withSession(async (req) => {
         })
       : listEntries({ to_date: referenceDate, page_size: historyEntries + 7 });
   const windowSize = mode === 'summary' ? SUMMARY_HISTORY_ENTRIES : historyEntries;
-  const priorDays = recent
+  const windowEntries = recent
     // Drop the entry currently being written — a DAILY one shares its date with
     // the reference date. A summary ending on that date is a different entry
     // covering a whole range, and it is the most relevant context there is when
@@ -96,26 +103,20 @@ export const POST = withSession(async (req) => {
     // A day is worth showing if the user wrote anything at all — free text or an
     // answer to an earlier question. Dropping answer-only days would hide exactly
     // the material these prompts produced.
-    .filter(
-      (e) =>
-        e.version.text.trim().length > 0 ||
-        e.version.qa_pairs.some((p) => p.answer.trim().length > 0),
-    )
+    .filter((e) => e.version.text.trim().length > 0 || answeredPairs(e).length > 0)
     .slice(0, windowSize)
     // Show oldest → newest in the prompt for natural reading order.
-    .reverse()
-    .map((e) => ({
-      entry_date: e.version.entry_date,
-      // Carried so the prompt can render a summary as the range it is.
-      kind: e.version.kind,
-      period_start: e.version.period_start,
-      text: e.version.text,
-      tagNames: e.version.tags.map((t) => t.display_name),
-      emotionNames: e.version.emotions.map((em) => em.display_name),
-      qaPairs: e.version.qa_pairs
-        .filter((p) => p.answer.trim().length > 0)
-        .map((p) => ({ question: p.question, answer: p.answer })),
-    }));
+    .reverse();
+  const priorDays = windowEntries.map((e) => ({
+    entry_date: e.version.entry_date,
+    // Carried so the prompt can render a summary as the range it is.
+    kind: e.version.kind,
+    period_start: e.version.period_start,
+    text: e.version.text,
+    tagNames: e.version.tags.map((t) => t.display_name),
+    emotionNames: e.version.emotions.map((em) => em.display_name),
+    qaPairs: answeredPairs(e).map((p) => ({ question: p.question, answer: p.answer })),
+  }));
 
   const summaryContext =
     mode === 'summary' && periodStart
@@ -134,8 +135,24 @@ export const POST = withSession(async (req) => {
   // becomes a new version instead of rewriting the one this request sent.
   const profile = lockCurrentProfileVersion();
 
+  // The stored texts the prompt quotes, so the AI log keeps a reference
+  // instead of a copy (see src/lib/ai-log/placeholders.ts).
+  const refs: PromptRef[] = windowEntries.flatMap((e) => [
+    { token: refToken('ev', e.version.id, 'text'), value: e.version.text },
+    ...answeredPairs(e).map((p) => ({
+      token: refToken('ev', e.version.id, `qa.${p.position}.answer`),
+      value: p.answer,
+    })),
+  ]);
+  if (profile) {
+    refs.push({ token: refToken('pv', profile.id, 'bio'), value: profile.bio });
+    for (const q of profile.qa) {
+      if (q.answer) refs.push({ token: refToken('pv', profile.id, `qa.${q.position}.answer`), value: q.answer });
+    }
+  }
+
   return respondWithAnswer({
-    event: 'ai.questions',
+    feature: 'questions',
     d,
     request: questionsRequest(locale, {
       referenceDate,
@@ -149,8 +166,8 @@ export const POST = withSession(async (req) => {
       bio: profile?.bio ?? '',
       profileQa: profile?.qa ?? [],
     }),
-    audit: { mode },
-    successAudit: { count },
+    refs,
+    meta: { mode, count },
   });
 }, { limit: limitAi, limitMessage: (d) => d.errors.api.tooFast });
 

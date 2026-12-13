@@ -1,6 +1,19 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { insertProfileQaItems, listProfileVersions, setProfileBio, updateProfileQaAnswer, listProfileQa } from '@/db/queries/profile';
+import { sql } from 'drizzle-orm';
+import { db } from '@/db/client';
+import { listAuditLogs } from '@/db/queries/audit';
+import { createEntry } from '@/db/queries/entries';
+import {
+  deleteProfileQaItem,
+  insertProfileQaItems,
+  listProfileQa,
+  listProfileVersions,
+  setProfileBio,
+  updateProfileQaAnswer,
+} from '@/db/queries/profile';
+import { aiCalls } from '@/db/schema';
+import { refToken } from '@/lib/ai-log/placeholders';
 import { dictionaryFor } from '@/i18n/dictionary';
 
 // The route runs for real against this file's in-memory database; the session,
@@ -99,5 +112,46 @@ describe('POST /api/ai/questions and the profile version', () => {
     const [newest, locked] = listProfileVersions();
     expect(newest.version_number).toBe(locked.version_number + 1);
     expect(locked.bio).toBe('Lives by the sea.');
+  });
+});
+
+describe('POST /api/ai/questions and the AI log', () => {
+  it('logs the call with placeholders for the entry texts, answers and the profile, and writes no audit line', async () => {
+    // The profile this test asserts on, built here so the test does not depend
+    // on the ones above: the first question unanswered, the second answered.
+    for (const item of listProfileQa()) deleteProfileQaItem(item.id);
+    insertProfileQaItems(['Any siblings?', 'What do you do for fun?']);
+    const [, fun] = listProfileQa();
+    updateProfileQaAnswer(fun.id, 'Rowing on the lake at dawn.');
+    setProfileBio('Grew up in a small river town.');
+
+    // A pair whose position (1) differs from its index among the answered pairs (0).
+    const first = createEntry({
+      entry_date: '2026-03-01',
+      text: 'Walked along the river after work.',
+      qa_pairs: [
+        { position: 0, question: 'What did you eat?', answer: '' },
+        { position: 1, question: 'Who was there?', answer: 'My sister came along too.' },
+      ],
+    });
+    const second = createEntry({ entry_date: '2026-03-02', text: 'Baked bread for the neighbours.' });
+    const auditBefore = listAuditLogs({ page: 1, limit: 1 }).total;
+
+    const res = await post({ count: 1, referenceDate: '2026-03-03' });
+    expect(res.status).toBe(200);
+
+    const [row] = db.select().from(aiCalls).orderBy(sql`rowid desc`).limit(1).all();
+    const [profile] = listProfileVersions();
+    expect(profile.qa.map((q) => q.position)).toEqual([0, 1]);
+    expect(row).toMatchObject({ feature: 'questions', outcome: 'ok', placeholders: true });
+    expect(JSON.parse(row.meta ?? '{}')).toEqual({ mode: 'daily', count: 1 });
+    expect(row.user_text).toContain(refToken('ev', first.version.id, 'text'));
+    expect(row.user_text).toContain(refToken('ev', first.version.id, 'qa.1.answer'));
+    expect(row.user_text).toContain(refToken('ev', second.version.id, 'text'));
+    expect(row.user_text).toContain(refToken('pv', profile.id, 'bio'));
+    expect(row.user_text).toContain(refToken('pv', profile.id, 'qa.1.answer'));
+    expect(row.user_text).not.toContain('Walked along the river');
+    expect(row.user_text).not.toContain('Rowing on the lake');
+    expect(listAuditLogs({ page: 1, limit: 1 }).total).toBe(auditBefore);
   });
 });

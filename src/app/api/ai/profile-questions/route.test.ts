@@ -1,6 +1,11 @@
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { sql } from 'drizzle-orm';
+import { db } from '@/db/client';
+import { listAuditLogs } from '@/db/queries/audit';
 import { insertProfileQaItems, listProfileVersions } from '@/db/queries/profile';
+import { aiCalls } from '@/db/schema';
+import { refToken } from '@/lib/ai-log/placeholders';
 import { dictionaryFor } from '@/i18n/dictionary';
 
 // The route runs for real against this file's in-memory database; the session,
@@ -79,5 +84,18 @@ describe('POST /api/ai/profile-questions and the profile version', () => {
     expect(version.locked_at).not.toBeNull();
     // The locked version holds exactly the questions the model call received.
     expect(version.qa.map((q) => q.question)).toEqual(['Where do you work?', 'Any pets?']);
+  });
+
+  it('logs the call with a placeholder for each question long enough, and writes no audit line', async () => {
+    const res = await post();
+    expect(res.status).toBe(200);
+    const [row] = db.select().from(aiCalls).orderBy(sql`rowid desc`).limit(1).all();
+    const [version] = listProfileVersions();
+    expect(row).toMatchObject({ feature: 'profile-questions', outcome: 'ok', placeholders: true });
+    expect(row.user_text).toContain(refToken('pv', version.id, 'qa.0.question'));
+    expect(row.user_text).not.toContain('Where do you work?');
+    // Shorter than MIN_PLACEHOLDER_CHARS: stored as sent.
+    expect(row.user_text).toContain('- Any pets?');
+    expect(listAuditLogs({ page: 1, limit: 1 }).total).toBe(0);
   });
 });

@@ -32,7 +32,7 @@ export const POST = withSession(async (req) => {
   const { currentEmotions = [], entryContent } = parsed.data;
 
   return respondWithAnswer({
-    event: 'ai.emotions',
+    feature: 'emotions',
     d,
     request: emotionsRequest(locale, {
       popularEmotions: getPopularEmotions(50).map((e) => e.display_name),

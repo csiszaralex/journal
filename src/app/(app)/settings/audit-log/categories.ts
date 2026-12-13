@@ -9,6 +9,5 @@ export const CATEGORIES = [
   'export',
   'push',
   'settings',
-  'ai',
   'dictation',
 ] as const;
