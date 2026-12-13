@@ -39,7 +39,9 @@ export async function respondWithAnswer<Output extends z.ZodObject>(options: {
       askOptionsFor(options.request),
     );
     if (!answer.ok) {
-      console.error(logTag, answer.error, answer.detail);
+      // Not answer.detail: on a failed answer it is the model's text, which is
+      // built from journal entries and the profile.
+      console.error(logTag, answer.error, answer.stopReason);
       logAudit(event, { ...base, success: false, error: answer.error });
       return NextResponse.json({ error: d.errors.api.aiBadResponse }, { status: 502 });
     }
@@ -52,7 +54,8 @@ export async function respondWithAnswer<Output extends z.ZodObject>(options: {
     });
     return NextResponse.json(answer.data);
   } catch (err) {
-    console.error(logTag, err);
+    // Name only: an SDK error can carry the request body (entries, profile).
+    console.error(logTag, err instanceof Error ? err.name : 'exception');
     logAudit(event, { ...base, success: false, error: 'exception' });
     return NextResponse.json({ error: d.errors.api.internalError }, { status: 500 });
   }
