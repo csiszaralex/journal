@@ -111,6 +111,20 @@ async function signedOut(): Promise<boolean> {
   }
 }
 
+/**
+ * Asks the screen to stay on: a phone that locks its screen sends the page to
+ * the background, and the OS then mutes or ends the microphone. Feature
+ * detected; a refusal (no support, low battery, a hidden page) costs only that.
+ */
+async function requestWakeLock(): Promise<WakeLockSentinel | null> {
+  if (!('wakeLock' in navigator)) return null;
+  try {
+    return await navigator.wakeLock.request('screen');
+  } catch {
+    return null;
+  }
+}
+
 /** RMS of the analyser's time-domain samples, in dBFS (-Infinity for pure silence). */
 function levelDbfs(analyser: AnalyserNode, samples: Float32Array<ArrayBuffer>): number {
   analyser.getFloatTimeDomainData(samples);
@@ -158,6 +172,12 @@ interface Session {
   tail: ReturnType<typeof setTimeout> | undefined;
   /** Set when the full recording must not be posted (unmount, recorder error). */
   discard: boolean;
+  /** The screen wake lock while it is held; the browser drops it when the page is hidden. */
+  wakeLock: WakeLockSentinel | null;
+  /** Asks for the wake lock again when the page is shown again. */
+  onVisibility: () => void;
+  /** Set by release(): a wake lock granted after that is let go at once. */
+  released: boolean;
 }
 
 export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions): UseDictation {
@@ -198,9 +218,13 @@ export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions)
     if (activeOwner === ownerRef.current) activeOwner = null;
   }, []);
 
-  /** Stops the interval, the tracks and the level meter. Recorders are stopped by the caller. */
+  /** Stops the interval, the tracks, the level meter and the wake lock. Recorders are stopped by the caller. */
   const release = useCallback(
     (session: Session) => {
+      session.released = true;
+      document.removeEventListener('visibilitychange', session.onVisibility);
+      void session.wakeLock?.release().catch(() => {});
+      session.wakeLock = null;
       clearInterval(session.interval);
       clearTimeout(session.tail);
       session.tail = undefined;
@@ -292,6 +316,19 @@ export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions)
     session.chunk.discard = true;
     if (session.chunk.recorder.state === 'recording') session.chunk.recorder.stop();
     session.chunk = null;
+  }, []);
+
+  /** Holds the screen on for the session; a lock that arrives after release() is let go. */
+  const holdScreen = useCallback((session: Session) => {
+    void requestWakeLock().then((lock) => {
+      if (!lock) return;
+      if (session.released) {
+        void lock.release().catch(() => {});
+        return;
+      }
+      void session.wakeLock?.release().catch(() => {});
+      session.wakeLock = lock;
+    });
   }, []);
 
   /** Stops the full recorder at once (no tail). Its onstop posts the recording and releases the rest. */
@@ -426,7 +463,27 @@ export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions)
           session.chunk = startChunk(stream, format, generation);
         }
       }, TICK_MS);
-      const session: Session = { stream, full, chunk: null, audio, interval, tail: undefined, discard: false };
+      const session: Session = {
+        stream,
+        full,
+        chunk: null,
+        audio,
+        interval,
+        tail: undefined,
+        discard: false,
+        wakeLock: null,
+        onVisibility: () => {
+          if (document.visibilityState === 'visible') holdScreen(session);
+        },
+        released: false,
+      };
+      // A track the OS mutes or ends (screen lock, a call, the mic unplugged)
+      // stops the recording at once, so what was said up to then is posted
+      // instead of the recorder running on in silence.
+      for (const track of stream.getAudioTracks()) {
+        track.onended = () => stopNow(session);
+        track.onmute = () => stopNow(session);
+      }
 
       full.ondataavailable = (e) => {
         if (e.data.size > 0) parts.push(e.data);
@@ -453,6 +510,8 @@ export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions)
       };
 
       sessionRef.current = session;
+      document.addEventListener('visibilitychange', session.onVisibility);
+      holdScreen(session);
       full.start();
       if (preview) session.chunk = startChunk(stream, format, generation);
     } catch {
@@ -463,6 +522,9 @@ export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions)
         if (session.chunk) session.chunk.discard = true;
         if (session.chunk?.recorder.state === 'recording') session.chunk.recorder.stop();
         if (session.full.state !== 'inactive') session.full.stop();
+        // The wake lock and the visibility listener: a full recorder that
+        // never started has no onstop to release them.
+        release(session);
       }
       clearInterval(interval);
       for (const track of stream.getTracks()) track.stop();
@@ -474,7 +536,7 @@ export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions)
     startingRef.current = false;
     setElapsedMs(0);
     setState('recording');
-  }, [preview, release, releaseOwner, sendFinal, startChunk, stopNow]);
+  }, [holdScreen, preview, release, releaseOwner, sendFinal, startChunk, stopNow]);
 
   const retry = useCallback(() => {
     const pending = pendingRef.current;
