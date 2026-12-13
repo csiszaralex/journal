@@ -33,6 +33,24 @@ export function splitPreview(value: string, selectionStart: number, selectionEnd
   return { before, preview: inserted.slice(start, inserted.length - after.length), after };
 }
 
+export interface FieldSelection {
+  start: number;
+  end: number;
+}
+
+/**
+ * Where dictated text goes, from the field's selection at the tap. A field
+ * that was never focused in this mount reports a selection at 0 even when it
+ * holds text (a textarea that got its value at mount does), which is not a
+ * place the user chose: there the text goes at the end. A caret the user put
+ * at 0 still counts, because placing it focuses the field. `selection` is null
+ * when there is no element to read it from.
+ */
+export function captureAt(selection: FieldSelection | null, touched: boolean, length: number): FieldSelection {
+  if (!selection || !touched) return { start: length, end: length };
+  return selection;
+}
+
 /**
  * Whether the field is read-only: from the tap on the mic (`starting`, before
  * the hook reports `recording`) until the final text is in. A failed post

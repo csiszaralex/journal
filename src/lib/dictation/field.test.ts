@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isFieldLocked, splitPreview } from './field';
+import { captureAt, isFieldLocked, splitPreview } from './field';
 import { insertDictation } from './insert';
 
 describe('splitPreview', () => {
@@ -42,5 +42,21 @@ describe('isFieldLocked', () => {
   it('is editable when idle (after the final text) and after a failed post', () => {
     expect(isFieldLocked('idle', false)).toBe(false);
     expect(isFieldLocked('failed', false)).toBe(false);
+  });
+});
+
+describe('captureAt', () => {
+  it('a field never focused: at the end, whatever selection it reports', () => {
+    expect(captureAt({ start: 0, end: 0 }, false, 12)).toEqual({ start: 12, end: 12 });
+    expect(captureAt({ start: 3, end: 7 }, false, 12)).toEqual({ start: 12, end: 12 });
+  });
+
+  it('a focused field: the selection as it is, a caret at 0 included', () => {
+    expect(captureAt({ start: 0, end: 0 }, true, 12)).toEqual({ start: 0, end: 0 });
+    expect(captureAt({ start: 3, end: 7 }, true, 12)).toEqual({ start: 3, end: 7 });
+  });
+
+  it('no element to read: at the end', () => {
+    expect(captureAt(null, true, 5)).toEqual({ start: 5, end: 5 });
   });
 });

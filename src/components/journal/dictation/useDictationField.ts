@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { toast } from 'sonner';
 import { useI18n } from '@/i18n/provider';
-import { isFieldLocked, splitPreview, type PreviewParts } from '@/lib/dictation/field';
+import { captureAt, isFieldLocked, splitPreview, type FieldSelection, type PreviewParts } from '@/lib/dictation/field';
 import { insertDictation } from '@/lib/dictation/insert';
 import { useDictationAvailability } from './DictationProvider';
 import { useDictation, type DictationState } from './useDictation';
@@ -47,11 +47,8 @@ export interface UseDictationField {
   /** The raw preview text, for a polite screen reader announcement. */
   previewText: string;
   controls: DictationControls;
-}
-
-interface Selection {
-  start: number;
-  end: number;
+  /** For the field's onFocus: from then on its selection is where dictated text goes (see captureAt). */
+  onFocus(): void;
 }
 
 export function useDictationField({ value, onChange, targetRef, maxLength }: UseDictationFieldOptions): UseDictationField {
@@ -69,14 +66,17 @@ export function useDictationField({ value, onChange, targetRef, maxLength }: Use
    * from then on, but a read-only field still lets the caret be moved by a
    * click, so the live selection is not where the text goes.
    */
-  const [selection, setSelection] = useState<Selection | null>(null);
+  const [selection, setSelection] = useState<FieldSelection | null>(null);
+  /** Whether the field has been focused in this mount (see captureAt). */
+  const touchedRef = useRef(false);
+  const onFocus = useCallback(() => {
+    touchedRef.current = true;
+  }, []);
   const captureSelection = useCallback(() => {
     const el = targetRef.current;
     const current = valueRef.current;
-    setSelection({
-      start: el?.selectionStart ?? current.length,
-      end: el?.selectionEnd ?? current.length,
-    });
+    const live = el ? { start: el.selectionStart ?? current.length, end: el.selectionEnd ?? current.length } : null;
+    setSelection(captureAt(live, touchedRef.current, current.length));
   }, [targetRef]);
 
   /**
@@ -173,5 +173,6 @@ export function useDictationField({ value, onChange, targetRef, maxLength }: Use
     display,
     previewText,
     controls: { state, elapsedMs, onStart, onStop: stop, onRetry, onDismiss: dismiss, subscribeLevel },
+    onFocus,
   };
 }

@@ -31,7 +31,16 @@ const px = (value: string) => parseFloat(value) || 0;
  * where the text will land; the preview never reaches `onChange`. Without dictation (no server key, or
  * the browser cannot record) it is the plain Textarea.
  */
-export function DictationTextarea({ value, onChange, maxLength, className, ref, onScroll, ...props }: DictationTextareaProps) {
+export function DictationTextarea({
+  value,
+  onChange,
+  maxLength,
+  className,
+  ref,
+  onScroll,
+  onFocus,
+  ...props
+}: DictationTextareaProps) {
   const innerRef = useRef<HTMLTextAreaElement>(null);
   const mirrorRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
@@ -137,6 +146,7 @@ export function DictationTextarea({ value, onChange, maxLength, className, ref, 
         maxLength={maxLength}
         className={className}
         onScroll={onScroll}
+        onFocus={onFocus}
         {...props}
       />
     );
@@ -152,6 +162,10 @@ export function DictationTextarea({ value, onChange, maxLength, className, ref, 
         onScroll={(e) => {
           syncMirror();
           onScroll?.(e);
+        }}
+        onFocus={(e) => {
+          field.onFocus();
+          onFocus?.(e);
         }}
         maxLength={maxLength}
         readOnly={locked || props.readOnly}
