@@ -10,6 +10,7 @@ import { getEntry, getVersionHistory } from "@/db/queries/entries";
 import { RestoreVersionButton } from "@/components/journal/RestoreVersionButton";
 import { Badge } from "@/components/ui/badge";
 import { TaxonomyBadges } from "@/components/journal/TaxonomyBadges";
+import { QaReflections } from "@/components/journal/QaReflections";
 
 export default async function EntryHistoryPage({
   params,
@@ -95,6 +96,11 @@ export default async function EntryHistoryPage({
                   <TaxonomyBadges tags={version.tags} emotions={version.emotions} />
                 </div>
               )}
+
+              <QaReflections
+                pairs={version.qa_pairs}
+                label={d.entry.card.reflections(version.qa_pairs.length)}
+              />
 
               {version.mood_score != null && (
                 <p className="text-xs text-muted-foreground">
