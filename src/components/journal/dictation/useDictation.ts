@@ -11,12 +11,12 @@ import { useI18n } from '@/i18n/provider';
 import {
   AUDIO_BITS_PER_SECOND,
   FINAL_POST_TIMEOUT_MS,
-  MAX_RECORDING_MS,
   MAX_UPLOAD_BYTES,
   STOP_TAIL_MS,
 } from '@/lib/dictation/config';
 import { normalizeLevel, smoothLevel } from '@/lib/dictation/level';
 import { createPauseDetector, type PauseDetector } from '@/lib/dictation/pauses';
+import { recordingLimitMs } from '@/lib/dictation/recording-limit';
 
 export type DictationState = 'idle' | 'recording' | 'transcribing' | 'failed';
 
@@ -260,14 +260,26 @@ export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions)
   );
 
   const sendFinal = useCallback(async (blob: Blob, ext: string) => {
-    pendingRef.current = { blob, ext };
     setError(null);
-    if (blob.size > MAX_UPLOAD_BYTES) {
-      // The route would refuse it with 413; say so without the upload.
-      setState('failed');
-      setError(dRef.current.errors.api.dictationTooLarge);
+    // A recording the route would refuse every time (413 over the limit, an
+    // empty one Scribe cannot read) is not kept for a retry that cannot work:
+    // back to idle with the reason, without the upload.
+    const unsendable =
+      blob.size === 0
+        ? dRef.current.dictation.nothingHeard
+        : blob.size > MAX_UPLOAD_BYTES
+          ? dRef.current.errors.api.dictationTooLarge
+          : null;
+    if (unsendable) {
+      pendingRef.current = null;
+      generationRef.current += 1;
+      chunkTextsRef.current = [];
+      setPreviewText('');
+      setState('idle');
+      setError(unsendable);
       return;
     }
+    pendingRef.current = { blob, ext };
     setState('transcribing');
     sendingRef.current = true;
     const result = await postAudio(blob, ext, 'final');
@@ -452,6 +464,8 @@ export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions)
 
       const format = pickFormat();
       const full = new MediaRecorder(stream, recorderOptions(format));
+      // The bitrate the browser reports it will use, which may not be the one asked for.
+      const limitMs = recordingLimitMs(full.audioBitsPerSecond);
       const parts: Blob[] = [];
 
       let analyser: AnalyserNode | null = null;
@@ -471,7 +485,7 @@ export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions)
       interval = setInterval(() => {
         const elapsed = performance.now() - startedAt;
         setElapsedMs(Math.floor(elapsed / 1000) * 1000);
-        if (elapsed >= MAX_RECORDING_MS) {
+        if (elapsed >= limitMs) {
           stopNow(session);
           return;
         }
