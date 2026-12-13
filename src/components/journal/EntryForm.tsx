@@ -2,7 +2,6 @@
 
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import type { EntryWithVersion } from '@/db/queries/entries';
 import type { EntryKind } from '@/lib/entry-kind';
 import type { EntryTemplate } from '@/db/queries/templates';
@@ -22,7 +21,7 @@ import { EntryFormHeader } from './EntryFormHeader';
 import { EntryDateNav } from './EntryDateNav';
 import { ScoreRow } from './ScoreRow';
 import { EntryQuestions } from './EntryQuestions';
-import { DictationButton } from './dictation/DictationButton';
+import { DictationTextarea } from './dictation/DictationTextarea';
 import { useEntryQuestions } from './useEntryQuestions';
 import { useEntryDraft } from './useEntryDraft';
 import { SummaryPeriodField } from './SummaryPeriodField';
@@ -74,7 +73,6 @@ export function EntryForm({
   // resetting, so this is what tells the user the save landed — and stops a second
   // submit from queueing a duplicate recap of the same period.
   const [offlineQueued, setOfflineQueued] = useState(false);
-  const textRef = useRef<HTMLTextAreaElement>(null);
   // What the form held when it was queued offline, to tell whether anything was
   // typed since (see the onQueueFlushed effect).
   const queuedSnapshotRef = useRef<EntrySnapshot | null>(null);
@@ -402,27 +400,17 @@ export function EntryForm({
       )}
 
       {/* Textarea */}
-      <div>
-        <Textarea
-          ref={textRef}
-          name='text'
-          value={state.textValue}
-          onChange={(e) => dispatch({ type: 'SET_TEXT', text: e.target.value })}
-          aria-label={d.entry.form.textLabel(isSummary)}
-          placeholder={
-            (!isSummary && !isEdit && dailyPrompt) || d.common.entryTextPlaceholder
-          }
-          className='min-h-35 resize-none bg-muted/20 text-base leading-relaxed placeholder:text-muted-foreground/70 focus-visible:bg-muted/40'
-        />
-        <div className='mt-1 flex justify-end'>
-          <DictationButton
-            value={state.textValue}
-            onChange={(text) => dispatch({ type: 'SET_TEXT', text })}
-            targetRef={textRef}
-            maxLength={ENTRY_TEXT_MAX_LENGTH}
-          />
-        </div>
-      </div>
+      <DictationTextarea
+        name='text'
+        value={state.textValue}
+        onChange={(text) => dispatch({ type: 'SET_TEXT', text })}
+        maxLength={ENTRY_TEXT_MAX_LENGTH}
+        aria-label={d.entry.form.textLabel(isSummary)}
+        placeholder={
+          (!isSummary && !isEdit && dailyPrompt) || d.common.entryTextPlaceholder
+        }
+        className='min-h-35 resize-none bg-muted/20 text-base leading-relaxed placeholder:text-muted-foreground/70 focus-visible:bg-muted/40'
+      />
 
       {/* AI questions */}
       <EntryQuestions {...questionsProps} />

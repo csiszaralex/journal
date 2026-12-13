@@ -1,0 +1,158 @@
+'use client';
+
+// Everything a dictated text field needs that does not depend on the field's
+// element type: the selection captured at the tap, the lock, the preview
+// split and the final insertion with the caret placed after it.
+// DictationTextarea is a shell over it; a single-line input could be another.
+
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { toast } from 'sonner';
+import { useI18n } from '@/i18n/provider';
+import { isFieldLocked, splitPreview, type PreviewParts } from '@/lib/dictation/field';
+import { insertDictation } from '@/lib/dictation/insert';
+import { useDictationAvailability } from './DictationProvider';
+import { useDictation, type DictationState } from './useDictation';
+
+type TextField = HTMLTextAreaElement | HTMLInputElement;
+
+export interface UseDictationFieldOptions {
+  value: string;
+  onChange: (next: string) => void;
+  targetRef: RefObject<TextField | null>;
+  maxLength?: number;
+}
+
+export interface DictationControls {
+  state: DictationState;
+  elapsedMs: number;
+  onStart(): void;
+  onStop(): void;
+  onRetry(): void;
+  onDismiss(): void;
+}
+
+export interface UseDictationField {
+  /** The server has a key and the browser can record; otherwise the field is a plain one. */
+  available: boolean;
+  /** Read-only from the tap on the mic until the final text is in (or the post fails). */
+  locked: boolean;
+  /** What the field shows while locked; null when it shows its plain value. */
+  display: PreviewParts | null;
+  /** The raw preview text, for a polite screen reader announcement. */
+  previewText: string;
+  controls: DictationControls;
+}
+
+interface Selection {
+  start: number;
+  end: number;
+}
+
+export function useDictationField({ value, onChange, targetRef, maxLength }: UseDictationFieldOptions): UseDictationField {
+  const d = useI18n();
+  const { enabled, preview, correction } = useDictationAvailability();
+
+  // The final text arrives asynchronously: read the value as it is then.
+  const valueRef = useRef(value);
+  useLayoutEffect(() => {
+    valueRef.current = value;
+  });
+
+  /**
+   * The selection when the mic (or retry) was tapped. The field is read-only
+   * from then on, but a read-only field still lets the caret be moved by a
+   * click, so the live selection is not where the text goes.
+   */
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const captureSelection = useCallback(() => {
+    const el = targetRef.current;
+    const current = valueRef.current;
+    setSelection({
+      start: el?.selectionStart ?? current.length,
+      end: el?.selectionEnd ?? current.length,
+    });
+  }, [targetRef]);
+
+  /**
+   * Where the cursor goes once the parent has rendered the inserted text, and
+   * the value that insertion produced. Used once: if the next value is a
+   * different one (the parent ignored or changed onChange), it is dropped
+   * without moving the caret.
+   */
+  const pendingCursorRef = useRef<{ cursor: number; value: string } | null>(null);
+
+  const placeCursor = useCallback(
+    (cursor: number) => {
+      const el = targetRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(cursor, cursor);
+    },
+    [targetRef],
+  );
+
+  // React writes the new value into the field on commit, which moves the
+  // cursor to the end, so the cursor is placed after that.
+  useEffect(() => {
+    const pending = pendingCursorRef.current;
+    if (pending === null) return;
+    pendingCursorRef.current = null;
+    if (pending.value === value) placeCursor(pending.cursor);
+  }, [value, placeCursor]);
+
+  const onFinal = useCallback(
+    (text: string, corrected: boolean) => {
+      const current = valueRef.current;
+      const at = selection ?? { start: current.length, end: current.length };
+      const result = insertDictation(current, at.start, at.end, text, maxLength);
+      if (result.truncated) toast(d.dictation.truncated);
+      // Only when correction is switched on: with it off every answer is uncorrected.
+      if (correction && !corrected) toast(d.dictation.uncorrected);
+      if (result.value === current) {
+        placeCursor(result.cursor);
+        return;
+      }
+      pendingCursorRef.current = { cursor: result.cursor, value: result.value };
+      onChange(result.value);
+    },
+    [correction, d, maxLength, onChange, placeCursor, selection],
+  );
+
+  const { state, elapsedMs, previewText, error, start, stop, retry, dismiss, supported } = useDictation({
+    preview,
+    onFinal,
+  });
+
+  useEffect(() => {
+    if (error) toast.error(error);
+  }, [error]);
+
+  // Locks the field between the tap and the hook reporting `recording`
+  // (the session check and the microphone prompt come first).
+  const [starting, setStarting] = useState(false);
+
+  const onStart = useCallback(() => {
+    captureSelection();
+    setStarting(true);
+    // start() resolves once recording runs or has been abandoned (idle again).
+    void start().finally(() => setStarting(false));
+  }, [captureSelection, start]);
+
+  const onRetry = useCallback(() => {
+    // The field was editable while the post had failed: the text goes where the caret is now.
+    captureSelection();
+    retry();
+  }, [captureSelection, retry]);
+
+  const locked = isFieldLocked(state, starting);
+  const display =
+    locked && selection ? splitPreview(value, selection.start, selection.end, previewText) : null;
+
+  return {
+    available: enabled && supported,
+    locked,
+    display,
+    previewText,
+    controls: { state, elapsedMs, onStart, onStop: stop, onRetry, onDismiss: dismiss },
+  };
+}
