@@ -88,6 +88,10 @@ describe('POST /api/ai/questions and the profile version', () => {
     const [version] = listProfileVersions();
     expect(version.locked_at).not.toBeNull();
     expect(version.bio).toBe('Lives by the sea.');
+    // The locked version holds exactly what the model call received.
+    expect(version.qa.filter((q) => q.answer !== null)).toEqual([
+      { position: 0, question: 'Where do you work?', answer: 'At a small bakery.' },
+    ]);
   });
 
   it('an edit after the lock becomes a new version and the locked one keeps its content', async () => {

@@ -15,7 +15,6 @@ import {
   tags,
 } from '../schema';
 
-
 export type QAPairInput = { position: number; question: string; answer: string };
 
 export type TagSummary = { id: string; name: string; display_name: string; color: string };

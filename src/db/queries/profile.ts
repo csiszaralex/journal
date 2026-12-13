@@ -1,6 +1,6 @@
 import { createId } from '@paralleldrive/cuid2';
 import { and, asc, desc, eq, isNull, max } from 'drizzle-orm';
-import { db, type Tx } from '../client';
+import { db, type DB, type Tx } from '../client';
 import { appSettings, profileVersions, userProfileQa } from '../schema';
 import {
   decideSnapshot,
@@ -11,8 +11,7 @@ import {
 
 const PROFILE_BIO_KEY = 'user_profile_bio';
 
-
-function readProfileBio(tx: Tx | typeof db): string {
+function readProfileBio(tx: Tx | DB): string {
   const row = tx.select().from(appSettings).where(eq(appSettings.key, PROFILE_BIO_KEY)).get();
   return row?.value ?? '';
 }
@@ -25,7 +24,7 @@ function toProfileVersion(row: typeof profileVersions.$inferSelect): ProfileVers
   return { ...row, qa: JSON.parse(row.qa) as ProfileQaSnapshot[] };
 }
 
-function latestVersionRow(tx: Tx | typeof db) {
+function latestVersionRow(tx: Tx | DB) {
   return tx.select().from(profileVersions).orderBy(desc(profileVersions.version_number)).limit(1).get();
 }
 
@@ -118,7 +117,12 @@ export function insertProfileQaItems(questions: string[]): void {
 
 export function updateProfileQaAnswer(id: number, answer: string): void {
   db.transaction((tx) => {
-    tx.update(userProfileQa).set({ answer }).where(eq(userProfileQa.id, id)).run();
+    // A cleared answer is stored as unanswered (null), not '', so it compares
+    // equal to an item that was never answered.
+    tx.update(userProfileQa)
+      .set({ answer: answer === '' ? null : answer })
+      .where(eq(userProfileQa.id, id))
+      .run();
     snapshotProfile(tx, Date.now());
   });
 }
@@ -132,11 +136,15 @@ export function deleteProfileQaItem(id: number): void {
 
 /**
  * Locks the latest profile version (an AI call is about to send it), so no
- * later write changes it, and returns it. A version already locked keeps its
- * first lock time. Returns null when the profile has no version; never creates one.
+ * later write changes it, and returns it. The profile is snapshotted first, so
+ * the locked version is what the tables hold even if they were changed behind
+ * the version history (a manual edit, a rollback). A version already locked
+ * keeps its first lock time. Returns null when the profile has no version;
+ * a profile that never had content gets none.
  */
 export function lockCurrentProfileVersion(now: number = Date.now()): ProfileVersion | null {
   return db.transaction((tx) => {
+    snapshotProfile(tx, now);
     const row = latestVersionRow(tx);
     if (!row) return null;
     if (row.locked_at !== null) return toProfileVersion(row);

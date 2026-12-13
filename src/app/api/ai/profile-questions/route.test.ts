@@ -75,6 +75,9 @@ describe('POST /api/ai/profile-questions and the profile version', () => {
     const sent = sentUserMessage();
     expect(sent).toContain('- Where do you work?');
     expect(sent).toContain('- Any pets?');
-    expect(listProfileVersions()[0].locked_at).not.toBeNull();
+    const [version] = listProfileVersions();
+    expect(version.locked_at).not.toBeNull();
+    // The locked version holds exactly the questions the model call received.
+    expect(version.qa.map((q) => q.question)).toEqual(['Where do you work?', 'Any pets?']);
   });
 });

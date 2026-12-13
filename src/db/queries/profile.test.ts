@@ -7,6 +7,7 @@ import { appSettings, profileVersions, userProfileQa } from '@/db/schema';
 import { PROFILE_VERSION_WINDOW_MS } from '@/lib/profile-config';
 import {
   deleteProfileQaItem,
+  getProfileBio,
   insertProfileQaItems,
   listProfileQa,
   listProfileVersions,
@@ -14,6 +15,14 @@ import {
   setProfileBio,
   updateProfileQaAnswer,
 } from './profile';
+
+// When set, createId returns it instead of a fresh id: lets a test collide with
+// an existing profile_versions id to make a snapshot insert fail.
+let forcedId: string | null = null;
+vi.mock('@paralleldrive/cuid2', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@paralleldrive/cuid2')>();
+  return { ...original, createId: () => forcedId ?? original.createId() };
+});
 
 const T0 = new Date('2026-12-13T10:00:00Z').getTime();
 
@@ -31,7 +40,15 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  forcedId = null;
 });
+
+function runSeed() {
+  const drizzleDir = join(process.cwd(), 'drizzle');
+  const file = readdirSync(drizzleDir).find((name) => name.endsWith('_seed_profile_versions.sql'));
+  expect(file).toBeDefined();
+  db.run(sql.raw(readFileSync(join(drizzleDir, file!), 'utf8')));
+}
 
 describe('profile versions', () => {
   it('migration on an empty profile adds no version', () => {
@@ -138,11 +155,6 @@ describe('profile versions', () => {
   });
 
   it('the migration seeds v1', () => {
-    const drizzleDir = join(process.cwd(), 'drizzle');
-    const file = readdirSync(drizzleDir).find((name) => name.endsWith('_seed_profile_versions.sql'));
-    expect(file).toBeDefined();
-    const seed = readFileSync(join(drizzleDir, file!), 'utf8');
-
     db.insert(appSettings).values({ key: 'user_profile_bio', value: 'bio text' }).run();
     // Inserted out of order: the seed must order by position.
     db.insert(userProfileQa)
@@ -151,7 +163,7 @@ describe('profile versions', () => {
         { position: 0, question: 'first', answer: 'yes', created_at: T0 },
       ])
       .run();
-    db.run(sql.raw(seed));
+    runSeed();
 
     const versions = listProfileVersions();
     expect(versions).toHaveLength(1);
@@ -170,10 +182,89 @@ describe('profile versions', () => {
   });
 
   it('the migration seeds nothing for an empty profile', () => {
-    const drizzleDir = join(process.cwd(), 'drizzle');
-    const file = readdirSync(drizzleDir).find((name) => name.endsWith('_seed_profile_versions.sql'))!;
     db.insert(appSettings).values({ key: 'user_profile_bio', value: '' }).run();
-    db.run(sql.raw(readFileSync(join(drizzleDir, file), 'utf8')));
+    runSeed();
     expect(listProfileVersions()).toEqual([]);
+  });
+
+  it('the migration seeds v1 from a bio alone', () => {
+    db.insert(appSettings).values({ key: 'user_profile_bio', value: 'only bio' }).run();
+    runSeed();
+    const versions = listProfileVersions();
+    expect(versions).toHaveLength(1);
+    expect(versions[0]).toMatchObject({ id: 'pv-initial', version_number: 1, bio: 'only bio', qa: [] });
+  });
+
+  it('the migration seeds v1 from Q&A alone', () => {
+    db.insert(userProfileQa).values({ position: 0, question: 'q', answer: 'a', created_at: T0 }).run();
+    runSeed();
+    const versions = listProfileVersions();
+    expect(versions).toHaveLength(1);
+    expect(versions[0]).toMatchObject({
+      id: 'pv-initial',
+      version_number: 1,
+      bio: '',
+      qa: [{ position: 0, question: 'q', answer: 'a' }],
+    });
+  });
+
+  it('an identical write right after the seed leaves exactly one version', () => {
+    db.insert(appSettings).values({ key: 'user_profile_bio', value: 'bio text' }).run();
+    runSeed();
+    const [seeded] = listProfileVersions();
+    setProfileBio('bio text');
+    expect(listProfileVersions()).toEqual([seeded]);
+  });
+
+  it('clearing an answer on an unlocked profile with an unanswered item changes nothing', () => {
+    insertProfileQaItems(['q']);
+    const before = listProfileVersions();
+    const [item] = listProfileQa();
+    vi.setSystemTime(T0 + 1_000);
+    updateProfileQaAnswer(item.id, '');
+    expect(listProfileQa()[0].answer).toBeNull();
+    expect(listProfileVersions()).toEqual(before);
+  });
+
+  it('typing then clearing an answer after a lock stores null; the version the typing made stays', () => {
+    insertProfileQaItems(['q']);
+    lockCurrentProfileVersion(T0 + 1);
+    const [item] = listProfileQa();
+    updateProfileQaAnswer(item.id, 'x');
+    updateProfileQaAnswer(item.id, '');
+
+    expect(listProfileQa()[0].answer).toBeNull();
+    // 'x' was a real change after the lock, so v2 exists; clearing it coalesces
+    // into v2, which ends up with the same content as the locked v1.
+    const versions = listProfileVersions();
+    expect(versions.map((v) => v.version_number)).toEqual([2, 1]);
+    expect(versions[0].qa).toEqual([{ position: 0, question: 'q', answer: null }]);
+    expect(versions[1].qa).toEqual(versions[0].qa);
+  });
+
+  it('lock re-snapshots a bio written behind the version history', () => {
+    setProfileBio('old');
+    db.insert(appSettings)
+      .values({ key: 'user_profile_bio', value: 'edited by hand' })
+      .onConflictDoUpdate({ target: appSettings.key, set: { value: 'edited by hand' } })
+      .run();
+    const locked = lockCurrentProfileVersion(T0 + 1);
+    expect(locked).toMatchObject({ bio: 'edited by hand', locked_at: T0 + 1 });
+    expect(listProfileVersions()).toHaveLength(1);
+  });
+
+  it('lock on an empty database returns null and creates no row', () => {
+    expect(lockCurrentProfileVersion()).toBeNull();
+    expect(db.select().from(profileVersions).all()).toEqual([]);
+  });
+
+  it('a failing snapshot fails the write: the bio row stays as it was', () => {
+    setProfileBio('before');
+    lockCurrentProfileVersion(T0 + 1);
+    const [existing] = listProfileVersions();
+    forcedId = existing.id;
+    expect(() => setProfileBio('after')).toThrow();
+    expect(getProfileBio()).toBe('before');
+    expect(listProfileVersions()).toEqual([existing]);
   });
 });
