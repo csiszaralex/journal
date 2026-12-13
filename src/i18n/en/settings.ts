@@ -53,6 +53,7 @@ export const settings = {
     /** Left as the initialism in every language — it is how the feature is
      *  named on screen, not a word being translated. */
     ai: 'AI',
+    dictation: 'Dictation',
     export: 'Export data',
   },
 
@@ -111,6 +112,18 @@ export const settings = {
         'After how many skipped days the app offers to write a summary of the period.',
       selectLabel: 'Number of skipped days',
       value: (n: number): string => `${n} ${n === 1 ? 'day' : 'days'}`,
+    },
+  },
+
+  /** The two switches under the Dictation heading. */
+  dictation: {
+    correction: {
+      label: 'Correct with Claude',
+      description: 'Fixes punctuation, misheard words, repetitions and numbers when the recording ends.',
+    },
+    preview: {
+      label: 'Preview while speaking',
+      description: 'Shows what is being understood while you speak. Uses twice the allowance.',
     },
   },
 

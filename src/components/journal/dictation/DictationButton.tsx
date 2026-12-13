@@ -101,8 +101,8 @@ export function DictationButton({ value, onChange, targetRef, maxLength }: Dicta
   const label = recording ? d.dictation.stop : transcribing ? d.dictation.transcribing : d.dictation.start;
 
   return (
-    <div className='flex flex-col gap-1'>
-      <div className='flex items-center gap-1'>
+    <div className='flex w-full flex-col gap-1'>
+      <div className='flex items-center justify-end gap-1'>
         <Button
           type='button'
           variant='ghost'

@@ -7,11 +7,18 @@ import { InstallAppCollapsible } from '@/components/settings/InstallAppCollapsib
 import { KeyboardShortcutsCollapsible } from '@/components/settings/KeyboardShortcutsCollapsible';
 import { LocaleCard } from '@/components/settings/LocaleCard';
 import { SettingsCard } from '@/components/settings/SettingsCard';
+import { BooleanSettingCard } from '@/components/settings/BooleanSettingCard';
 import { NumericSettingCard } from '@/components/settings/NumericSettingCard';
 import { ThemeCard } from '@/components/settings/ThemeCard';
-import { setAiHistoryEntriesAction, setSummaryGapDaysAction } from '@/actions/settings';
-import { getNumericSetting } from '@/db/queries/settings';
+import {
+  setAiHistoryEntriesAction,
+  setDictationCorrectionAction,
+  setDictationPreviewAction,
+  setSummaryGapDaysAction,
+} from '@/actions/settings';
+import { getBooleanSetting, getNumericSetting } from '@/db/queries/settings';
 import { AI_HISTORY_ENTRIES } from '@/lib/ai/history-config';
+import { DICTATION_CORRECTION, DICTATION_PREVIEW } from '@/lib/dictation/config';
 import { SUMMARY_GAP_DAYS } from '@/lib/summary-config';
 import { listTemplates } from '@/db/queries/templates';
 import { getDict, getLocale } from '@/i18n/request';
@@ -55,6 +62,20 @@ export default async function SettingsPage() {
           value={getNumericSetting(SUMMARY_GAP_DAYS)}
           text='summaryGap'
           save={setSummaryGapDaysAction}
+        />
+      </section>
+
+      <section className='space-y-3'>
+        <h2 className='text-sm font-medium'>{d.settings.sections.dictation}</h2>
+        <BooleanSettingCard
+          value={getBooleanSetting(DICTATION_CORRECTION)}
+          text='correction'
+          save={setDictationCorrectionAction}
+        />
+        <BooleanSettingCard
+          value={getBooleanSetting(DICTATION_PREVIEW)}
+          text='preview'
+          save={setDictationPreviewAction}
         />
       </section>
 

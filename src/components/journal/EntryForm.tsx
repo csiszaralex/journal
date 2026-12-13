@@ -9,7 +9,7 @@ import type { EntryTemplate } from '@/db/queries/templates';
 import { useI18n } from '@/i18n/provider';
 import { journalToday } from '@/lib/date';
 import { cn } from '@/lib/utils';
-import { makeEntryInputSchema } from '@/lib/validation';
+import { ENTRY_TEXT_MAX_LENGTH, makeEntryInputSchema } from '@/lib/validation';
 import { z } from 'zod';
 import { Sparkles } from 'lucide-react';
 import { useReducer, useEffect, useMemo, useRef, useState } from 'react';
@@ -22,6 +22,7 @@ import { EntryFormHeader } from './EntryFormHeader';
 import { EntryDateNav } from './EntryDateNav';
 import { ScoreRow } from './ScoreRow';
 import { EntryQuestions } from './EntryQuestions';
+import { DictationButton } from './dictation/DictationButton';
 import { useEntryQuestions } from './useEntryQuestions';
 import { useEntryDraft } from './useEntryDraft';
 import { SummaryPeriodField } from './SummaryPeriodField';
@@ -73,6 +74,7 @@ export function EntryForm({
   // resetting, so this is what tells the user the save landed — and stops a second
   // submit from queueing a duplicate recap of the same period.
   const [offlineQueued, setOfflineQueued] = useState(false);
+  const textRef = useRef<HTMLTextAreaElement>(null);
   // What the form held when it was queued offline, to tell whether anything was
   // typed since (see the onQueueFlushed effect).
   const queuedSnapshotRef = useRef<EntrySnapshot | null>(null);
@@ -402,6 +404,7 @@ export function EntryForm({
       {/* Textarea */}
       <div>
         <Textarea
+          ref={textRef}
           name='text'
           value={state.textValue}
           onChange={(e) => dispatch({ type: 'SET_TEXT', text: e.target.value })}
@@ -411,6 +414,14 @@ export function EntryForm({
           }
           className='min-h-35 resize-none bg-muted/20 text-base leading-relaxed placeholder:text-muted-foreground/70 focus-visible:bg-muted/40'
         />
+        <div className='mt-1 flex justify-end'>
+          <DictationButton
+            value={state.textValue}
+            onChange={(text) => dispatch({ type: 'SET_TEXT', text })}
+            targetRef={textRef}
+            maxLength={ENTRY_TEXT_MAX_LENGTH}
+          />
+        </div>
       </div>
 
       {/* AI questions */}

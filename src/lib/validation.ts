@@ -66,6 +66,9 @@ function taxonomyNamesField(d: Dictionary) {
     );
 }
 
+/** The longest entry text the schema accepts (also the dictation limit). */
+export const ENTRY_TEXT_MAX_LENGTH = 100000;
+
 /** The entry payload without the period rule — what the sync route extends
  *  before re-applying `refineEntryPeriod`. */
 export function makeEntryInputObjectSchema(d: Dictionary) {
@@ -73,7 +76,7 @@ export function makeEntryInputObjectSchema(d: Dictionary) {
     entry_date: (s) => s.regex(ISO_DAY_PATTERN, d.errors.validation.dateFormat),
     // No message: 100 000 characters is past anything a person types into the
     // box, so the built-in one is for a broken client, not for a reader.
-    text: (s) => s.max(100000),
+    text: (s) => s.max(ENTRY_TEXT_MAX_LENGTH),
     mood_score: scoreField(d),
     energy_score: scoreField(d),
   })

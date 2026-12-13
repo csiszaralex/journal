@@ -9,6 +9,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useI18n } from '@/i18n/provider';
+import { SettingRow } from './SettingRow';
 import { settingOptions, type NumericSetting } from '@/lib/numeric-setting';
 
 /** A numeric setting's texts in `settings.ai`, read by key so the server page can pick one. */
@@ -36,11 +37,7 @@ export function NumericSettingCard({ setting, value, text, save }: Props) {
   }
 
   return (
-    <div className='flex items-center justify-between gap-4 rounded-lg border border-border bg-muted/20 p-4'>
-      <div className='space-y-0.5'>
-        <p className='text-sm font-medium'>{t.label}</p>
-        <p className='text-xs text-muted-foreground'>{t.description}</p>
-      </div>
+    <SettingRow label={t.label} description={t.description}>
       <Select value={value} onValueChange={handleChange} disabled={isPending}>
         <SelectTrigger aria-label={t.selectLabel}>
           <SelectValue>{(v: number | null) => t.value(v ?? value)}</SelectValue>
@@ -53,6 +50,6 @@ export function NumericSettingCard({ setting, value, text, save }: Props) {
           ))}
         </SelectContent>
       </Select>
-    </div>
+    </SettingRow>
   );
 }

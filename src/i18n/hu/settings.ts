@@ -23,6 +23,7 @@ export const settings: Settings = {
   sections: {
     templates: 'Bejegyzéssablonok',
     ai: 'AI',
+    dictation: 'Diktálás',
     export: 'Adatok exportálása',
   },
 
@@ -60,6 +61,17 @@ export const settings: Settings = {
       selectLabel: 'Kihagyott napok száma',
       // Hungarian counts without a plural: "1 nap", "12 nap".
       value: (n) => `${n} nap`,
+    },
+  },
+
+  dictation: {
+    correction: {
+      label: 'Javítás Claude-dal',
+      description: 'Írásjelek, félrehallott szavak, ismétlések és számok javítása a felvétel végén.',
+    },
+    preview: {
+      label: 'Előnézet beszéd közben',
+      description: 'Beszéd közben mutatja, mit ért. Kétszer annyi keretet használ.',
     },
   },
 

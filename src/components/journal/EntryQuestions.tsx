@@ -1,10 +1,11 @@
 'use client';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useI18n } from '@/i18n/provider';
+import { DictationButton } from './dictation/DictationButton';
 import { CircleMinus, Pencil, Plus, RefreshCw, Sparkles } from 'lucide-react';
 import {
   FORM_QUESTIONS_MAX,
@@ -13,6 +14,28 @@ import {
 } from '@/lib/ai/question-config';
 
 export type QaPair = { question: string; answer: string };
+
+/** One answer box with its own dictation button (each needs its own textarea ref). */
+function AnswerField({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+  const d = useI18n();
+  const ref = useRef<HTMLTextAreaElement>(null);
+  return (
+    <div>
+      <Textarea
+        ref={ref}
+        rows={2}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={d.entry.questions.answerPlaceholder}
+        maxLength={QA_ANSWER_MAX_LENGTH}
+        className='resize-y'
+      />
+      <div className='mt-1 flex justify-end'>
+        <DictationButton value={value} onChange={onChange} targetRef={ref} maxLength={QA_ANSWER_MAX_LENGTH} />
+      </div>
+    </div>
+  );
+}
 
 type EntryQuestionsProps = {
   pairs: QaPair[];
@@ -193,14 +216,7 @@ export function EntryQuestions({
               </div>
             </div>
             )}
-            <Textarea
-              rows={2}
-              value={pair.answer}
-              onChange={(e) => onAnswerChange(idx, e.target.value)}
-              placeholder={d.entry.questions.answerPlaceholder}
-              maxLength={QA_ANSWER_MAX_LENGTH}
-              className='resize-y'
-            />
+            <AnswerField value={pair.answer} onChange={(next) => onAnswerChange(idx, next)} />
           </div>
         );
       })}

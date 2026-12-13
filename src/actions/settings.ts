@@ -1,9 +1,10 @@
 'use server';
 
 import { logAudit } from '@/db/queries/audit';
-import { setLocale, setNumericSetting } from '@/db/queries/settings';
+import { setBooleanSetting, setLocale, setNumericSetting } from '@/db/queries/settings';
 import { LOCALES } from '@/i18n/locales';
 import { AI_HISTORY_ENTRIES } from '@/lib/ai/history-config';
+import { DICTATION_CORRECTION, DICTATION_PREVIEW } from '@/lib/dictation/config';
 import { numericSettingInput } from '@/lib/numeric-setting';
 import { authActionClient } from '@/lib/safe-action';
 import { SUMMARY_GAP_DAYS } from '@/lib/summary-config';
@@ -37,3 +38,20 @@ export const setSummaryGapDaysAction = authActionClient
     logAudit('settings.summary_gap_days.set', { days: value });
   });
 
+const booleanSettingInput = z.object({ on: z.boolean() });
+
+export const setDictationCorrectionAction = authActionClient
+  .inputSchema(booleanSettingInput)
+  .action(async ({ parsedInput: { on } }) => {
+    setBooleanSetting(DICTATION_CORRECTION, on);
+    revalidatePath('/settings');
+    logAudit('settings.dictation_correction.set', { on });
+  });
+
+export const setDictationPreviewAction = authActionClient
+  .inputSchema(booleanSettingInput)
+  .action(async ({ parsedInput: { on } }) => {
+    setBooleanSetting(DICTATION_PREVIEW, on);
+    revalidatePath('/settings');
+    logAudit('settings.dictation_preview.set', { on });
+  });

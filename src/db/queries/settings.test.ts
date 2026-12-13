@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { db } from '@/db/client';
+import { listAuditLogs } from '@/db/queries/audit';
 import { appSettings } from '@/db/schema';
 import { AI_HISTORY_ENTRIES } from '@/lib/ai/history-config';
 import { SUMMARY_GAP_DAYS } from '@/lib/summary-config';
@@ -12,7 +13,7 @@ vi.mock('@/i18n/request', async () => ({
   getDict: async () => (await import('@/i18n/dictionary')).dictionaryFor('en'),
 }));
 
-const { setAiHistoryEntriesAction, setSummaryGapDaysAction } = await import('@/actions/settings');
+const { setAiHistoryEntriesAction, setSummaryGapDaysAction, setDictationCorrectionAction, setDictationPreviewAction } = await import('@/actions/settings');
 
 function storeRaw(key: string, value: string) {
   db.insert(appSettings)
@@ -72,5 +73,25 @@ describe('boolean settings', () => {
   it('reads a stored value that is not 1 or 0 as the default', () => {
     storeRaw(DICTATION_CORRECTION.key, 'yes');
     expect(getBooleanSetting(DICTATION_CORRECTION)).toBe(DICTATION_CORRECTION.default);
+  });
+});
+
+describe.each([
+  { name: 'dictation correction', setting: DICTATION_CORRECTION, action: setDictationCorrectionAction, event: 'settings.dictation_correction.set' },
+  { name: 'dictation preview', setting: DICTATION_PREVIEW, action: setDictationPreviewAction, event: 'settings.dictation_preview.set' },
+])('$name action', ({ setting, action, event }) => {
+  it('stores the switch and writes an audit row', async () => {
+    const off = await action({ on: false });
+    expect(off.serverError).toBeUndefined();
+    expect(getBooleanSetting(setting)).toBe(false);
+    expect(listAuditLogs({ page: 1, limit: 1 }).items[0]).toMatchObject({ event, metadata: '{"on":false}' });
+    await action({ on: true });
+    expect(getBooleanSetting(setting)).toBe(true);
+  });
+
+  it('refuses a value that is not a boolean', async () => {
+    // @ts-expect-error: the schema must reject what the type already forbids
+    const res = await action({ on: 'yes' });
+    expect(res.validationErrors).toBeDefined();
   });
 });
