@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic';
 import { listEntries } from '@/db/queries/entries';
 import { ENTRY_KINDS } from '@/lib/entry-kind';
 import { listIntentionsForPeriod } from '@/db/queries/intentions';
-import { getProfileBio, listProfileQa } from '@/db/queries/profile';
+import { lockCurrentProfileVersion } from '@/db/queries/profile';
 import { getNumericSetting } from '@/db/queries/settings';
 import { AI_HISTORY_ENTRIES } from '@/lib/ai/history-config';
 import { respondWithAnswer } from '@/lib/ai/respond';
@@ -130,6 +130,10 @@ export const POST = withSession(async (req) => {
         }
       : null;
 
+  // Locked here, right before the model is called: a later profile edit then
+  // becomes a new version instead of rewriting the one this request sent.
+  const profile = lockCurrentProfileVersion();
+
   return respondWithAnswer({
     event: 'ai.questions',
     d,
@@ -142,8 +146,8 @@ export const POST = withSession(async (req) => {
       count,
       gapThreshold,
       summary: summaryContext,
-      bio: getProfileBio(),
-      profileQa: listProfileQa(),
+      bio: profile?.bio ?? '',
+      profileQa: profile?.qa ?? [],
     }),
     audit: { mode },
     successAudit: { count },

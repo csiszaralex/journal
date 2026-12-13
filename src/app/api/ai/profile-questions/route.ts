@@ -1,6 +1,6 @@
 export const dynamic = 'force-dynamic';
 
-import { listProfileQa } from '@/db/queries/profile';
+import { lockCurrentProfileVersion } from '@/db/queries/profile';
 import { respondWithAnswer } from '@/lib/ai/respond';
 import { profileQuestionsRequest } from '@/lib/ai/prompts/profile-questions';
 import { getDict, getLocale } from '@/i18n/request';
@@ -14,8 +14,9 @@ export const POST = withSession(async () => {
   const locale = await getLocale();
   // Read here rather than sent by the client: the database has every question,
   // so the list cannot outgrow a request limit (it used to stop at 20, and every
-  // generation after that failed) or differ from what is stored.
-  const existingQuestions = listProfileQa().map((q) => q.question);
+  // generation after that failed) or differ from what is stored. They come from
+  // the locked profile version, so the version this request sent stays as sent.
+  const existingQuestions = (lockCurrentProfileVersion()?.qa ?? []).map((q) => q.question);
 
   return respondWithAnswer({
     event: 'ai.profile-questions',
