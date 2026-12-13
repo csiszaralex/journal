@@ -47,3 +47,10 @@ export const LEVEL_ATTACK = 0.6;
 
 /** Smoothing per level sample: the share of the distance to a quieter target that is covered (slower release). */
 export const LEVEL_RELEASE = 0.15;
+
+/**
+ * After the user's stop tap the full recorder keeps running this long, so the
+ * end of the last word is not cut off. Below PAUSE_MIN_MS so stopping does not
+ * feel slow. The automatic stop at MAX_RECORDING_MS gets no tail.
+ */
+export const STOP_TAIL_MS = 600;

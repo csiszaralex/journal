@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useI18n } from '@/i18n/provider';
-import { AUDIO_BITS_PER_SECOND, MAX_RECORDING_MS, MAX_UPLOAD_BYTES } from '@/lib/dictation/config';
+import { AUDIO_BITS_PER_SECOND, MAX_RECORDING_MS, MAX_UPLOAD_BYTES, STOP_TAIL_MS } from '@/lib/dictation/config';
 import { normalizeLevel, smoothLevel } from '@/lib/dictation/level';
 import { createPauseDetector, type PauseDetector } from '@/lib/dictation/pauses';
 
@@ -154,6 +154,8 @@ interface Session {
   chunk: { recorder: MediaRecorder; discard: boolean } | null;
   audio: AudioContext | null;
   interval: ReturnType<typeof setInterval>;
+  /** The pending end of the stop tail; set from the user's stop tap until the full recorder stops. */
+  tail: ReturnType<typeof setTimeout> | undefined;
   /** Set when the full recording must not be posted (unmount, recorder error). */
   discard: boolean;
 }
@@ -200,6 +202,8 @@ export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions)
   const release = useCallback(
     (session: Session) => {
       clearInterval(session.interval);
+      clearTimeout(session.tail);
+      session.tail = undefined;
       onLevelRef.current?.(0);
       for (const track of session.stream.getTracks()) track.stop();
       void session.audio?.close().catch(() => {});
@@ -282,17 +286,33 @@ export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions)
     [postChunk],
   );
 
+  /** Stops the preview chunk without posting it: the final text covers that stretch. */
+  const discardChunk = useCallback((session: Session) => {
+    if (!session.chunk) return;
+    session.chunk.discard = true;
+    if (session.chunk.recorder.state === 'recording') session.chunk.recorder.stop();
+    session.chunk = null;
+  }, []);
+
+  /** Stops the full recorder at once (no tail). Its onstop posts the recording and releases the rest. */
+  const stopNow = useCallback(
+    (session: Session) => {
+      clearTimeout(session.tail);
+      session.tail = undefined;
+      discardChunk(session);
+      if (session.full.state !== 'inactive') session.full.stop();
+    },
+    [discardChunk],
+  );
+
+  /** The user's stop: the full recorder runs STOP_TAIL_MS more, the UI shows transcribing from the tap. */
   const stop = useCallback(() => {
     const session = sessionRef.current;
-    if (!session || session.full.state === 'inactive') return;
-    if (session.chunk) {
-      // The final text covers this stretch; posting it as a preview too would only cost.
-      session.chunk.discard = true;
-      session.chunk.recorder.stop();
-    }
-    session.full.stop();
-    // The full recorder's onstop posts the recording and releases the rest.
-  }, []);
+    if (!session || session.full.state === 'inactive' || session.tail !== undefined) return;
+    discardChunk(session);
+    setState('transcribing');
+    session.tail = setTimeout(() => stopNow(session), STOP_TAIL_MS);
+  }, [discardChunk, stopNow]);
 
   const start = useCallback(async () => {
     if (!isSupported() || startingRef.current || sendingRef.current || sessionRef.current) return;
@@ -393,19 +413,20 @@ export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions)
         const elapsed = performance.now() - startedAt;
         setElapsedMs(Math.floor(elapsed / 1000) * 1000);
         if (elapsed >= MAX_RECORDING_MS) {
-          stop();
+          stopNow(session);
           return;
         }
         if (!analyser || !samples) return;
         const dbfs = levelDbfs(analyser, samples);
         level = smoothLevel(level, normalizeLevel(dbfs));
-        onLevelRef.current?.(level);
+        // No waveform during the stop tail: the state is already transcribing.
+        if (session.tail === undefined) onLevelRef.current?.(level);
         if (detector && session.chunk && detector.feed(elapsed, dbfs)) {
           session.chunk.recorder.stop();
           session.chunk = startChunk(stream, format, generation);
         }
       }, TICK_MS);
-      const session: Session = { stream, full, chunk: null, audio, interval, discard: false };
+      const session: Session = { stream, full, chunk: null, audio, interval, tail: undefined, discard: false };
 
       full.ondataavailable = (e) => {
         if (e.data.size > 0) parts.push(e.data);
@@ -453,7 +474,7 @@ export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions)
     startingRef.current = false;
     setElapsedMs(0);
     setState('recording');
-  }, [preview, release, releaseOwner, sendFinal, startChunk, stop]);
+  }, [preview, release, releaseOwner, sendFinal, startChunk, stopNow]);
 
   const retry = useCallback(() => {
     const pending = pendingRef.current;
