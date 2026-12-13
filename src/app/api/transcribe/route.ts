@@ -40,6 +40,14 @@ async function correct(raw: string): Promise<string | null> {
   return null;
 }
 
+/**
+ * A session check for the recorder: 204 when signed in, 401 (from
+ * withSession) when not. The browser asks before opening the microphone, so it
+ * never records something that could only be lost to a sign-in. No throttle:
+ * it costs no transcription.
+ */
+export const GET = withSession(async () => new Response(null, { status: 204 }));
+
 export const POST = withSession(
   async (req) => {
     const d = await getDict();

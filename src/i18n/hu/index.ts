@@ -5,6 +5,7 @@ import { calendar } from './calendar';
 import { common } from './common';
 import { dates } from './dates';
 import { devices } from './devices';
+import { dictation } from './dictation';
 import { entry } from './entry';
 import { errors } from './errors';
 import { history } from './history';
@@ -27,6 +28,7 @@ export const hu: Dictionary = {
   common,
   dates,
   devices,
+  dictation,
   entry,
   errors,
   history,

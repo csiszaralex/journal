@@ -15,6 +15,14 @@ export const MAX_RECORDING_MS = 600_000;
 /** The largest audio upload the transcribe route accepts. */
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
+/**
+ * The bitrate both browser recorders ask for. At 64 kbit/s a full
+ * MAX_RECORDING_MS (600 s) is 64_000 × 600 / 8 = 4_800_000 bytes, about 4.8 MB,
+ * under MAX_UPLOAD_BYTES (10_485_760). Browsers treat it as a hint; the
+ * recorder still checks the blob's size before uploading.
+ */
+export const AUDIO_BITS_PER_SECOND = 64_000;
+
 /** Silence at least this long counts as a pause. */
 export const PAUSE_MIN_MS = 700;
 

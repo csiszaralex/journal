@@ -219,3 +219,11 @@ describe('POST /api/transcribe', () => {
     expect(JSON.stringify(lastAudit().metadata)).not.toContain('secret');
   });
 });
+
+describe('GET /api/transcribe', () => {
+  it('signed in: answers 204 without calling Scribe', async () => {
+    const res = await route.GET(new NextRequest('http://localhost:3000/api/transcribe'));
+    expect(res.status).toBe(204);
+    expect(transcribe).not.toHaveBeenCalled();
+  });
+});
