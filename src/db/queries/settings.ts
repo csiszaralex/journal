@@ -1,3 +1,4 @@
+import type { BooleanSetting } from '@/lib/boolean-setting';
 import { isLocale, type Locale } from '@/i18n/locales';
 import { clampSetting, type NumericSetting } from '@/lib/numeric-setting';
 import { eq } from 'drizzle-orm';
@@ -74,4 +75,16 @@ export function getStoredLocale(): Locale | null {
 
 export function setLocale(locale: Locale): void {
   setSetting('locale', locale);
+}
+
+/** A boolean setting, stored as '1' or '0'. Anything else reads as the default. */
+export function getBooleanSetting(setting: BooleanSetting): boolean {
+  const value = getSetting(setting.key, setting.default ? '1' : '0');
+  if (value === '1') return true;
+  if (value === '0') return false;
+  return setting.default;
+}
+
+export function setBooleanSetting(setting: BooleanSetting, value: boolean): void {
+  setSetting(setting.key, value ? '1' : '0');
 }

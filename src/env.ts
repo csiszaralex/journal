@@ -11,6 +11,7 @@ export const env = createEnv({
     VAPID_SUBJECT: z.string().min(1),
     ALLOWED_EMAIL: z.email(),
     ANTHROPIC_API_KEY: z.string().min(1),
+    ELEVENLABS_API_KEY: z.string().min(1).optional(),
   },
   client: {},
   runtimeEnv: {
@@ -22,6 +23,7 @@ export const env = createEnv({
     VAPID_SUBJECT: process.env.VAPID_SUBJECT,
     ALLOWED_EMAIL: process.env.ALLOWED_EMAIL,
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY,
+    ELEVENLABS_API_KEY: process.env.ELEVENLABS_API_KEY,
   },
   skipValidation: !!process.env.SKIP_ENV_VALIDATION,
 });

@@ -20,6 +20,7 @@ export const auditLog: AuditLog = {
     push: 'Push értesítések',
     settings: 'Beállítások',
     ai: 'AI',
+    dictation: 'Diktálás',
   },
 
   // Hungarian counts without a plural: "1 bejegyzés", "12 bejegyzés".

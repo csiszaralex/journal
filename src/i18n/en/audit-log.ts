@@ -47,6 +47,7 @@ export const auditLog = {
     push: 'Push notifications',
     settings: 'Settings',
     ai: 'AI',
+    dictation: 'Dictation',
   },
 
   /** How many rows the current filter matched, above the list. A function

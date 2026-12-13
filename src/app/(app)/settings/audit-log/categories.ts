@@ -10,4 +10,5 @@ export const CATEGORIES = [
   'push',
   'settings',
   'ai',
+  'dictation',
 ] as const;

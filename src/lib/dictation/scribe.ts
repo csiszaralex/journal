@@ -1,0 +1,57 @@
+// ElevenLabs Scribe speech-to-text. `fetch` is the only I/O.
+//
+// Settings: see the settings table in the dictation spec. Scribe v2 with only
+// the language code and audio events off was the choice from the comparison in
+// `scripts/stt-compare/`. Nothing else is sent.
+
+import { env } from '@/env';
+import type { Locale } from '@/i18n/locales';
+
+const SCRIBE_URL = 'https://api.elevenlabs.io/v1/speech-to-text';
+
+export type ScribeResult =
+  | { ok: true; text: string }
+  | { ok: false; reason: 'not-configured' | 'quota' | 'failed'; status?: number };
+
+// An account out of credits is expected to answer HTTP 401 with a body whose
+// detail.status is "quota_exceeded" (a bad key: "invalid_api_key"); see
+// https://help.elevenlabs.io/hc/en-us/articles/19572237925521-API-Error-Code-400-or-401-API-Key
+// Their API error pages could not be fetched, so this is not confirmed there.
+// 402 and 429 are accepted as well as guesses. A status in this list counts as
+// quota only with a body that mentions "quota" or "credit"; any other status is
+// a plain failure.
+const QUOTA_STATUSES = [401, 402, 429];
+const QUOTA_BODY = /quota|credit/i;
+
+/** A transcription that takes longer than this is given up on. */
+const TIMEOUT_MS = 120_000;
+
+export async function transcribe(audio: Blob, filename: string, language: Locale): Promise<ScribeResult> {
+  const key = env.ELEVENLABS_API_KEY;
+  if (!key) return { ok: false, reason: 'not-configured' };
+
+  const form = new FormData();
+  form.append('file', audio, filename);
+  form.append('model_id', 'scribe_v2');
+  form.append('language_code', language);
+  form.append('tag_audio_events', 'false');
+
+  try {
+    const res = await fetch(SCRIBE_URL, {
+      method: 'POST',
+      headers: { 'xi-api-key': key },
+      body: form,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      if (QUOTA_STATUSES.includes(res.status) && QUOTA_BODY.test(body)) return { ok: false, reason: 'quota', status: res.status };
+      return { ok: false, reason: 'failed', status: res.status };
+    }
+    const json = (await res.json()) as { text?: unknown };
+    if (typeof json.text !== 'string') return { ok: false, reason: 'failed', status: res.status };
+    return { ok: true, text: json.text };
+  } catch {
+    return { ok: false, reason: 'failed' };
+  }
+}

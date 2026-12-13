@@ -3,7 +3,8 @@ import { db } from '@/db/client';
 import { appSettings } from '@/db/schema';
 import { AI_HISTORY_ENTRIES } from '@/lib/ai/history-config';
 import { SUMMARY_GAP_DAYS } from '@/lib/summary-config';
-import { getNumericSetting, setNumericSetting } from './settings';
+import { DICTATION_CORRECTION, DICTATION_PREVIEW } from '@/lib/dictation/config';
+import { getBooleanSetting, getNumericSetting, setBooleanSetting, setNumericSetting } from './settings';
 
 vi.mock('@/lib/auth', () => ({ requireUserId: async () => 'u1' }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
@@ -52,5 +53,24 @@ describe.each([
     expect(getNumericSetting(setting)).toBe(setting.max);
     storeRaw(setting.key, 'sok');
     expect(getNumericSetting(setting)).toBe(setting.default);
+  });
+});
+
+describe('boolean settings', () => {
+  it('reads the default until one is stored', () => {
+    expect(getBooleanSetting(DICTATION_PREVIEW)).toBe(true);
+    expect(getBooleanSetting({ key: 'some_off_by_default', default: false })).toBe(false);
+  });
+
+  it('reads back what was stored', () => {
+    setBooleanSetting(DICTATION_PREVIEW, false);
+    expect(getBooleanSetting(DICTATION_PREVIEW)).toBe(false);
+    setBooleanSetting(DICTATION_PREVIEW, true);
+    expect(getBooleanSetting(DICTATION_PREVIEW)).toBe(true);
+  });
+
+  it('reads a stored value that is not 1 or 0 as the default', () => {
+    storeRaw(DICTATION_CORRECTION.key, 'yes');
+    expect(getBooleanSetting(DICTATION_CORRECTION)).toBe(DICTATION_CORRECTION.default);
   });
 });
