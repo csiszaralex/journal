@@ -8,6 +8,7 @@ import {
   getIntentionCategoryColorsForExport,
   getIntentionsForExport,
   getProfileQaForExport,
+  getProfileVersionsForExport,
   getPushSubscriptionsForExport,
   getSettingsForExport,
   getTemplatesForExport,
@@ -20,6 +21,7 @@ import { authActionClient } from "@/lib/safe-action";
 // 2 added the entries' Q&A pairs plus templates, intentions (with their category
 // colours), the profile Q&A and the settings table — everything the app stores
 // that the user wrote, rather than only the parts that existed when v1 shipped.
+// 3 added the profile versions.
 //
 // Still out, on purpose: the push subscriptions' p256dh/auth keys (device
 // secrets, unusable from a file), the Auth.js user/session/passkey tables
@@ -27,7 +29,7 @@ import { authActionClient } from "@/lib/safe-action";
 // restored from one), and notifications_sent (each device's per-day reminder
 // record: when it was sent, opened, dismissed or postponed. The worker's and
 // the service worker's state about the reminders, not anything the user wrote).
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 export const exportJsonAction = authActionClient.action(async () => {
   const data = {
@@ -40,6 +42,7 @@ export const exportJsonAction = authActionClient.action(async () => {
     intentions: getIntentionsForExport(),
     intention_category_colors: getIntentionCategoryColorsForExport(),
     profile_qa: getProfileQaForExport(),
+    profile_versions: getProfileVersionsForExport(),
     settings: getSettingsForExport(),
     push_subscriptions: getPushSubscriptionsForExport(),
     audit_log: getAuditLogForExport(),

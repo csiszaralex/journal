@@ -9,8 +9,10 @@ import {
   intentionCategoryColors,
   pushSubscriptions,
   auditLog,
+  profileVersions,
   userProfileQa,
 } from "../schema";
+import type { ProfileQaSnapshot } from "@/lib/profile-versions";
 import { listEmotionsByUsage } from "./emotions";
 import { getEntryEmotions, getEntryQAPairs, getEntryTags } from "./entries";
 import { listTagsByUsage } from "./tags";
@@ -120,6 +122,16 @@ export function getProfileQaForExport() {
     .from(userProfileQa)
     .orderBy(asc(userProfileQa.position))
     .all();
+}
+
+/** Every version, oldest first, with `qa` as an array rather than the stored JSON text. */
+export function getProfileVersionsForExport() {
+  return db
+    .select()
+    .from(profileVersions)
+    .orderBy(asc(profileVersions.version_number))
+    .all()
+    .map((row) => ({ ...row, qa: JSON.parse(row.qa) as ProfileQaSnapshot[] }));
 }
 
 /**
