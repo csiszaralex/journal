@@ -102,7 +102,9 @@ export const POST = withSession(
     const text = fixed ?? raw;
     const corrected = fixed !== null;
 
-    logAudit('dictation.transcribe', { mode, bytes, success: true, corrected, chars: text.length });
+    // A preview runs every few seconds while speaking: only its failures are
+    // worth a line (above), or the log would be mostly previews.
+    if (mode === 'final') logAudit('dictation.transcribe', { mode, bytes, success: true, corrected, chars: text.length });
     return NextResponse.json({ text, corrected });
   },
   { multipart: true, limit: limitDictation, limitMessage: (d) => d.errors.api.tooFast },

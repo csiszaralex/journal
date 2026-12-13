@@ -50,6 +50,10 @@ function upload(fields: { file?: Blob | null; mode?: string; name?: string } = {
   );
 }
 
+function auditCount() {
+  return listAuditLogs({ page: 1, limit: 1 }).total;
+}
+
 function lastAudit() {
   const row = listAuditLogs({ page: 1, limit: 1 }).items[0];
   return { event: row.event, metadata: JSON.parse(row.metadata ?? '{}') };
@@ -109,6 +113,21 @@ describe('POST /api/transcribe', () => {
     const res = await upload({ mode: 'preview' });
     expect(await res.json()).toEqual({ text: 'raw', corrected: false });
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it('preview: audited only when it fails', async () => {
+    transcribe.mockResolvedValue({ ok: true, text: 'raw' });
+    const before = auditCount();
+    await upload({ mode: 'preview' });
+    expect(auditCount()).toBe(before);
+
+    transcribe.mockResolvedValue({ ok: false, reason: 'failed', status: 500 });
+    await upload({ mode: 'preview' });
+    expect(auditCount()).toBe(before + 1);
+    expect(lastAudit()).toMatchObject({
+      event: 'dictation.transcribe',
+      metadata: { mode: 'preview', bytes: 5, success: false, reason: 'failed', status: 500 },
+    });
   });
 
   it('Claude fails: falls back to the raw text with status 200', async () => {
