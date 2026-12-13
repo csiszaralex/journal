@@ -5,6 +5,7 @@
 // `scripts/stt-compare/`. Nothing else is sent.
 
 import { env } from '@/env';
+import { SCRIBE_TIMEOUT_MS } from './config';
 
 const SCRIBE_URL = 'https://api.elevenlabs.io/v1/speech-to-text';
 
@@ -22,9 +23,6 @@ export type ScribeResult =
 const QUOTA_STATUSES = [401, 402, 429];
 const QUOTA_BODY = /quota|credit/i;
 
-/** A transcription that takes longer than this is given up on. */
-const TIMEOUT_MS = 120_000;
-
 export async function transcribe(audio: Blob, filename: string, language: string): Promise<ScribeResult> {
   const key = env.ELEVENLABS_API_KEY;
   if (!key) return { ok: false, reason: 'not-configured' };
@@ -40,7 +38,7 @@ export async function transcribe(audio: Blob, filename: string, language: string
       method: 'POST',
       headers: { 'xi-api-key': key },
       body: form,
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(SCRIBE_TIMEOUT_MS),
     });
     if (!res.ok) {
       const body = await res.text().catch(() => '');

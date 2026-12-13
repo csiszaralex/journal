@@ -19,12 +19,15 @@ export type AiRequest<Output extends z.ZodObject = z.ZodObject> = {
 };
 
 /** Settings a model takes beyond the request itself (see the comparison in
- *  scripts/ai-compare); the app sends none today. */
+ *  scripts/ai-compare). */
 export type AskOptions = {
   effort?: 'low' | 'medium' | 'high';
   /** Overrides `request.maxTokens`, which a thinking model also spends on
    *  its thinking. */
   maxTokens?: number;
+  /** Passed to the SDK call as its request options: a deadline (`signal`)
+   *  and the retry count. Omitted, the client's defaults apply. */
+  requestOptions?: { signal?: AbortSignal; maxRetries?: number };
 };
 
 /** Tokens as the response reports them. `input_tokens` excludes the cached
@@ -109,16 +112,19 @@ export async function askStructured<Output extends z.ZodObject>(
   request: AiRequest<Output>,
   options: AskOptions = {},
 ): Promise<AiAnswer<Output>> {
-  const message = await client.messages.create({
-    model,
-    max_tokens: options.maxTokens ?? request.maxTokens,
-    system: [{ type: 'text', text: request.system, cache_control: { type: 'ephemeral' } }],
-    messages: [{ role: 'user', content: request.user }],
-    output_config: {
-      format: { type: 'json_schema', schema: outputSchema(request.output) },
-      ...(options.effort && { effort: options.effort }),
+  const message = await client.messages.create(
+    {
+      model,
+      max_tokens: options.maxTokens ?? request.maxTokens,
+      system: [{ type: 'text', text: request.system, cache_control: { type: 'ephemeral' } }],
+      messages: [{ role: 'user', content: request.user }],
+      output_config: {
+        format: { type: 'json_schema', schema: outputSchema(request.output) },
+        ...(options.effort && { effort: options.effort }),
+      },
     },
-  });
+    options.requestOptions,
+  );
   const usage = {
     input_tokens: message.usage.input_tokens,
     cache_read_input_tokens: message.usage.cache_read_input_tokens ?? 0,

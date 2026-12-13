@@ -8,7 +8,7 @@ import { askStructured } from '@/lib/ai/ask';
 import { askOptionsFor, QUESTIONS_MODEL } from '@/lib/ai/model-config';
 import { transcriptCorrectionRequest } from '@/lib/ai/prompts/transcript';
 import { withSession } from '@/lib/api-route';
-import { DICTATION_CORRECTION, DICTATION_LANGUAGE, MAX_UPLOAD_BYTES } from '@/lib/dictation/config';
+import { CORRECTION_TIMEOUT_MS, DICTATION_CORRECTION, DICTATION_LANGUAGE, MAX_UPLOAD_BYTES } from '@/lib/dictation/config';
 import { transcribe } from '@/lib/dictation/scribe';
 import { limitDictation } from '@/lib/rate-limit';
 import { NextResponse } from 'next/server';
@@ -21,14 +21,18 @@ import { NextResponse } from 'next/server';
 const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
 
 /**
- * The corrected text, or null when the step is skipped or fails: the raw
- * transcript is still worth returning, so a Claude failure never fails the
- * request.
+ * The corrected text, or null when the step is skipped, fails or runs past
+ * CORRECTION_TIMEOUT_MS: the raw transcript is still worth returning, so a
+ * Claude failure never fails the request. No retry, so the deadline is the
+ * whole wait: the user waits behind a locked field meanwhile.
  */
 async function correct(raw: string): Promise<string | null> {
   const request = transcriptCorrectionRequest(raw);
   try {
-    const answer = await askStructured(getAnthropicClient(), QUESTIONS_MODEL, request, askOptionsFor(request));
+    const answer = await askStructured(getAnthropicClient(), QUESTIONS_MODEL, request, {
+      ...askOptionsFor(request),
+      requestOptions: { signal: AbortSignal.timeout(CORRECTION_TIMEOUT_MS), maxRetries: 0 },
+    });
     if (answer.ok) return answer.data.text;
     // Not answer.detail: on a failed answer it is the model's text, which is
     // the dictated journal entry.

@@ -77,6 +77,25 @@ describe('POST /api/transcribe', () => {
     });
   });
 
+  it('the correction gets a deadline and no retry', async () => {
+    transcribe.mockResolvedValue({ ok: true, text: 'raw' });
+    create.mockResolvedValue(jsonAnswer({ text: 'fixed' }));
+    await upload();
+    const options = create.mock.calls[0][1];
+    expect(options.maxRetries).toBe(0);
+    expect(options.signal).toBeInstanceOf(AbortSignal);
+    expect(options.signal.aborted).toBe(false);
+  });
+
+  it('a correction past its deadline: falls back to the raw text', async () => {
+    transcribe.mockResolvedValue({ ok: true, text: 'raw' });
+    // What the SDK throws when the request's signal fires.
+    create.mockRejectedValueOnce(Object.assign(new Error('Request was aborted.'), { name: 'APIUserAbortError' }));
+    const res = await upload();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ text: 'raw', corrected: false });
+  });
+
   it('final, correction off: returns the raw text without calling Claude', async () => {
     setBooleanSetting(DICTATION_CORRECTION, false);
     transcribe.mockResolvedValue({ ok: true, text: 'raw' });

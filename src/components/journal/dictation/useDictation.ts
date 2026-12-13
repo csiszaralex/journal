@@ -8,7 +8,13 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useI18n } from '@/i18n/provider';
-import { AUDIO_BITS_PER_SECOND, MAX_RECORDING_MS, MAX_UPLOAD_BYTES, STOP_TAIL_MS } from '@/lib/dictation/config';
+import {
+  AUDIO_BITS_PER_SECOND,
+  FINAL_POST_TIMEOUT_MS,
+  MAX_RECORDING_MS,
+  MAX_UPLOAD_BYTES,
+  STOP_TAIL_MS,
+} from '@/lib/dictation/config';
 import { normalizeLevel, smoothLevel } from '@/lib/dictation/level';
 import { createPauseDetector, type PauseDetector } from '@/lib/dictation/pauses';
 
@@ -41,6 +47,9 @@ export interface UseDictation {
 
 /** How often the input level is sampled, fed to the pause detector and reported to onLevel. */
 const TICK_MS = 50;
+
+/** The session check gives up after this long, and a timeout counts as signed in (see signedOut). */
+const SESSION_CHECK_TIMEOUT_MS = 3_000;
 
 /** In order of preference; the upload's filename extension follows the chosen type. */
 const MIME_TYPES = [
@@ -99,12 +108,16 @@ let activeOwner: object | null = null;
  * session check that answers 204 or 401. Not /api/auth/session: that Auth.js
  * endpoint re-sets the session cookie with a fresh Max-Age, which would turn
  * the cookie's fixed lifetime (SESSION_COOKIE_MAX_AGE_S in src/lib/auth.ts)
- * into a rolling one. Anything but a 401 (offline included) counts as signed
- * in: the final post reports a real problem anyway.
+ * into a rolling one. Anything but a 401 (offline and a timeout included)
+ * counts as signed in: the final post reports a real problem anyway.
  */
 async function signedOut(): Promise<boolean> {
   try {
-    const res = await fetch('/api/transcribe', { method: 'GET', cache: 'no-store' });
+    const res = await fetch('/api/transcribe', {
+      method: 'GET',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(SESSION_CHECK_TIMEOUT_MS),
+    });
     return res.status === 401;
   } catch {
     return false;
@@ -142,13 +155,22 @@ async function postAudio(blob: Blob, ext: string, mode: 'preview' | 'final'): Pr
   const body = new FormData();
   body.append('file', blob, `recording.${ext}`);
   body.append('mode', mode);
+  // Only the final post has a deadline: past it the recording is kept for
+  // retry. A preview answer that never comes costs nothing.
+  const signal = mode === 'final' ? AbortSignal.timeout(FINAL_POST_TIMEOUT_MS) : undefined;
   let res: Response;
+  let json: unknown;
   try {
-    res = await fetch('/api/transcribe', { method: 'POST', body });
+    res = await fetch('/api/transcribe', { method: 'POST', body, signal });
+    json = await res.json().catch((err: unknown) => {
+      // A deadline that fires while the body is read is a failed post, not an empty answer.
+      if (signal?.aborted) throw err;
+      return null;
+    });
   } catch {
+    // A timeout too: the same path as a lost connection.
     return { ok: false, status: 0, error: null, network: true };
   }
-  const json: unknown = await res.json().catch(() => null);
   const obj = (typeof json === 'object' && json !== null ? json : {}) as Record<string, unknown>;
   if (!res.ok) {
     return { ok: false, status: res.status, error: typeof obj.error === 'string' ? obj.error : null };

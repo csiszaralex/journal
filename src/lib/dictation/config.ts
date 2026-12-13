@@ -30,6 +30,25 @@ export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
  */
 export const AUDIO_BITS_PER_SECOND = 64_000;
 
+/** A Scribe transcription that takes longer than this is given up on. */
+export const SCRIBE_TIMEOUT_MS = 120_000;
+
+/**
+ * The Claude correction gets this long, with no retry; past it the raw
+ * transcript is returned (`corrected: false`), as for any other failure.
+ */
+export const CORRECTION_TIMEOUT_MS = 45_000;
+
+/** Room for the upload and the answer around the two steps above. */
+const FINAL_POST_MARGIN_MS = 30_000;
+
+/**
+ * The browser gives up on the final post after this long and keeps the
+ * recording for retry: longer than the server can take (Scribe, then the
+ * correction), so it only fires on a stalled connection.
+ */
+export const FINAL_POST_TIMEOUT_MS = SCRIBE_TIMEOUT_MS + CORRECTION_TIMEOUT_MS + FINAL_POST_MARGIN_MS;
+
 /** Silence at least this long counts as a pause. */
 export const PAUSE_MIN_MS = 700;
 
