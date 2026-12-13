@@ -16,4 +16,17 @@ export const profile: Profile = {
     answerPlaceholder: 'Válaszolj röviden…',
     generate: 'Kérdések generálása',
   },
+
+  historyLink: 'Verzióelőzmények',
+
+  history: {
+    title: 'Profil előzményei',
+    backToProfile: 'Vissza a profilhoz',
+    versionCount: (n) => `${n} verzió`,
+    startedAt: (when) => `Kezdete: ${when}`,
+    modifiedAt: (when) => `Utolsó módosítás: ${when}`,
+    sentToAi: 'Elküldve az AI-nak',
+    unanswered: 'Megválaszolatlan',
+    empty: 'Még nincs profilverzió.',
+  },
 };

@@ -1,5 +1,6 @@
 export const dynamic = 'force-dynamic';
 
+import Link from 'next/link';
 import { requirePageSession } from '@/lib/auth';
 import { ProfileForm } from '@/components/profile/ProfileForm';
 import { getProfileBio, listProfileQa } from '@/db/queries/profile';
@@ -16,6 +17,12 @@ export default async function ProfilePage() {
       <div className='space-y-1'>
         <h1 className='text-xl font-semibold tracking-tight'>{d.profile.title}</h1>
         <p className='text-sm text-muted-foreground'>{d.profile.intro}</p>
+        <Link
+          href='/settings/profile/history'
+          className='inline-block text-xs text-muted-foreground transition-colors hover:text-foreground'
+        >
+          {d.profile.historyLink}
+        </Link>
       </div>
       <ProfileForm initialBio={bio} initialQaItems={qaItems} />
     </div>

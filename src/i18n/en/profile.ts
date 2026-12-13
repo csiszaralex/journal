@@ -36,6 +36,28 @@ export const profile = {
     // Removing a question is `common.deleteQuestion*` — the same dialog the
     // entry form shows over its own questions, so it is written once.
   },
+
+  /** The link on the profile page into the read-only history. */
+  historyLink: 'Version history',
+
+  /** The read-only history page. The version marker is `common.versionLabel`
+   *  and the "Current" badge is `history.version.currentBadge`. */
+  history: {
+    title: 'Profile history',
+    /** Back-link to the profile page, not to the settings index. */
+    backToProfile: 'Back to profile',
+    /** Under the title. Each language writes the whole phrase (inflection). */
+    versionCount: (n: number) => `${n} ${n === 1 ? 'version' : 'versions'}`,
+    /** When the version was first written. */
+    startedAt: (when: string) => `Started ${when}`,
+    /** When the version was last changed. */
+    modifiedAt: (when: string) => `Last modified ${when}`,
+    /** Marks a version an AI call has used; it is frozen from then on. */
+    sentToAi: 'Sent to AI',
+    /** Shown in place of an answer the version has none for. */
+    unanswered: 'Unanswered',
+    empty: 'No profile versions yet.',
+  },
 };
 
 export type Profile = typeof profile;

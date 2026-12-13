@@ -1,13 +1,24 @@
 import { ChevronRightIcon } from "lucide-react";
 
-export type QaReflection = { position: number; question: string; answer: string };
+export type QaReflection = { position: number; question: string; answer: string | null };
 
 /**
  * A version's saved AI questions and answers, collapsed under a "Reflections
  * (N)" summary. No hooks, so both the client EntryCard and the server-rendered
  * history page use it; the caller passes the translated label.
+ *
+ * A pair with no answer (null or empty) shows `unansweredLabel` in place of the
+ * answer when the caller passes one; without it the answer renders as before.
  */
-export function QaReflections({ pairs, label }: { pairs: QaReflection[]; label: string }) {
+export function QaReflections({
+  pairs,
+  label,
+  unansweredLabel,
+}: {
+  pairs: QaReflection[];
+  label: string;
+  unansweredLabel?: string;
+}) {
   if (pairs.length === 0) return null;
   return (
     <details className="group/qa">
@@ -21,7 +32,11 @@ export function QaReflections({ pairs, label }: { pairs: QaReflection[]; label: 
         {pairs.map((qa) => (
           <div key={qa.position} className="rounded-md border border-muted/60 bg-muted/10 p-3">
             <p className="mb-1 text-sm text-muted-foreground">{qa.question}</p>
-            <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">{qa.answer}</p>
+            {unansweredLabel && !qa.answer ? (
+              <p className="text-sm italic text-muted-foreground">{unansweredLabel}</p>
+            ) : (
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">{qa.answer}</p>
+            )}
           </div>
         ))}
       </div>
