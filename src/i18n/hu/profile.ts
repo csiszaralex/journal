@@ -26,6 +26,7 @@ export const profile: Profile = {
     startedAt: (when) => `Kezdete: ${when}`,
     modifiedAt: (when) => `Utolsó módosítás: ${when}`,
     sentToAi: 'Elküldve az AI-nak',
+    qaCount: (n) => `Kérdések és válaszok (${n})`,
     unanswered: 'Megválaszolatlan',
     empty: 'Még nincs profilverzió.',
   },

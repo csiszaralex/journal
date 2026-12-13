@@ -55,14 +55,14 @@ export default async function ProfileHistoryPage() {
               </p>
 
               {version.bio && (
-                <p className="line-clamp-4 whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">
                   {version.bio}
                 </p>
               )}
 
               <QaReflections
                 pairs={version.qa}
-                label={d.entry.card.reflections(version.qa.length)}
+                label={t.qaCount(version.qa.length)}
                 unansweredLabel={t.unanswered}
               />
             </div>

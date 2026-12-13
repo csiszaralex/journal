@@ -54,6 +54,8 @@ export const profile = {
     modifiedAt: (when: string) => `Last modified ${when}`,
     /** Marks a version an AI call has used; it is frozen from then on. */
     sentToAi: 'Sent to AI',
+    /** The label over a version's questions and answers; `qa.heading` plus the count. */
+    qaCount: (n: number) => `Questions and answers (${n})`,
     /** Shown in place of an answer the version has none for. */
     unanswered: 'Unanswered',
     empty: 'No profile versions yet.',
