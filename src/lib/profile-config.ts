@@ -13,3 +13,10 @@ export const PROFILE_BIO_MAX_LENGTH = 10000;
 
 /** How many questions one generation asks the model for. */
 export const PROFILE_QUESTIONS_PER_GENERATION = { min: 3, max: 5 } as const;
+
+/**
+ * How long the latest profile version keeps absorbing edits, in ms, counted
+ * from its last modification. Edits inside it update that version in place
+ * (unless an AI call locked it); later ones start a new version.
+ */
+export const PROFILE_VERSION_WINDOW_MS = 10 * 60_000;

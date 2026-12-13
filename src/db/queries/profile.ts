@@ -1,19 +1,84 @@
-import { asc, eq, max } from 'drizzle-orm';
-import { db } from '../client';
-import { appSettings, userProfileQa } from '../schema';
+import { createId } from '@paralleldrive/cuid2';
+import { and, asc, desc, eq, isNull, max } from 'drizzle-orm';
+import { db, type Tx } from '../client';
+import { appSettings, profileVersions, userProfileQa } from '../schema';
+import {
+  decideSnapshot,
+  type ProfileQaSnapshot,
+  type ProfileSnapshot,
+  type ProfileVersion,
+} from '@/lib/profile-versions';
 
 const PROFILE_BIO_KEY = 'user_profile_bio';
 
-export function getProfileBio(): string {
-  const row = db.select().from(appSettings).where(eq(appSettings.key, PROFILE_BIO_KEY)).get();
+
+function readProfileBio(tx: Tx | typeof db): string {
+  const row = tx.select().from(appSettings).where(eq(appSettings.key, PROFILE_BIO_KEY)).get();
   return row?.value ?? '';
 }
 
-export function setProfileBio(bio: string): void {
-  db.insert(appSettings)
-    .values({ key: PROFILE_BIO_KEY, value: bio })
-    .onConflictDoUpdate({ target: appSettings.key, set: { value: bio } })
+export function getProfileBio(): string {
+  return readProfileBio(db);
+}
+
+function toProfileVersion(row: typeof profileVersions.$inferSelect): ProfileVersion {
+  return { ...row, qa: JSON.parse(row.qa) as ProfileQaSnapshot[] };
+}
+
+function latestVersionRow(tx: Tx | typeof db) {
+  return tx.select().from(profileVersions).orderBy(desc(profileVersions.version_number)).limit(1).get();
+}
+
+/**
+ * Records the profile as it stands inside `tx` (after its write) as a version:
+ * updates the latest one or adds one, as decideSnapshot says. Runs in the
+ * write's transaction, so a write never lands without its snapshot.
+ */
+function snapshotProfile(tx: Tx, now: number): void {
+  const next: ProfileSnapshot = {
+    bio: readProfileBio(tx),
+    qa: tx
+      .select({
+        position: userProfileQa.position,
+        question: userProfileQa.question,
+        answer: userProfileQa.answer,
+      })
+      .from(userProfileQa)
+      .orderBy(asc(userProfileQa.position))
+      .all(),
+  };
+  const latestRow = latestVersionRow(tx);
+  const latest = latestRow ? toProfileVersion(latestRow) : null;
+  const decision = decideSnapshot(latest, next, now);
+  if (decision === 'skip') return;
+  const content = { bio: next.bio, qa: JSON.stringify(next.qa) };
+  if (decision === 'update' && latest) {
+    tx.update(profileVersions)
+      .set({ ...content, updated_at: now })
+      .where(eq(profileVersions.id, latest.id))
+      .run();
+    return;
+  }
+  tx.insert(profileVersions)
+    .values({
+      id: createId(),
+      version_number: (latest?.version_number ?? 0) + 1,
+      ...content,
+      created_at: now,
+      updated_at: now,
+      locked_at: null,
+    })
     .run();
+}
+
+export function setProfileBio(bio: string): void {
+  db.transaction((tx) => {
+    tx.insert(appSettings)
+      .values({ key: PROFILE_BIO_KEY, value: bio })
+      .onConflictDoUpdate({ target: appSettings.key, set: { value: bio } })
+      .run();
+    snapshotProfile(tx, Date.now());
+  });
 }
 
 export type ProfileQaItem = {
@@ -30,29 +95,60 @@ export function listProfileQa(): ProfileQaItem[] {
 
 export function insertProfileQaItems(questions: string[]): void {
   if (questions.length === 0) return;
-  const maxRow = db
-    .select({ maxPos: max(userProfileQa.position) })
-    .from(userProfileQa)
-    .get();
-  const startPos = (maxRow?.maxPos ?? -1) + 1;
-  const now = Date.now();
-  db.insert(userProfileQa)
-    .values(
-      questions.map((q, i) => ({
-        question: q,
-        answer: null,
-        position: startPos + i,
-        created_at: now,
-      })),
-    )
-    .run();
+  db.transaction((tx) => {
+    const maxRow = tx
+      .select({ maxPos: max(userProfileQa.position) })
+      .from(userProfileQa)
+      .get();
+    const startPos = (maxRow?.maxPos ?? -1) + 1;
+    const now = Date.now();
+    tx.insert(userProfileQa)
+      .values(
+        questions.map((q, i) => ({
+          question: q,
+          answer: null,
+          position: startPos + i,
+          created_at: now,
+        })),
+      )
+      .run();
+    snapshotProfile(tx, now);
+  });
 }
 
 export function updateProfileQaAnswer(id: number, answer: string): void {
-  db.update(userProfileQa).set({ answer }).where(eq(userProfileQa.id, id)).run();
+  db.transaction((tx) => {
+    tx.update(userProfileQa).set({ answer }).where(eq(userProfileQa.id, id)).run();
+    snapshotProfile(tx, Date.now());
+  });
 }
 
 export function deleteProfileQaItem(id: number): void {
-  db.delete(userProfileQa).where(eq(userProfileQa.id, id)).run();
+  db.transaction((tx) => {
+    tx.delete(userProfileQa).where(eq(userProfileQa.id, id)).run();
+    snapshotProfile(tx, Date.now());
+  });
 }
 
+/**
+ * Locks the latest profile version (an AI call is about to send it), so no
+ * later write changes it, and returns it. A version already locked keeps its
+ * first lock time. Returns null when the profile has no version; never creates one.
+ */
+export function lockCurrentProfileVersion(now: number = Date.now()): ProfileVersion | null {
+  return db.transaction((tx) => {
+    const row = latestVersionRow(tx);
+    if (!row) return null;
+    if (row.locked_at !== null) return toProfileVersion(row);
+    tx.update(profileVersions)
+      .set({ locked_at: now })
+      .where(and(eq(profileVersions.id, row.id), isNull(profileVersions.locked_at)))
+      .run();
+    return toProfileVersion({ ...row, locked_at: now });
+  });
+}
+
+/** Every profile version, newest first. */
+export function listProfileVersions(): ProfileVersion[] {
+  return db.select().from(profileVersions).orderBy(desc(profileVersions.version_number)).all().map(toProfileVersion);
+}

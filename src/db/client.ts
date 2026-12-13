@@ -14,6 +14,8 @@ sqlite.pragma("foreign_keys = ON");
 
 export const db = drizzle(sqlite, { schema });
 export type DB = typeof db;
+/** The handle a `db.transaction` callback receives. */
+export type Tx = Parameters<Parameters<DB["transaction"]>[0]>[0];
 
 // Run pending migrations on startup — safe to call repeatedly (no-op if up to date).
 //

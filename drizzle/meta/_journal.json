@@ -169,6 +169,20 @@
       "when": 1797027189706,
       "tag": "0023_slim_slipstream",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1797192186536,
+      "tag": "0024_naive_weapon_omega",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1797192187844,
+      "tag": "0025_seed_profile_versions",
+      "breakpoints": true
     }
   ]
 }

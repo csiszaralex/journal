@@ -4,7 +4,7 @@ import { and, desc, eq, gte, inArray, isNotNull, isNull, lte, ne, sql } from 'dr
 import { z } from 'zod';
 import { daysAgoInAppTZ, daysBetweenISO, journalToday } from '@/lib/date';
 import { currentStreak, longestStreak } from '@/lib/streak';
-import { db } from '../client';
+import { db, type Tx } from '../client';
 import {
   emotions,
   entries,
@@ -15,7 +15,6 @@ import {
   tags,
 } from '../schema';
 
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 export type QAPairInput = { position: number; question: string; answer: string };
 
