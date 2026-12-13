@@ -29,6 +29,12 @@ export interface DictationControls {
   onStop(): void;
   onRetry(): void;
   onDismiss(): void;
+  /**
+   * Listens to the smoothed input level (0..1, about every 50 ms while
+   * recording, then a final 0). Outside React state so a level update does not
+   * re-render the field; returns the unsubscribe function.
+   */
+  subscribeLevel(listener: (level: number) => void): () => void;
 }
 
 export interface UseDictationField {
@@ -118,9 +124,22 @@ export function useDictationField({ value, onChange, targetRef, maxLength }: Use
     [correction, d, maxLength, onChange, placeCursor, selection],
   );
 
+  const levelListeners = useRef(new Set<(level: number) => void>());
+  const subscribeLevel = useCallback((listener: (level: number) => void) => {
+    const listeners = levelListeners.current;
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  }, []);
+  const onLevel = useCallback((level: number) => {
+    for (const listener of levelListeners.current) listener(level);
+  }, []);
+
   const { state, elapsedMs, previewText, error, start, stop, retry, dismiss, supported } = useDictation({
     preview,
     onFinal,
+    onLevel,
   });
 
   useEffect(() => {
@@ -153,6 +172,6 @@ export function useDictationField({ value, onChange, targetRef, maxLength }: Use
     locked,
     display,
     previewText,
-    controls: { state, elapsedMs, onStart, onStop: stop, onRetry, onDismiss: dismiss },
+    controls: { state, elapsedMs, onStart, onStop: stop, onRetry, onDismiss: dismiss, subscribeLevel },
   };
 }

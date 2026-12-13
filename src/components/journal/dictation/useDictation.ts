@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useI18n } from '@/i18n/provider';
 import { AUDIO_BITS_PER_SECOND, MAX_RECORDING_MS, MAX_UPLOAD_BYTES } from '@/lib/dictation/config';
+import { normalizeLevel, smoothLevel } from '@/lib/dictation/level';
 import { createPauseDetector, type PauseDetector } from '@/lib/dictation/pauses';
 
 export type DictationState = 'idle' | 'recording' | 'transcribing' | 'failed';
@@ -16,6 +17,12 @@ export type DictationState = 'idle' | 'recording' | 'transcribing' | 'failed';
 export interface UseDictationOptions {
   preview: boolean;
   onFinal: (text: string, corrected: boolean) => void;
+  /**
+   * The smoothed input level, 0..1, about every TICK_MS while recording and
+   * a final 0 when the recording ends. A callback and not state on purpose:
+   * a state update at that rate would re-render the whole field.
+   */
+  onLevel?: (level: number) => void;
 }
 
 export interface UseDictation {
@@ -32,7 +39,7 @@ export interface UseDictation {
   supported: boolean;
 }
 
-/** How often the input level is sampled and fed to the pause detector. */
+/** How often the input level is sampled, fed to the pause detector and reported to onLevel. */
 const TICK_MS = 50;
 
 /** In order of preference; the upload's filename extension follows the chosen type. */
@@ -151,7 +158,7 @@ interface Session {
   discard: boolean;
 }
 
-export function useDictation({ preview, onFinal }: UseDictationOptions): UseDictation {
+export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions): UseDictation {
   const d = useI18n();
   const supported = useSyncExternalStore(noSubscription, isSupported, () => false);
 
@@ -174,9 +181,11 @@ export function useDictation({ preview, onFinal }: UseDictationOptions): UseDict
 
   // The latest callback and dictionary, for answers that arrive after a re-render.
   const onFinalRef = useRef(onFinal);
+  const onLevelRef = useRef(onLevel);
   const dRef = useRef(d);
   useEffect(() => {
     onFinalRef.current = onFinal;
+    onLevelRef.current = onLevel;
     dRef.current = d;
   });
 
@@ -191,6 +200,7 @@ export function useDictation({ preview, onFinal }: UseDictationOptions): UseDict
   const release = useCallback(
     (session: Session) => {
       clearInterval(session.interval);
+      onLevelRef.current?.(0);
       for (const track of session.stream.getTracks()) track.stop();
       void session.audio?.close().catch(() => {});
       if (sessionRef.current === session) sessionRef.current = null;
@@ -297,13 +307,16 @@ export function useDictation({ preview, onFinal }: UseDictationOptions): UseDict
     // the tap's user activation still holds: iOS Safari starts a context made
     // later suspended and refuses resume() outside a gesture, so the analyser
     // would read silence and the preview would never cut. The microphone
-    // source is connected after getUserMedia.
+    // source is connected after getUserMedia. The context is made with the
+    // preview off too: the waveform needs it. Without a preview its failure
+    // costs only the waveform; with one, the preview cannot work, so it is a
+    // failed start.
     let audio: AudioContext | null = null;
-    if (preview) {
-      try {
-        audio = new AudioContext();
-        void audio.resume().catch(() => {});
-      } catch {
+    try {
+      audio = new AudioContext();
+      void audio.resume().catch(() => {});
+    } catch {
+      if (preview) {
         startingRef.current = false;
         releaseOwner();
         setError(dRef.current.dictation.startFailed);
@@ -370,10 +383,11 @@ export function useDictation({ preview, onFinal }: UseDictationOptions): UseDict
         analyser = audio.createAnalyser();
         analyser.fftSize = 2048;
         audio.createMediaStreamSource(stream).connect(analyser);
-        detector = createPauseDetector();
+        if (preview) detector = createPauseDetector();
       }
       const samples = analyser ? new Float32Array(analyser.fftSize) : null;
 
+      let level = 0;
       const startedAt = performance.now();
       interval = setInterval(() => {
         const elapsed = performance.now() - startedAt;
@@ -382,7 +396,11 @@ export function useDictation({ preview, onFinal }: UseDictationOptions): UseDict
           stop();
           return;
         }
-        if (analyser && samples && detector && session.chunk && detector.feed(elapsed, levelDbfs(analyser, samples))) {
+        if (!analyser || !samples) return;
+        const dbfs = levelDbfs(analyser, samples);
+        level = smoothLevel(level, normalizeLevel(dbfs));
+        onLevelRef.current?.(level);
+        if (detector && session.chunk && detector.feed(elapsed, dbfs)) {
           session.chunk.recorder.stop();
           session.chunk = startChunk(stream, format, generation);
         }

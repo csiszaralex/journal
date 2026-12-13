@@ -31,3 +31,19 @@ export const CHUNK_MIN_MS = 5_000;
 
 /** Below this level (dBFS) the input counts as silence. */
 export const SILENCE_DBFS = -35;
+
+/**
+ * The level meter (the waveform strip while recording) maps dBFS to 0..1 between these
+ * two. The floor is SILENCE_DBFS: what the pause detector calls silence is
+ * where the bars are at their minimum, so the two never disagree about "quiet".
+ */
+export const LEVEL_FLOOR_DBFS = SILENCE_DBFS;
+
+/** At or above this level (dBFS) a bar is at full height. Close speech sits well under 0 dBFS, so the top is lower than that. */
+export const LEVEL_CEILING_DBFS = -15;
+
+/** Smoothing per level sample: the share of the distance to a louder target that is covered (fast attack). */
+export const LEVEL_ATTACK = 0.6;
+
+/** Smoothing per level sample: the share of the distance to a quieter target that is covered (slower release). */
+export const LEVEL_RELEASE = 0.15;
