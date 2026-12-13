@@ -2,13 +2,13 @@ export const dynamic = 'force-dynamic';
 
 import { logAudit } from '@/db/queries/audit';
 import { getBooleanSetting } from '@/db/queries/settings';
-import { getDict, getLocale } from '@/i18n/request';
+import { getDict } from '@/i18n/request';
 import { getAnthropicClient } from '@/lib/ai/anthropic';
 import { askStructured } from '@/lib/ai/ask';
 import { askOptionsFor, QUESTIONS_MODEL } from '@/lib/ai/model-config';
 import { transcriptCorrectionRequest } from '@/lib/ai/prompts/transcript';
 import { withSession } from '@/lib/api-route';
-import { DICTATION_CORRECTION, MAX_UPLOAD_BYTES } from '@/lib/dictation/config';
+import { DICTATION_CORRECTION, DICTATION_LANGUAGE, MAX_UPLOAD_BYTES } from '@/lib/dictation/config';
 import { transcribe } from '@/lib/dictation/scribe';
 import { limitDictation } from '@/lib/rate-limit';
 import { NextResponse } from 'next/server';
@@ -75,7 +75,7 @@ export const POST = withSession(
     if (file.size > MAX_UPLOAD_BYTES) return tooLarge(mode, file.size);
 
     const bytes = file.size;
-    const result = await transcribe(file, file.name || 'recording.webm', await getLocale());
+    const result = await transcribe(file, file.name || 'recording.webm', DICTATION_LANGUAGE);
     if (!result.ok) {
       logAudit('dictation.transcribe', {
         mode,

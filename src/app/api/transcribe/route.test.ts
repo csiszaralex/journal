@@ -10,6 +10,8 @@ import { DICTATION_CORRECTION, MAX_UPLOAD_BYTES } from '@/lib/dictation/config';
 const create = vi.fn();
 const transcribe = vi.fn();
 vi.mock('@/lib/auth', () => ({ auth: async () => ({ user: { id: 'u1' } }) }));
+// The UI language is English here, so the test below proves the speech
+// language does not follow it.
 vi.mock('@/i18n/request', () => ({
   getDict: async () => dictionaryFor('en'),
   getLocale: async () => 'en',
@@ -68,7 +70,7 @@ describe('POST /api/transcribe', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ text: 'fixed', corrected: true });
     expect(create.mock.calls[0][0].messages).toEqual([{ role: 'user', content: 'raw' }]);
-    expect(transcribe).toHaveBeenCalledWith(expect.any(Blob), 'chunk.webm', 'en');
+    expect(transcribe).toHaveBeenCalledWith(expect.any(Blob), 'chunk.webm', 'hu');
     expect(lastAudit()).toMatchObject({
       event: 'dictation.transcribe',
       metadata: { mode: 'final', bytes: 5, success: true, corrected: true, chars: 5 },

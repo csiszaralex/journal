@@ -9,6 +9,13 @@ export const DICTATION_CORRECTION: BooleanSetting = { key: 'dictation_correction
 /** Show the raw transcript of each chunk while dictating. */
 export const DICTATION_PREVIEW: BooleanSetting = { key: 'dictation_preview', default: true };
 
+/**
+ * The language Scribe is told the speech is in, whatever the UI language. The
+ * owner dictates Hungarian with English words mixed in, and the comparison in
+ * `scripts/stt-compare/` that chose Scribe was measured with `hu`.
+ */
+export const DICTATION_LANGUAGE = 'hu';
+
 /** A recording stops by itself after this long. */
 export const MAX_RECORDING_MS = 600_000;
 

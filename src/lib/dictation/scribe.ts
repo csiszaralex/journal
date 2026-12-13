@@ -5,7 +5,6 @@
 // `scripts/stt-compare/`. Nothing else is sent.
 
 import { env } from '@/env';
-import type { Locale } from '@/i18n/locales';
 
 const SCRIBE_URL = 'https://api.elevenlabs.io/v1/speech-to-text';
 
@@ -26,7 +25,7 @@ const QUOTA_BODY = /quota|credit/i;
 /** A transcription that takes longer than this is given up on. */
 const TIMEOUT_MS = 120_000;
 
-export async function transcribe(audio: Blob, filename: string, language: Locale): Promise<ScribeResult> {
+export async function transcribe(audio: Blob, filename: string, language: string): Promise<ScribeResult> {
   const key = env.ELEVENLABS_API_KEY;
   if (!key) return { ok: false, reason: 'not-configured' };
 
