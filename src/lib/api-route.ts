@@ -49,6 +49,8 @@ type WithSessionOptions = {
    * the throttle actually fires.
    */
   limitMessage?: (d: Dictionary) => string;
+  /** The route takes an upload, so a multipart body passes the write guard too. */
+  multipart?: boolean;
 };
 
 /**
@@ -56,10 +58,10 @@ type WithSessionOptions = {
  * Reads that change nothing are not checked. POST /api/sync calls this too and
  * wraps the message in its own body shape.
  */
-export async function refusedWrite(req: NextRequest): Promise<string | null> {
+export async function refusedWrite(req: NextRequest, { multipart = false } = {}): Promise<string | null> {
   if (req.method === 'GET' || req.method === 'HEAD') return null;
   const appOrigin = configuredAppOrigin()?.origin ?? req.nextUrl.origin;
-  if (refuseWrite(req, appOrigin) === null) return null;
+  if (refuseWrite(req, appOrigin, { multipart }) === null) return null;
   return (await getDict()).errors.api.writeRefused;
 }
 
@@ -81,7 +83,7 @@ export function withSession(
   options: WithSessionOptions = {},
 ): (req: NextRequest) => Promise<Response> {
   return async (req) => {
-    const refused = await refusedWrite(req);
+    const refused = await refusedWrite(req, { multipart: options.multipart });
     if (refused) return NextResponse.json({ error: refused }, { status: 403 });
 
     const session = await auth();

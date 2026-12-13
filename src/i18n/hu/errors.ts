@@ -29,6 +29,11 @@ export const errors: Errors = {
 
     aiBadResponse: 'AI hibás választ adott',
 
+    dictationTooLarge: 'A felvétel túl hosszú.',
+    dictationNotConfigured: 'A diktálás nincs beállítva a szerveren.',
+    dictationQuota: 'Elfogyott a havi diktálási keret.',
+    dictationFailed: 'Nem sikerült leírni a felvételt. Próbáld újra.',
+
     invalidSubscription: 'Érvénytelen feliratkozás',
     missingEndpoint: 'Hiányzik a végpont',
 

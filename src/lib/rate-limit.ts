@@ -138,6 +138,16 @@ export function limitAi(userId: string): RateLimitResult {
   return rateLimit(`ai:${userId}`, { limit: 1, windowMs: 5_000 });
 }
 
+/**
+ * Dictation uploads: 30 per minute per user. A recording is sent in chunks
+ * (every pause), so this is roomy for one person dictating and still caps what
+ * a stolen session could spend on the transcription account. A breach is
+ * audit-logged, once per window.
+ */
+export function limitDictation(userId: string): RateLimitResult {
+  return rateLimit(`dictation:${userId}`, { limit: 30, windowMs: 60_000, event: 'dictation.rate_limited' });
+}
+
 // What a throttled AI route says used to live here, as a Hungarian constant.
 // It is now `errors.api.tooFast` in the dictionary, which the three routes hand
 // to `withSession` as their `limitMessage`. This module stays free of the

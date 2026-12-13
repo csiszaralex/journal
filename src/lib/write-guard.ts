@@ -18,8 +18,16 @@ export type WriteRefusal = 'cross-origin' | 'not-json';
  *
  * Requiring a JSON body as well means a cross-origin page could not send one
  * without a CORS preflight, which this app never answers.
+ *
+ * A route that takes an upload says `multipart: true`. A multipart body is a
+ * "simple" content type, so the preflight argument no longer holds for it and
+ * the Sec-Fetch-Site / Origin check above is the whole defence there.
  */
-export function refuseWrite(req: Request, appOrigin: string): WriteRefusal | null {
+export function refuseWrite(
+  req: Request,
+  appOrigin: string,
+  { multipart = false }: { multipart?: boolean } = {},
+): WriteRefusal | null {
   const fetchSite = req.headers.get('sec-fetch-site');
   const origin = req.headers.get('origin');
   if (fetchSite !== null) {
@@ -29,6 +37,8 @@ export function refuseWrite(req: Request, appOrigin: string): WriteRefusal | nul
   }
 
   const contentType = req.headers.get('content-type') ?? '';
-  if (!contentType.toLowerCase().startsWith('application/json')) return 'not-json';
+  const type = contentType.toLowerCase();
+  if (multipart && type.startsWith('multipart/form-data')) return null;
+  if (!type.startsWith('application/json')) return 'not-json';
   return null;
 }

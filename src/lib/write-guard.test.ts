@@ -41,4 +41,33 @@ describe('refuseWrite', () => {
     ).toBe('not-json');
     expect(post({ 'sec-fetch-site': 'same-origin' })).toBe('not-json');
   });
+
+  describe('with multipart allowed', () => {
+    const upload = (headers: Record<string, string>) =>
+      refuseWrite(new Request(`${APP}/api/x`, { method: 'POST', headers }), APP, { multipart: true });
+
+    it('lets a same-origin multipart write through', () => {
+      expect(
+        upload({ 'sec-fetch-site': 'same-origin', 'content-type': 'multipart/form-data; boundary=x' }),
+      ).toBeNull();
+    });
+
+    it('refuses a same-origin multipart write when the route did not opt in', () => {
+      expect(
+        post({ 'sec-fetch-site': 'same-origin', 'content-type': 'multipart/form-data; boundary=x' }),
+      ).toBe('not-json');
+    });
+
+    it('still refuses a cross-site multipart write', () => {
+      expect(
+        upload({ 'sec-fetch-site': 'cross-site', 'content-type': 'multipart/form-data; boundary=x' }),
+      ).toBe('cross-origin');
+    });
+
+    it('still refuses other body types', () => {
+      expect(
+        upload({ 'sec-fetch-site': 'same-origin', 'content-type': 'application/x-www-form-urlencoded' }),
+      ).toBe('not-json');
+    });
+  });
 });

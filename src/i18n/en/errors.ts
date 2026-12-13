@@ -73,6 +73,12 @@ export const errors = {
      *  AI routes. */
     aiBadResponse: 'The AI gave an invalid answer',
 
+    /** POST /api/transcribe. */
+    dictationTooLarge: 'The recording is too long.',
+    dictationNotConfigured: 'Dictation is not set up on the server.',
+    dictationQuota: "This month's dictation allowance is used up.",
+    dictationFailed: 'The recording could not be transcribed. Try again.',
+
     /** The subscribe and unsubscribe routes' rejected payloads. */
     invalidSubscription: 'Invalid subscription',
     missingEndpoint: 'Missing endpoint',
