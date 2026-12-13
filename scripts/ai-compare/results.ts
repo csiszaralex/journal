@@ -4,6 +4,7 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { AiAnswer, AiRequest, AskOptions } from '@/lib/ai/ask';
+import { claudeCostUsd } from '@/lib/ai-log/pricing';
 import type { Fixture } from './fixtures';
 
 export const RESULTS_DIR = 'docs/ai-compare/results';
@@ -63,29 +64,16 @@ export function spentSoFar(except?: string): number {
 export type Usage = Omit<AiAnswer<AiRequest['output']>['usage'], 'cache_read_input_tokens' | 'cache_creation_input_tokens'> &
   Partial<Pick<AiAnswer<AiRequest['output']>['usage'], 'cache_read_input_tokens' | 'cache_creation_input_tokens'>>;
 
-/** USD per million tokens, the published prices on 2026-12-11; cache writes
- *  at the 5-minute rate, which is what `cache_control: ephemeral` buys. */
-const PRICES: Record<string, { input: number; cacheWrite: number; cacheRead: number; output: number }> = {
-  'claude-sonnet-4-6': { input: 3, cacheWrite: 3.75, cacheRead: 0.3, output: 15 },
-  'claude-sonnet-5-5': { input: 2, cacheWrite: 2.5, cacheRead: 0.1, output: 10 },
-  'claude-opus-5-5': { input: 4, cacheWrite: 5, cacheRead: 0.2, output: 20 },
-};
-
-function priceOf(model: string) {
-  const price = PRICES[model];
-  if (!price) throw new Error(`No price for ${model}`);
-  return price;
-}
-
-/** What the call cost, as billed. */
+/** What the call cost, as billed, by the app's price table. A model without a
+ *  price stops the script rather than counting as free. */
 export function costOf(model: string, usage: Usage): number {
-  const p = priceOf(model);
-  const read = usage.cache_read_input_tokens ?? 0;
-  const written = usage.cache_creation_input_tokens ?? 0;
-  return (
-    (usage.input_tokens * p.input + written * p.cacheWrite + read * p.cacheRead + usage.output_tokens * p.output) /
-    1_000_000
-  );
+  const cost = claudeCostUsd(model, {
+    ...usage,
+    cache_read_input_tokens: usage.cache_read_input_tokens ?? 0,
+    cache_creation_input_tokens: usage.cache_creation_input_tokens ?? 0,
+  });
+  if (cost === null) throw new Error(`No price for ${model}`);
+  return cost;
 }
 
 /**

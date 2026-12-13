@@ -1,0 +1,165 @@
+// The logging layer: the app's model and transcription calls go through these
+// two functions, which make the call and write one `ai_calls` row for it.
+// `askStructured` and `transcribe` stay free of the database, so the scripts
+// (scripts/ai-compare, scripts/stt-compare) call them directly, unlogged.
+//
+// A failure to write the row never fails the call: it is caught and reported
+// by its error name only. Nothing here writes a prompt or an answer to the
+// console.
+
+import type Anthropic from '@anthropic-ai/sdk';
+import type { z } from 'zod';
+import { recordAiCall, type NewAiCall } from '@/db/queries/ai-calls';
+import { askStructured, type AiAnswer, type AiRequest, type AskOptions } from '@/lib/ai/ask';
+import { SCRIBE_MODEL, transcribe, type ScribeResult } from '@/lib/dictation/scribe';
+import type { AiFeature } from './features';
+import { compressPrompt, type PromptRef } from './placeholders';
+import { claudeCostUsd, scribeCost } from './pricing';
+
+export type { AiFeature } from './features';
+
+/** The columns a call leaves empty unless it fills them. */
+const EMPTY = {
+  system: null,
+  user_text: null,
+  placeholders: false,
+  response_text: null,
+  stop_reason: null,
+  input_tokens: null,
+  output_tokens: null,
+  cache_read_tokens: null,
+  cache_write_tokens: null,
+  thinking_tokens: null,
+  audio_ms: null,
+  audio_bytes: null,
+  cost_usd: null,
+  credits: null,
+  meta: null,
+} satisfies Partial<NewAiCall>;
+
+/** Builds and writes the row; building is inside the guard too, so a bug in
+ *  it (compression, cost) cannot fail the call either. */
+function record(row: () => NewAiCall): void {
+  try {
+    recordAiCall(row());
+  } catch (err) {
+    console.error('[ai-log]', err instanceof Error ? err.name : 'exception');
+  }
+}
+
+/** The user message with placeholders, or as sent if compression throws, so
+ *  the row is still written. */
+function compressedOrRaw(text: string, refs: PromptRef[]): { stored: string; placeholders: boolean } {
+  try {
+    return compressPrompt(text, refs);
+  } catch (err) {
+    console.error('[ai-log]', err instanceof Error ? err.name : 'exception');
+    return { stored: text, placeholders: false };
+  }
+}
+
+function metaJson(meta: Record<string, unknown> | undefined): string | null {
+  return meta && Object.keys(meta).length > 0 ? JSON.stringify(meta) : null;
+}
+
+/**
+ * `askStructured`, logged. `refs` name the stored texts the prompt quotes, so
+ * the user message is stored with placeholders (see placeholders.ts); `meta`
+ * is route detail kept on the row. What `askStructured` throws is rethrown
+ * after the row is written.
+ */
+export async function askLogged<Output extends z.ZodObject>(
+  feature: AiFeature,
+  client: Anthropic,
+  model: string,
+  request: AiRequest<Output>,
+  options: AskOptions,
+  extra: { refs?: PromptRef[]; meta?: Record<string, unknown> } = {},
+): Promise<AiAnswer<Output>> {
+  const startedAt = Date.now();
+  const base = () => {
+    const user = compressedOrRaw(request.user, extra.refs ?? []);
+    return {
+      ...EMPTY,
+      provider: 'anthropic',
+      model,
+      feature,
+      started_at: startedAt,
+      duration_ms: Date.now() - startedAt,
+      system: request.system,
+      user_text: user.stored,
+      placeholders: user.placeholders,
+      meta: metaJson(extra.meta),
+    } as const;
+  };
+
+  let answer: AiAnswer<Output>;
+  try {
+    answer = await askStructured(client, model, request, options);
+  } catch (err) {
+    record(() => ({ ...base(), outcome: err instanceof Error ? err.name : 'exception' }));
+    throw err;
+  }
+
+  const { usage } = answer;
+  record(() => ({
+    ...base(),
+    outcome: answer.ok ? 'ok' : answer.error,
+    response_text: answer.text,
+    stop_reason: answer.stopReason,
+    input_tokens: usage.input_tokens,
+    output_tokens: usage.output_tokens,
+    cache_read_tokens: usage.cache_read_input_tokens,
+    cache_write_tokens: usage.cache_creation_input_tokens,
+    thinking_tokens: usage.thinking_tokens,
+    cost_usd: claudeCostUsd(model, usage),
+  }));
+  return answer;
+}
+
+/** `transcribe`, logged. The audio itself is never stored, only its length
+ *  and size. `not-configured` writes no row: no request was sent. */
+export async function transcribeLogged(
+  feature: 'dictation-preview' | 'dictation-final',
+  audio: Blob,
+  filename: string,
+  language: string,
+): Promise<ScribeResult> {
+  const startedAt = Date.now();
+  const result = await transcribe(audio, filename, language);
+  if (!result.ok && result.reason === 'not-configured') return result;
+  const durationMs = Date.now() - startedAt;
+  const base = {
+    ...EMPTY,
+    provider: 'elevenlabs',
+    model: SCRIBE_MODEL,
+    feature,
+    started_at: startedAt,
+    duration_ms: durationMs,
+    audio_bytes: audio.size,
+  } as const;
+
+  if (result.ok) {
+    record(() => {
+      const cost = scribeCost(result.audioMs);
+      return {
+        ...base,
+        outcome: 'ok',
+        response_text: result.text,
+        audio_ms: result.audioMs,
+        credits: cost.credits,
+        cost_usd: cost.usd,
+      };
+    });
+  } else {
+    record(() => ({
+      ...base,
+      outcome: result.reason,
+      meta: metaJson({
+        ...(result.status !== undefined && { status: result.status }),
+        ...(result.error !== undefined && { error: result.error }),
+      }),
+    }));
+  }
+  return result;
+}

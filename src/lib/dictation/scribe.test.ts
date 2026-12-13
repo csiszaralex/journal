@@ -31,9 +31,14 @@ describe('transcribe', () => {
     expect(form.get('file')).toBeInstanceOf(Blob);
   });
 
-  it('returns the text', async () => {
+  it('returns the text and the audio length', async () => {
+    fetchMock.mockResolvedValue(Response.json({ text: 'Szia', audio_duration_secs: 12.5 }));
+    expect(await transcribe(audio, 'a.webm', 'hu')).toEqual({ ok: true, text: 'Szia', audioMs: 12_500 });
+  });
+
+  it('leaves the audio length unknown when the answer does not give it', async () => {
     fetchMock.mockResolvedValue(Response.json({ text: 'Szia' }));
-    expect(await transcribe(audio, 'a.webm', 'hu')).toEqual({ ok: true, text: 'Szia' });
+    expect(await transcribe(audio, 'a.webm', 'hu')).toEqual({ ok: true, text: 'Szia', audioMs: null });
   });
 
   it('is not configured without a key, and sends nothing', async () => {
@@ -67,9 +72,9 @@ describe('transcribe', () => {
     expect(await transcribe(audio, 'a.webm', 'en')).toEqual({ ok: false, reason: 'failed', status: 500 });
   });
 
-  it('reports a timeout as failed without a status', async () => {
+  it('reports a timeout as failed without a status, naming the error', async () => {
     fetchMock.mockRejectedValue(new DOMException('timed out', 'TimeoutError'));
-    expect(await transcribe(audio, 'a.webm', 'en')).toEqual({ ok: false, reason: 'failed' });
+    expect(await transcribe(audio, 'a.webm', 'en')).toEqual({ ok: false, reason: 'failed', error: 'TimeoutError' });
   });
 
   it('gives the request a timeout signal', async () => {
@@ -83,8 +88,13 @@ describe('transcribe', () => {
     expect(await transcribe(audio, 'a.webm', 'en')).toEqual({ ok: false, reason: 'failed', status: 500 });
   });
 
-  it('reports a thrown fetch as failed without a status', async () => {
-    fetchMock.mockRejectedValue(new Error('network'));
-    expect(await transcribe(audio, 'a.webm', 'en')).toEqual({ ok: false, reason: 'failed' });
+  it('reports a thrown fetch as failed without a status, naming the error but not its message', async () => {
+    fetchMock.mockRejectedValue(new TypeError('network'));
+    expect(await transcribe(audio, 'a.webm', 'en')).toEqual({ ok: false, reason: 'failed', error: 'TypeError' });
+  });
+
+  it('names a thrown non-Error exception', async () => {
+    fetchMock.mockRejectedValue('boom');
+    expect(await transcribe(audio, 'a.webm', 'en')).toEqual({ ok: false, reason: 'failed', error: 'exception' });
   });
 });

@@ -17,10 +17,14 @@ import { env } from '@/env';
 import { SCRIBE_TIMEOUT_MS } from './config';
 
 const SCRIBE_URL = 'https://api.elevenlabs.io/v1/speech-to-text';
+export const SCRIBE_MODEL = 'scribe_v2';
 
 export type ScribeResult =
-  | { ok: true; text: string }
-  | { ok: false; reason: 'not-configured' | 'quota' | 'failed'; status?: number };
+  /** `audioMs`: the audio's length as Scribe reports it, null when it does not. */
+  | { ok: true; text: string; audioMs: number | null }
+  /** `error`: the name of what the request threw (e.g. 'TimeoutError'), or
+   *  'exception' for a non-Error; never its message. */
+  | { ok: false; reason: 'not-configured' | 'quota' | 'failed'; status?: number; error?: string };
 
 // An account out of credits is expected to answer HTTP 401 with a body whose
 // detail.status is "quota_exceeded" (a bad key: "invalid_api_key"); see
@@ -38,7 +42,7 @@ export async function transcribe(audio: Blob, filename: string, language: string
 
   const form = new FormData();
   form.append('file', audio, filename);
-  form.append('model_id', 'scribe_v2');
+  form.append('model_id', SCRIBE_MODEL);
   form.append('language_code', language);
   form.append('tag_audio_events', 'false');
 
@@ -54,10 +58,12 @@ export async function transcribe(audio: Blob, filename: string, language: string
       if (QUOTA_STATUSES.includes(res.status) && QUOTA_BODY.test(body)) return { ok: false, reason: 'quota', status: res.status };
       return { ok: false, reason: 'failed', status: res.status };
     }
-    const json = (await res.json()) as { text?: unknown };
+    const json = (await res.json()) as { text?: unknown; audio_duration_secs?: unknown };
     if (typeof json.text !== 'string') return { ok: false, reason: 'failed', status: res.status };
-    return { ok: true, text: json.text };
-  } catch {
-    return { ok: false, reason: 'failed' };
+    const secs = json.audio_duration_secs;
+    const audioMs = typeof secs === 'number' && Number.isFinite(secs) ? Math.round(secs * 1000) : null;
+    return { ok: true, text: json.text, audioMs };
+  } catch (err) {
+    return { ok: false, reason: 'failed', error: err instanceof Error ? err.name : 'exception' };
   }
 }

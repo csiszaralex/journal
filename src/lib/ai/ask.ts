@@ -51,7 +51,14 @@ export type AiFailure =
   | 'validation_failed';
 
 export type AiAnswer<Output extends z.ZodObject> =
-  | { ok: true; data: z.output<Output>; usage: AiUsage; stopReason: string | null }
+  | {
+      ok: true;
+      data: z.output<Output>;
+      usage: AiUsage;
+      stopReason: string | null;
+      /** The model's reply text, as it came back. */
+      text: string;
+    }
   | {
       ok: false;
       error: AiFailure;
@@ -59,6 +66,8 @@ export type AiAnswer<Output extends z.ZodObject> =
       detail: unknown;
       usage: AiUsage;
       stopReason: string | null;
+      /** The model's reply text, as it came back ('' when there was none). */
+      text: string;
     };
 
 // Keywords structured outputs do not take. They stay in the zod schema, which
@@ -137,7 +146,7 @@ export async function askStructured<Output extends z.ZodObject>(
   const text = message.content
     .flatMap((b) => (b.type === 'text' ? [b.text] : []))
     .join('');
-  const fail = (error: AiFailure, detail: unknown): AiAnswer<Output> => ({ ok: false, error, detail, usage, stopReason });
+  const fail = (error: AiFailure, detail: unknown): AiAnswer<Output> => ({ ok: false, error, detail, usage, stopReason, text });
 
   if (stopReason === 'refusal') return fail('refused', message.stop_details ?? text);
   if (stopReason === 'max_tokens') return fail('truncated', text);
@@ -151,5 +160,5 @@ export async function askStructured<Output extends z.ZodObject>(
   }
   const validated = request.output.safeParse(json);
   if (!validated.success) return fail('validation_failed', json);
-  return { ok: true, data: validated.data, usage, stopReason };
+  return { ok: true, data: validated.data, usage, stopReason, text };
 }
