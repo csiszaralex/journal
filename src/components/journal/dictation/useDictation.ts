@@ -96,8 +96,8 @@ const noSubscription = () => () => {};
 
 /**
  * The hook instance that is recording (or asking for the microphone), across
- * every DictationButton on the page. One recording at a time: another
- * button's start() is a no-op until this one has released the microphone.
+ * every dictated field on the page. One recording at a time: another field's
+ * start() is a no-op until this one has released the microphone.
  */
 let activeOwner: object | null = null;
 

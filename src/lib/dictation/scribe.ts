@@ -1,8 +1,17 @@
 // ElevenLabs Scribe speech-to-text. `fetch` is the only I/O.
 //
-// Settings: see the settings table in the dictation spec. Scribe v2 with only
-// the language code and audio events off was the choice from the comparison in
-// `scripts/stt-compare/`. Nothing else is sent.
+// Sent: scribe_v2, the language code (DICTATION_LANGUAGE) and audio events
+// off, the choice from the comparison in `scripts/stt-compare/`. Nothing else
+// is sent, deliberately:
+// - enable_logging=false (zero retention) is for enterprise customers only,
+//   so ElevenLabs keeps the audio under its own retention;
+// - keyterms costs extra; secondary_language_codes and numbers_format are v3
+//   only; no_verbatim was not measured; transcript_edit costs 30% more. The
+//   Claude step (`src/lib/ai/prompts/transcript.ts`) writes numbers as
+//   digits and removes repetitions instead;
+// - speaker diarization, multichannel, entity detection and redaction,
+//   timestamps, extra formats and webhooks: one speaker, one channel, only
+//   the text, a short synchronous answer.
 
 import { env } from '@/env';
 import { SCRIBE_TIMEOUT_MS } from './config';

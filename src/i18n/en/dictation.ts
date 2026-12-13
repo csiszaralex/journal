@@ -1,5 +1,5 @@
 /**
- * Dictation: the mic button next to a journal text field, its states and the
+ * Dictation: the mic inside a journal text field, its states and the
  * messages it shows. The network failure message is not here; it is
  * `common.networkError`.
  */

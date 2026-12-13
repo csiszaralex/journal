@@ -53,7 +53,7 @@ export function DictationProvider({
   );
 }
 
-/** Outside a provider dictation is off, so a button rendered there shows nothing. */
+/** Outside a provider dictation is off, so a DictationTextarea rendered there is a plain textarea. */
 export function useDictationAvailability(): DictationAvailability {
   return useContext(DictationContext);
 }
