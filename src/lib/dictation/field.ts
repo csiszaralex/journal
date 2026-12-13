@@ -59,3 +59,12 @@ export function captureAt(selection: FieldSelection | null, touched: boolean, le
 export function isFieldLocked(state: DictationState, starting: boolean): boolean {
   return starting || state === 'recording' || state === 'transcribing';
 }
+
+/**
+ * Whether the field holds a dictation that its unmount would lose: from the
+ * tap until the final text is in, and while a failed post keeps the recording
+ * for retry. The form around it holds back saving meanwhile.
+ */
+export function isFieldBusy(state: DictationState, starting: boolean): boolean {
+  return starting || state !== 'idle';
+}

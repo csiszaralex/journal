@@ -43,6 +43,8 @@ type EntryQuestionsProps = {
   onAnswerChange: (index: number, value: string) => void;
   onQuestionChange: (index: number, value: string) => void;
   onDeleteOne: (index: number) => void;
+  /** A field of the form is dictating: nothing here may replace or remove an answer field. */
+  dictating?: boolean;
 };
 
 export function EntryQuestions({
@@ -58,12 +60,13 @@ export function EntryQuestions({
   onAnswerChange,
   onQuestionChange,
   onDeleteOne,
+  dictating = false,
 }: EntryQuestionsProps) {
   const d = useI18n();
   const [deleteConfirmIndex, setDeleteConfirmIndex] = useState<number | null>(null);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [draft, setDraft] = useState('');
-  const busy = loading || appending || loadingIndex !== null;
+  const busy = loading || appending || loadingIndex !== null || dictating;
 
   function startEditing(index: number, question: string) {
     setDraft(question);

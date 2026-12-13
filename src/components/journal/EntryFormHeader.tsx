@@ -15,12 +15,14 @@ export function EntryFormHeader({
   entry,
   isSummary,
   templates,
+  templatesDisabled,
   onApplyTemplate,
   children,
 }: {
   entry: EntryWithVersion | undefined;
   isSummary: boolean;
   templates: EntryTemplate[];
+  templatesDisabled?: boolean;
   onApplyTemplate: (template: EntryTemplate) => void;
   children: ReactNode;
 }) {
@@ -47,7 +49,7 @@ export function EntryFormHeader({
             {d.common.versionLabel(entry.version.version_number)}
           </Link>
         ) : (
-          <TemplateSelector templates={templates} onSelect={onApplyTemplate} />
+          <TemplateSelector templates={templates} onSelect={onApplyTemplate} disabled={templatesDisabled} />
         )}
       </div>
       {children}

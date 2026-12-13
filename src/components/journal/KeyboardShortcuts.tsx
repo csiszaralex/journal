@@ -11,6 +11,7 @@ import { useI18n } from '@/i18n/provider';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { useDictationBusy } from './dictation/DictationProvider';
 
 function isInInput(e: KeyboardEvent) {
   const target = e.target;
@@ -23,6 +24,9 @@ export function KeyboardShortcuts() {
   const d = useI18n();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  // Navigating away would unmount a field that is dictating and lose the recording.
+  const dictating = useDictationBusy();
+  const canNavigate = (e: KeyboardEvent) => !isInInput(e) && !dictating;
 
   // Built here rather than at module scope: the descriptions come from the
   // dictionary, which is a hook away.
@@ -37,12 +41,12 @@ export function KeyboardShortcuts() {
   ];
 
   useHotkey('?', (e) => { if (!isInInput(e)) setOpen((o) => !o); });
-  useHotkey('H', (e) => { if (!isInInput(e)) router.push('/'); });
-  useHotkey('C', (e) => { if (!isInInput(e)) router.push('/calendar'); });
-  useHotkey('S', (e) => { if (!isInInput(e)) router.push('/search'); });
-  useHotkey('T', (e) => { if (!isInInput(e)) router.push('/stats'); });
-  useHotkey('D', (e) => { if (!isInInput(e)) router.push('/settings/devices'); });
-  useHotkey('P', (e) => { if (!isInInput(e)) router.push('/settings'); });
+  useHotkey('H', (e) => { if (canNavigate(e)) router.push('/'); });
+  useHotkey('C', (e) => { if (canNavigate(e)) router.push('/calendar'); });
+  useHotkey('S', (e) => { if (canNavigate(e)) router.push('/search'); });
+  useHotkey('T', (e) => { if (canNavigate(e)) router.push('/stats'); });
+  useHotkey('D', (e) => { if (canNavigate(e)) router.push('/settings/devices'); });
+  useHotkey('P', (e) => { if (canNavigate(e)) router.push('/settings'); });
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

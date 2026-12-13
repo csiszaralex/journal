@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { captureAt, isFieldLocked, splitPreview } from './field';
+import { captureAt, isFieldBusy, isFieldLocked, splitPreview } from './field';
 import { insertDictation } from './insert';
 
 describe('splitPreview', () => {
@@ -58,5 +58,18 @@ describe('captureAt', () => {
 
   it('no element to read: at the end', () => {
     expect(captureAt(null, true, 5)).toEqual({ start: 5, end: 5 });
+  });
+});
+
+describe('isFieldBusy', () => {
+  it('is busy from the tap until the final text is in, and while a failed recording is kept', () => {
+    expect(isFieldBusy('idle', true)).toBe(true);
+    expect(isFieldBusy('recording', false)).toBe(true);
+    expect(isFieldBusy('transcribing', false)).toBe(true);
+    expect(isFieldBusy('failed', false)).toBe(true);
+  });
+
+  it('is free when idle', () => {
+    expect(isFieldBusy('idle', false)).toBe(false);
   });
 });

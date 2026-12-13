@@ -18,10 +18,13 @@ import { useRef, useState } from 'react';
 export function EntryDateNav({
   entryDate,
   initialEntryDates,
+  disabled,
 }: {
   entryDate: string;
   /** The days of `entryDate`'s month that have an entry, preloaded by the server. */
   initialEntryDates: string[];
+  /** Holds the form on this day, e.g. while a field is dictating. */
+  disabled?: boolean;
 }) {
   const d = useI18n();
   const router = useRouter();
@@ -69,15 +72,17 @@ export function EntryDateNav({
       <button
         type='button'
         onClick={() => shiftDate(-1)}
+        disabled={disabled}
         aria-label={d.entry.form.previousDay}
-        className='touch-target inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
+        className='touch-target inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50'
       >
         <ChevronLeftIcon className='size-4' />
       </button>
       <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
         <PopoverTrigger
           type='button'
-          className='touch-target inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
+          disabled={disabled}
+          className='touch-target inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50'
         >
           <CalendarIcon className='size-3' />
           {formatISODay(entryDate, d.dates.dayInput, d.dates.locale)}
@@ -106,8 +111,9 @@ export function EntryDateNav({
       <button
         type='button'
         onClick={() => shiftDate(1)}
+        disabled={disabled}
         aria-label={d.entry.form.nextDay}
-        className='touch-target inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
+        className='touch-target inline-flex size-7 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50'
       >
         <ChevronRightIcon className='size-4' />
       </button>

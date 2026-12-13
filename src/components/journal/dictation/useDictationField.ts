@@ -8,9 +8,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { toast } from 'sonner';
 import { useI18n } from '@/i18n/provider';
-import { captureAt, isFieldLocked, splitPreview, type FieldSelection, type PreviewParts } from '@/lib/dictation/field';
+import { captureAt, isFieldBusy, isFieldLocked, splitPreview, type FieldSelection, type PreviewParts } from '@/lib/dictation/field';
 import { insertDictation } from '@/lib/dictation/insert';
-import { useDictationAvailability } from './DictationProvider';
+import { useDictationAvailability, useReportDictationBusy } from './DictationProvider';
 import { useDictation, type DictationState } from './useDictation';
 
 type TextField = HTMLTextAreaElement | HTMLInputElement;
@@ -164,6 +164,7 @@ export function useDictationField({ value, onChange, targetRef, maxLength }: Use
   }, [captureSelection, retry]);
 
   const locked = isFieldLocked(state, starting);
+  useReportDictationBusy(isFieldBusy(state, starting));
   const display =
     locked && selection ? splitPreview(value, selection.start, selection.end, previewText) : null;
 

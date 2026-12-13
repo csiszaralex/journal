@@ -22,6 +22,7 @@ import { EntryDateNav } from './EntryDateNav';
 import { ScoreRow } from './ScoreRow';
 import { EntryQuestions } from './EntryQuestions';
 import { DictationTextarea } from './dictation/DictationTextarea';
+import { useDictationBusy } from './dictation/DictationProvider';
 import { useEntryQuestions } from './useEntryQuestions';
 import { useEntryDraft } from './useEntryDraft';
 import { SummaryPeriodField } from './SummaryPeriodField';
@@ -66,6 +67,9 @@ export function EntryForm({
   const todayStr = journalToday();
   const router = useRouter();
   const [isPending, setIsPending] = useState(false);
+  // A field is dictating: saving, clearing, a template or another day would
+  // unmount it or replace its text, and the dictation would be lost.
+  const dictating = useDictationBusy();
   const [isGeneratingEmotions, setIsGeneratingEmotions] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
@@ -238,12 +242,14 @@ export function EntryForm({
   function handleFormKeyDown(e: React.KeyboardEvent<HTMLFormElement>) {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
+      if (dictating) return;
       e.currentTarget.requestSubmit();
     }
   }
 
   async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (dictating) return;
     setErrors([]);
 
     const payload = {
@@ -363,6 +369,7 @@ export function EntryForm({
         entry={entry}
         isSummary={isSummary}
         templates={templates}
+        templatesDisabled={dictating}
         onApplyTemplate={(template) => dispatch({ type: 'APPLY_TEMPLATE', template })}
       >
         {isSummary ? (
@@ -374,7 +381,7 @@ export function EntryForm({
             disabled={isPending}
           />
         ) : (
-          <EntryDateNav entryDate={state.entryDate} initialEntryDates={initialEntryDates} />
+          <EntryDateNav entryDate={state.entryDate} initialEntryDates={initialEntryDates} disabled={dictating} />
         )}
       </EntryFormHeader>
 
@@ -383,7 +390,14 @@ export function EntryForm({
         <div className='flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/30 px-3 py-2'>
           <p className='text-xs text-muted-foreground'>{draftBannerText}</p>
           <div className='flex items-center gap-1.5'>
-            <Button type='button' variant='outline' size='xs' onClick={handleRestoreDraft} className='touch-target'>
+            <Button
+              type='button'
+              variant='outline'
+              size='xs'
+              onClick={handleRestoreDraft}
+              disabled={dictating}
+              className='touch-target'
+            >
               {d.entry.form.restoreDraft}
             </Button>
             <Button
@@ -413,7 +427,7 @@ export function EntryForm({
       />
 
       {/* AI questions */}
-      <EntryQuestions {...questionsProps} />
+      <EntryQuestions {...questionsProps} dictating={dictating} />
       <ConfirmDialog {...confirmProps} />
 
       {/* Mood and energy */}
@@ -483,7 +497,14 @@ export function EntryForm({
         <div className='flex items-center gap-2'>
           {!isEdit && (
             <>
-              <Button type='button' variant='ghost' size='sm' onClick={() => setConfirmClearOpen(true)} className='touch-target'>
+              <Button
+                type='button'
+                variant='ghost'
+                size='sm'
+                onClick={() => setConfirmClearOpen(true)}
+                disabled={dictating}
+                className='touch-target'
+              >
                 {d.common.clear}
               </Button>
               <ConfirmDialog
@@ -496,7 +517,12 @@ export function EntryForm({
               />
             </>
           )}
-          <Button type='submit' disabled={isPending || (offlineQueued && isSummary)} size='sm' className='touch-target'>
+          <Button
+            type='submit'
+            disabled={isPending || dictating || (offlineQueued && isSummary)}
+            size='sm'
+            className='touch-target'
+          >
             {isPending
               ? d.common.saving
               : isEdit
