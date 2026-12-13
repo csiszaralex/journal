@@ -127,11 +127,13 @@ function Waveform({ subscribe }: { subscribe: DictationControls['subscribeLevel'
  * the elapsed time over the stop button. Transcribing: nothing here; the
  * field shows a spinner over itself. Failed: retry and discard in a pill next
  * to the (disabled) mic, with its own background because it floats over the
- * field's text. Only presents useDictationField's controls; the field owns the
+ * field's text. Starting (the session check and the microphone prompt): the
+ * mic is disabled and spins. Only presents useDictationField's controls; the field owns the
  * logic and the preview, and places this (see showsStrip).
  */
 export function DictationButton({
   state,
+  starting,
   elapsedMs,
   onStart,
   onStop,
@@ -202,13 +204,13 @@ export function DictationButton({
         variant='ghost'
         size='icon-sm'
         onClick={onStart}
-        disabled={failed}
+        disabled={failed || starting}
         title={d.dictation.start}
         aria-label={d.dictation.start}
         aria-pressed={false}
         className='touch-target rounded-full text-muted-foreground'
       >
-        <Mic className='size-4' />
+        {starting ? <LoaderIcon aria-hidden='true' className='size-4 animate-spin' /> : <Mic className='size-4' />}
       </Button>
     </div>
   );

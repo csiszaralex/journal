@@ -24,6 +24,8 @@ export interface UseDictationFieldOptions {
 
 export interface DictationControls {
   state: DictationState;
+  /** Between the tap on the mic and the recording (session check, microphone prompt). */
+  starting: boolean;
   elapsedMs: number;
   onStart(): void;
   onStop(): void;
@@ -173,7 +175,7 @@ export function useDictationField({ value, onChange, targetRef, maxLength }: Use
     locked,
     display,
     previewText,
-    controls: { state, elapsedMs, onStart, onStop: stop, onRetry, onDismiss: dismiss, subscribeLevel },
+    controls: { state, starting, elapsedMs, onStart, onStop: stop, onRetry, onDismiss: dismiss, subscribeLevel },
     onFocus,
   };
 }

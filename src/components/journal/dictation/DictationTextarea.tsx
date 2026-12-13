@@ -29,7 +29,7 @@ const px = (value: string) => parseFloat(value) || 0;
  * the bottom (see DictationButton); while transcribing a spinner covers the
  * field. While dictating the field is read-only and shows the preview faintly
  * where the text will land; the preview never reaches `onChange`. Without dictation (no server key, or
- * the browser cannot record) it is the plain Textarea.
+ * the browser cannot record) it is the plain Textarea, in the same wrapper.
  */
 export function DictationTextarea({
   value,
@@ -51,8 +51,8 @@ export function DictationTextarea({
   const strip = showsStrip(field.controls.state);
   const [cornerPad, setCornerPad] = useState(false);
   // While locked the textarea holds the preview too (in transparent text), so
-  // its height and scrolling follow what is shown; onChange cannot fire on a
-  // read-only field, so the preview never reaches the value.
+  // its height and scrolling follow what is shown; the field is read-only and
+  // onChange is ignored meanwhile, so the preview never reaches the value.
   const shown = display ? display.before + display.preview + display.after : value;
   const mirrored = display !== null;
   // Locked covers the strip, the moment before it appears and transcribing
@@ -137,28 +137,20 @@ export function DictationTextarea({
     return () => observer.disconnect();
   }, [field.available, measured, field.controls.state, measureCorner]);
 
-  if (!field.available) {
-    return (
-      <Textarea
-        ref={ref}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        maxLength={maxLength}
-        className={className}
-        onScroll={onScroll}
-        onFocus={onFocus}
-        {...props}
-      />
-    );
-  }
-
+  // One tree whether dictation is available or not: availability is only
+  // known after hydration, and a different wrapper would remount the textarea
+  // then, losing its focus and anything typed before.
   return (
     <div className='relative w-full'>
       <Textarea
         {...props}
         ref={setRef}
         value={shown}
-        onChange={(e) => onChange(e.target.value)}
+        // The value never changes while locked, whatever the browser does with
+        // a read-only field (an IME composition in flight at the tap, say).
+        onChange={(e) => {
+          if (!locked) onChange(e.target.value);
+        }}
         onScroll={(e) => {
           syncMirror();
           onScroll?.(e);
@@ -170,48 +162,52 @@ export function DictationTextarea({
         maxLength={maxLength}
         readOnly={locked || props.readOnly}
         aria-busy={locked || undefined}
-        className={cn(className, bottomPad, display && 'text-transparent caret-transparent')}
+        className={cn(className, field.available && bottomPad, display && 'text-transparent caret-transparent')}
       />
-      {display && (
-        <div
-          ref={mirrorRef}
-          aria-hidden
-          className={cn(
-            // The textarea's text box: its padding and font size, the
-            // caller's typography, the strip's bottom padding, the browser's
-            // textarea wrapping. Inset by the textarea's 1px border.
-            TEXT_BOX,
-            className,
-            STRIP_PAD,
-            'pointer-events-none absolute top-px left-px min-h-0 overflow-hidden border-0 bg-transparent wrap-break-word whitespace-pre-wrap',
+      {field.available && (
+        <>
+          {display && (
+            <div
+              ref={mirrorRef}
+              aria-hidden
+              className={cn(
+                // The textarea's text box: its padding and font size, the
+                // caller's typography, the strip's bottom padding, the browser's
+                // textarea wrapping. Inset by the textarea's 1px border.
+                TEXT_BOX,
+                className,
+                STRIP_PAD,
+                'pointer-events-none absolute top-px left-px min-h-0 overflow-hidden border-0 bg-transparent wrap-break-word whitespace-pre-wrap',
+              )}
+            >
+              {display.before}
+              <span className='text-muted-foreground/60'>{display.preview}</span>
+              {display.after}
+            </div>
           )}
-        >
-          {display.before}
-          <span className='text-muted-foreground/60'>{display.preview}</span>
-          {display.after}
-        </div>
+          <div aria-hidden className='pointer-events-none invisible absolute top-0 left-0 size-0 overflow-hidden'>
+            <div
+              ref={measureRef}
+              className={cn(
+                // As the mirror, without the extra padding, at its natural height (see measureCorner).
+                TEXT_BOX,
+                className,
+                'relative h-auto min-h-0 max-h-none resize-none overflow-visible border-0 wrap-break-word whitespace-pre-wrap',
+              )}
+            >
+              {measured}
+              <span ref={markerRef}>{'\u200b'}</span>
+            </div>
+          </div>
+          <span className='sr-only' aria-live='polite'>
+            {locked ? field.previewText : ''}
+          </span>
+          <div ref={controlsRef} className={cn('absolute right-1.5 bottom-1.5', strip && 'left-1.5')}>
+            <DictationButton {...field.controls} />
+          </div>
+          {field.controls.state === 'transcribing' && <TranscribingOverlay />}
+        </>
       )}
-      <div aria-hidden className='pointer-events-none invisible absolute top-0 left-0 size-0 overflow-hidden'>
-        <div
-          ref={measureRef}
-          className={cn(
-            // As the mirror, without the extra padding, at its natural height (see measureCorner).
-            TEXT_BOX,
-            className,
-            'relative h-auto min-h-0 max-h-none resize-none overflow-visible border-0 wrap-break-word whitespace-pre-wrap',
-          )}
-        >
-          {measured}
-          <span ref={markerRef}>{'\u200b'}</span>
-        </div>
-      </div>
-      <span className='sr-only' aria-live='polite'>
-        {locked ? field.previewText : ''}
-      </span>
-      <div ref={controlsRef} className={cn('absolute right-1.5 bottom-1.5', strip && 'left-1.5')}>
-        <DictationButton {...field.controls} />
-      </div>
-      {field.controls.state === 'transcribing' && <TranscribingOverlay />}
     </div>
   );
 }
