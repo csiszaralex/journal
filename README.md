@@ -38,6 +38,7 @@ Useful scripts: `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm db:studio`, `
 - **Entries** — plain-text body (up to 100k chars; Markdown is _not_ rendered yet), optional 1–5 mood and energy, tags, ordered emotions (with optional emoji), and saved AI Q&A pairs. Any `entry_date` (past or future) is allowed; **one daily entry per date** — a duplicate create is converted into an update on the sync endpoint. Templates can pre-fill text/mood/energy when those fields are empty. New-entry drafts autosave to `localStorage` per date.
 - **Summary entries** — `kind = 'summary'` with a `period_start … entry_date` range, written by the user after a gap. Excluded from streak, gap detection, stats, and calendar mood colouring; shown in search, the calendar panel (amber band on covered days), and AI history. The home page offers one via a gap banner when the last daily entry is ≥ `summary_gap_days` (Settings, 3–60, default 7) days old.
 - **AI (Anthropic `claude-sonnet-4-6`)** — three manual, non-streaming, tool-forced endpoints under `/api/ai/`: `questions` (reflective questions from the last N non-empty entries — `ai_history_days`, 1–14, default 3 — the current draft, the profile, and, in summary mode, the period's intentions), `emotions` (up to 3 emotion suggestions from the draft), and `profile-questions` (interview questions for the profile). Each has an in-process 5 s per-user rate limit and is logged to `audit_log` with token counts only — prompts and responses are not stored. Only answered questions are persisted (`entry_qa_pairs`).
+- **Dictation** — a mic in the bottom-right corner of the entry text and of each AI answer field (`DictationTextarea`). The browser records with `MediaRecorder` (64 kbit/s, at most 10 minutes) and posts the audio to `POST /api/transcribe`, which sends it to ElevenLabs Scribe v2 (`hu`, no audio-event tags) with the server's key; the audio is not stored. The full recording is transcribed once at the end and then, if the "Correct with Claude" setting is on, corrected by Claude (`QUESTIONS_MODEL`: punctuation, misheard words, numbers as digits, nothing reworded). While recording, the field is read-only, a waveform strip shows the input level, and, if the "Preview while speaking" setting is on, each stretch up to a pause is transcribed too and shown faintly at the cursor (raw Scribe, never saved); the final text replaces it at the cursor. Both settings default to on. Recording runs 600 ms past the stop tap (`STOP_TAIL_MS`). A failed upload keeps the recording for a retry. The route has a 30/min rate limit and a 10 MB cap, and writes `dictation.transcribe` audit lines without the text. Without `ELEVENLABS_API_KEY` the fields are plain textareas. Why Scribe v2: `scripts/stt-compare/` measured it on 6 Hungarian recordings (5 min) at 2.3% WER, 1.1% with the Claude step, against 6.9–10.9% for chunked Scribe, Scribe v3, Speechmatics and OpenAI. Cost: about 33 credits per minute of audio, twice that with the preview; the free plan's 4.5 h a month is about 2.25 h with the preview on.
 - **Profile** — `/settings/profile`: a free-text bio and an AI-generated Q&A list; answered items are injected into the questions prompt as known facts.
 - **Intentions** — `/intentions`: short to-dos with an optional due date and a `Category:` prefix parsed from the text; statuses `open` / `done` / `dropped`; the home page lists open ones due today or earlier; the daily push appends `(N nyitott szándék mára)`. Category colours are hashed from the name and can be overridden in `/settings/categories`. Intentions are **hard-deleted** (no soft delete) and have no link to entries.
 - **Edit history** — every save writes a new `entry_versions` row and updates `entries.current_version_id`. Old versions stay queryable; "rollback" is a pointer update.
@@ -74,6 +75,7 @@ Used and validated in [src/env.ts](src/env.ts) (server-only — there are no `NE
 | `VAPID_PRIVATE_KEY`    | yes                                   | From `pnpm vapid:generate` — secret.                                           |
 | `VAPID_SUBJECT`        | yes                                   | `mailto:your@email.com`.                                                       |
 | `ANTHROPIC_API_KEY`    | yes                                   | Anthropic API key for the `/api/ai/*` endpoints.                               |
+| `ELEVENLABS_API_KEY`   | no                                    | ElevenLabs key for dictation (Speech to Text access only). Dictation is off without it. |
 | `R2_ACCESS_KEY_ID`     | prod                                  | Cloudflare R2 access key — consumed by Litestream (config in the infra repo).  |
 | `R2_SECRET_ACCESS_KEY` | prod                                  | Cloudflare R2 secret key.                                                      |
 | `SKIP_ENV_VALIDATION`  | optional                              | Set to `1` during builds (the Dockerfile and CI both do).                      |
@@ -178,6 +180,7 @@ src/
 │   │   ├── auth/[...nextauth]/     Auth.js handler
 │   │   ├── health/                 Liveness for Docker healthcheck
 │   │   ├── sync/                   Offline-replay mutation endpoint
+│   │   ├── transcribe/             Dictation: audio → Scribe v2 (+ Claude correction)
 │   │   └── push/{subscribe,unsubscribe,reminder}/   Device subscriptions; reminder events (token-authenticated)
 │   ├── ~offline/         PWA fallback
 │   └── sw.ts             Service worker (Serwist)
@@ -186,6 +189,7 @@ src/
 ├── db/{schema.ts,client.ts,queries/}
 ├── lib/{auth,push,validation,entry-utils,intentions,color,date,text,summary-config,offline,user-agent,safe-action,utils}.ts
 ├── lib/ai/{anthropic,history-config}.ts
+├── lib/dictation/        Scribe client, config, pause detector, cursor insertion, level and corner helpers
 ├── worker/{index,tick}.ts  node-cron entry point (bundled by esbuild for prod) + one minute's sends (tick)
 └── env.ts
 drizzle/                  Generated migrations + hand-written FTS5 setup (0001_fts5_setup.sql)
