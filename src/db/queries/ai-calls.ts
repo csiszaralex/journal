@@ -43,11 +43,19 @@ function filterWhere({ month, feature, provider }: AiCallFilter) {
   );
 }
 
-/** One page of calls, newest first, and how many the filter matched. */
+/**
+ * One page of calls, newest first, and how many the filter matched. A page
+ * past the end (an old link, a hand-edited URL) serves the last one, and
+ * `page` says which page was served.
+ */
 export function listAiCalls(
   filter: AiCallFilter & { page: number; limit: number },
-): { items: AiCallRow[]; total: number } {
+): { items: AiCallRow[]; total: number; page: number } {
   const where = filterWhere(filter);
+  const total = db.select({ total: count() }).from(aiCalls).where(where).get()?.total ?? 0;
+  // Clamped before the query: an offset from a huge page number overflows
+  // SQLite's integer.
+  const page = Math.min(Math.max(1, filter.page), Math.max(1, Math.ceil(total / filter.limit)));
   const items = db
     .select()
     .from(aiCalls)
@@ -56,10 +64,9 @@ export function listAiCalls(
     // they were written in.
     .orderBy(desc(aiCalls.started_at), desc(sql`rowid`))
     .limit(filter.limit)
-    .offset((filter.page - 1) * filter.limit)
+    .offset((page - 1) * filter.limit)
     .all();
-  const row = db.select({ total: count() }).from(aiCalls).where(where).get();
-  return { items, total: row?.total ?? 0 };
+  return { items, total, page };
 }
 
 export type AiCallSummary = {

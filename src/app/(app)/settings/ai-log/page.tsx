@@ -86,11 +86,8 @@ export default async function AiLogPage({ searchParams }: { searchParams: Search
 
   const filter = { month, feature, provider };
   const summary = summarizeAiCalls(filter);
-  let { items, total } = listAiCalls({ ...filter, page: requestedPage, limit: LIMIT });
+  const { items, total, page } = listAiCalls({ ...filter, page: requestedPage, limit: LIMIT });
   const totalPages = Math.max(1, Math.ceil(total / LIMIT));
-  // A page past the end (an old link, a hand-edited URL) shows the last one.
-  const page = Math.min(requestedPage, totalPages);
-  if (page !== requestedPage) ({ items, total } = listAiCalls({ ...filter, page, limit: LIMIT }));
 
   // One lookup per distinct token or system prompt on the page.
   const refs = new Map<string, ReturnType<typeof resolvePromptRef>>();

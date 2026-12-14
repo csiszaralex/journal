@@ -109,6 +109,18 @@ describe('listAiCalls', () => {
     expect(first.items.map((r) => r.outcome)).toEqual(['d3', 'd2']);
     expect(listAiCalls({ month: '2026-12', page: 2, limit: 2 }).items.map((r) => r.outcome)).toEqual(['d1']);
   });
+
+  it('serves the last page for a page past the end, however large', () => {
+    for (let day = 1; day <= 3; day++) {
+      recordAiCall(call({ started_at: Date.parse(`2026-12-0${day}T10:00:00Z`), outcome: `d${day}` }));
+    }
+    for (const page of [3, Number.MAX_SAFE_INTEGER]) {
+      const result = listAiCalls({ month: '2026-12', page, limit: 2 });
+      expect(result.page).toBe(2);
+      expect(result.items.map((r) => r.outcome)).toEqual(['d1']);
+    }
+    expect(listAiCalls({ month: '2026-11', page: 5, limit: 2 })).toEqual({ items: [], total: 0, page: 1 });
+  });
 });
 
 describe('summarizeAiCalls', () => {
