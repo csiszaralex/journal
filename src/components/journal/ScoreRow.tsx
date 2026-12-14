@@ -1,7 +1,8 @@
 import { Label } from '@/components/ui/label';
 import { useI18n } from '@/i18n/provider';
 import { cn } from '@/lib/utils';
-import { useId } from 'react';
+import { useId, useRef, type KeyboardEvent } from 'react';
+import { scoreKey } from './entry-keys';
 
 // A light fill with the same hue's darkest text: every pair clears the 4.5:1
 // WCAG contrast that the small number needs (5.6:1 for red, the lowest). The
@@ -25,6 +26,10 @@ const SCORE_COLORS: Record<number, string> = {
  * The buttons are toggles in a labelled group, so a screen reader announces
  * the row's name and which score is on. The two ends also say low and high in
  * words.
+ *
+ * The row is one Tab stop (roving tabindex: the chosen score, else the first).
+ * Inside it 1–5 set a score, 0/Backspace/Delete clear it and the left/right
+ * arrows move focus without changing the value.
  */
 export function ScoreRow({
   label,
@@ -41,13 +46,38 @@ export function ScoreRow({
 }) {
   const d = useI18n();
   const labelId = useId();
+  const groupRef = useRef<HTMLDivElement>(null);
+
+  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    const buttons = Array.from(groupRef.current?.querySelectorAll('button') ?? []);
+    const score = scoreKey(e);
+    if (score !== null) {
+      e.preventDefault();
+      onChange(score === 'clear' ? undefined : score);
+      // Focus follows the chosen score, so it sits on the row's Tab stop.
+      if (score !== 'clear') buttons[score - 1]?.focus();
+      return;
+    }
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const next = buttons.indexOf(e.target as HTMLButtonElement) + (e.key === 'ArrowRight' ? 1 : -1);
+    // No wrap: the ends stay ends, like the scale itself.
+    if (next < 0 || next >= buttons.length) return;
+    e.preventDefault();
+    buttons[next].focus();
+  }
 
   return (
     <div className={cn('flex flex-wrap items-center gap-y-1.5', compact ? 'gap-x-2' : 'gap-x-3')}>
       <Label id={labelId} className={cn('text-xs text-muted-foreground', labelClassName)}>
         {label}
       </Label>
-      <div role='group' aria-labelledby={labelId} className={cn('flex', compact ? 'gap-1' : 'gap-1.5')}>
+      <div
+        ref={groupRef}
+        role='group'
+        aria-labelledby={labelId}
+        onKeyDown={onKeyDown}
+        className={cn('flex', compact ? 'gap-1' : 'gap-1.5')}
+      >
         {[1, 2, 3, 4, 5].map((s) => {
           const endName = s === 1 ? d.common.scoreLow(s) : s === 5 ? d.common.scoreHigh(s) : undefined;
           return (
@@ -56,6 +86,7 @@ export function ScoreRow({
               type='button'
               aria-pressed={value === s}
               aria-label={endName}
+              tabIndex={s === (value ?? 1) ? 0 : -1}
               title={endName}
               onClick={() => onChange(value === s ? undefined : s)}
               className={cn(
