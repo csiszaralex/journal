@@ -46,6 +46,10 @@ export const SCRIBE_CREDITS_PER_MINUTE = 33;
  */
 export const SCRIBE_USD_PER_CREDIT = 0;
 
+/** ElevenLabs credits a month: the plan's monthly credits as Alex stated them
+ *  on 2026-12-13. The AI log page measures the month's credits against it. */
+export const SCRIBE_MONTHLY_CREDITS = 10_000;
+
 /** ElevenLabs charges at least one credit per request. */
 const SCRIBE_MIN_CREDITS = 1;
 

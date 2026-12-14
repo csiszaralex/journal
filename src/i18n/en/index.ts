@@ -1,3 +1,4 @@
+import { aiLog } from './ai-log';
 import { auditLog } from './audit-log';
 import { auth } from './auth';
 import { calendar } from './calendar';
@@ -28,6 +29,7 @@ import { tags } from './tags';
  * `pnpm typecheck` is therefore the whole parity guarantee.
  */
 export const en = {
+  aiLog,
   auditLog,
   auth,
   calendar,

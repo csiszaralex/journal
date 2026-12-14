@@ -16,6 +16,31 @@ export function refToken(kind: 'ev' | 'pv', id: string, field: string): string {
   return `${OPEN}${kind}:${id}:${field}${CLOSE}`;
 }
 
+const TOKEN_PARTS = /^⟦(ev|pv):([^:⟧]+):([^⟧]+)⟧$/;
+
+/** A token's parts, or null for anything refToken does not build. */
+export function parseRefToken(token: string): { kind: 'ev' | 'pv'; id: string; field: string } | null {
+  const match = TOKEN_PARTS.exec(token);
+  if (!match) return null;
+  return { kind: match[1] as 'ev' | 'pv', id: match[2], field: match[3] };
+}
+
+export type PromptSegment = { text: string } | { token: string };
+
+/** A stored prompt as its literal runs and its tokens, in order, so a page
+ *  can mark each expanded passage. Joined back, the segments are `stored`. */
+export function splitPrompt(stored: string): PromptSegment[] {
+  const segments: PromptSegment[] = [];
+  let last = 0;
+  for (const match of stored.matchAll(TOKEN_PATTERN)) {
+    if (match.index > last) segments.push({ text: stored.slice(last, match.index) });
+    segments.push({ token: match[0] });
+    last = match.index + match[0].length;
+  }
+  if (last < stored.length) segments.push({ text: stored.slice(last) });
+  return segments;
+}
+
 export function expandPrompt(stored: string, resolve: (token: string) => string | null): string {
   return stored.replace(TOKEN_PATTERN, (token) => resolve(token) ?? token);
 }

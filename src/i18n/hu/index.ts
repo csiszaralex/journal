@@ -1,4 +1,5 @@
 import type { Dictionary } from '../en';
+import { aiLog } from './ai-log';
 import { auditLog } from './audit-log';
 import { auth } from './auth';
 import { calendar } from './calendar';
@@ -22,6 +23,7 @@ import { summary } from './summary';
 import { tags } from './tags';
 
 export const hu: Dictionary = {
+  aiLog,
   auditLog,
   auth,
   calendar,

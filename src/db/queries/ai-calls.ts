@@ -1,7 +1,12 @@
 import { createId } from '@paralleldrive/cuid2';
+import { and, count, desc, eq, gte, lt, sql } from 'drizzle-orm';
 import { createHash } from 'node:crypto';
+import type { AiFeature, AiProvider } from '@/lib/ai-log/features';
+import { parseRefToken } from '@/lib/ai-log/placeholders';
+import { monthStartInAppTZ, shiftMonthISO } from '@/lib/date';
+import type { ProfileQaSnapshot } from '@/lib/profile-versions';
 import { db } from '../client';
-import { aiCalls, aiSystemPrompts } from '../schema';
+import { aiCalls, aiSystemPrompts, entryQaPairs, entryVersions, profileVersions } from '../schema';
 
 /** A call to record: the row without its id, and the system prompt as text
  *  (stored once in ai_system_prompts and referred to by its hash). */
@@ -21,4 +26,122 @@ export function recordAiCall({ system, ...row }: NewAiCall): void {
       .values({ ...row, id: createId(), system_hash: systemHash })
       .run();
   });
+}
+
+export type AiCallRow = typeof aiCalls.$inferSelect;
+
+/** Which calls the page shows: a Budapest calendar month (yyyy-MM), and
+ *  optionally one feature or one provider. */
+export type AiCallFilter = { month: string; feature?: AiFeature; provider?: AiProvider };
+
+function filterWhere({ month, feature, provider }: AiCallFilter) {
+  return and(
+    gte(aiCalls.started_at, monthStartInAppTZ(month)),
+    lt(aiCalls.started_at, monthStartInAppTZ(shiftMonthISO(month, 1))),
+    feature ? eq(aiCalls.feature, feature) : undefined,
+    provider ? eq(aiCalls.provider, provider) : undefined,
+  );
+}
+
+/** One page of calls, newest first, and how many the filter matched. */
+export function listAiCalls(
+  filter: AiCallFilter & { page: number; limit: number },
+): { items: AiCallRow[]; total: number } {
+  const where = filterWhere(filter);
+  const items = db
+    .select()
+    .from(aiCalls)
+    .where(where)
+    // rowid breaks ties: calls started in the same millisecond keep the order
+    // they were written in.
+    .orderBy(desc(aiCalls.started_at), desc(sql`rowid`))
+    .limit(filter.limit)
+    .offset((filter.page - 1) * filter.limit)
+    .all();
+  const row = db.select({ total: count() }).from(aiCalls).where(where).get();
+  return { items, total: row?.total ?? 0 };
+}
+
+export type AiCallSummary = {
+  provider: AiProvider;
+  calls: number;
+  costUsd: number;
+  credits: number;
+  /** Calls without a cost (a Claude call that threw, an unpriced model, a
+   *  failed transcription or one without its length): not in costUsd or
+   *  credits, and not zero either. */
+  unknownCost: number;
+};
+
+/** Calls, cost and credits per provider for a filter. */
+export function summarizeAiCalls(filter: AiCallFilter): AiCallSummary[] {
+  return db
+    .select({
+      provider: aiCalls.provider,
+      calls: count(),
+      costUsd: sql<number>`coalesce(sum(${aiCalls.cost_usd}), 0)`,
+      credits: sql<number>`coalesce(sum(${aiCalls.credits}), 0)`,
+      unknownCost: sql<number>`sum(case when ${aiCalls.cost_usd} is null then 1 else 0 end)`,
+    })
+    .from(aiCalls)
+    .where(filterWhere(filter))
+    .groupBy(aiCalls.provider)
+    .orderBy(aiCalls.provider)
+    .all();
+}
+
+/** A system prompt's text by its sha256, or null when none is stored. */
+export function getSystemPrompt(hash: string): string | null {
+  return db.select({ text: aiSystemPrompts.text }).from(aiSystemPrompts).where(eq(aiSystemPrompts.hash, hash)).get()?.text ?? null;
+}
+
+/** Where an expanded passage came from: a day's entry version or a profile version. */
+export type PromptSource = { kind: 'entry'; day: string; version: number } | { kind: 'profile'; version: number };
+
+const QA_FIELD = /^qa\.(\d+)\.(answer|question)$/;
+
+/**
+ * The stored text a placeholder token stands for, with its source, or null
+ * when the token names nothing that exists. A `qa.<position>.*` field reads
+ * the entry pair stored at that position of the version; for a profile
+ * version it reads the first snapshot item with that position, which is the
+ * one compressPrompt replaced when the same token came up twice.
+ */
+export function resolvePromptRef(token: string): { text: string; source: PromptSource } | null {
+  const ref = parseRefToken(token);
+  if (!ref) return null;
+  const qa = QA_FIELD.exec(ref.field);
+
+  if (ref.kind === 'ev') {
+    const version = db
+      .select({ text: entryVersions.text, day: entryVersions.entry_date, number: entryVersions.version_number })
+      .from(entryVersions)
+      .where(eq(entryVersions.id, ref.id))
+      .get();
+    if (!version) return null;
+    const source = { kind: 'entry', day: version.day, version: version.number } as const;
+    if (ref.field === 'text') return { text: version.text, source };
+    if (!qa) return null;
+    const pair = db
+      .select({ question: entryQaPairs.question, answer: entryQaPairs.answer })
+      .from(entryQaPairs)
+      .where(and(eq(entryQaPairs.entry_version_id, ref.id), eq(entryQaPairs.position, Number(qa[1]))))
+      .get();
+    return pair ? { text: pair[qa[2] as 'answer' | 'question'], source } : null;
+  }
+
+  const version = db.select().from(profileVersions).where(eq(profileVersions.id, ref.id)).get();
+  if (!version) return null;
+  const source = { kind: 'profile', version: version.version_number } as const;
+  if (ref.field === 'bio') return { text: version.bio, source };
+  if (!qa) return null;
+  const items = JSON.parse(version.qa) as ProfileQaSnapshot[];
+  const item = items.find((q) => q.position === Number(qa[1]));
+  const text = item?.[qa[2] as 'answer' | 'question'];
+  return text == null ? null : { text, source };
+}
+
+/** The stored text a placeholder token stands for, or null (see resolvePromptRef). */
+export function resolvePromptToken(token: string): string | null {
+  return resolvePromptRef(token)?.text ?? null;
 }

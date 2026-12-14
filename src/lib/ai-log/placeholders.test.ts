@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { MIN_PLACEHOLDER_CHARS, compressPrompt, expandPrompt, refToken } from './placeholders';
+import {
+  MIN_PLACEHOLDER_CHARS,
+  compressPrompt,
+  expandPrompt,
+  parseRefToken,
+  refToken,
+  splitPrompt,
+} from './placeholders';
 
 const A = 'A'.repeat(20) + 'bcdefghij'.repeat(2) + 'z'.repeat(2);
 
@@ -80,5 +87,39 @@ describe('expandPrompt', () => {
   it('leaves an unresolved token in place on expand', () => {
     const stored = 'x ⟦ev:gone:text⟧ y';
     expect(expandPrompt(stored, () => null)).toBe(stored);
+  });
+});
+
+describe('parseRefToken', () => {
+  it('reads back what refToken builds', () => {
+    expect(parseRefToken(refToken('ev', 'v1', 'qa.2.answer'))).toEqual({ kind: 'ev', id: 'v1', field: 'qa.2.answer' });
+    expect(parseRefToken(refToken('pv', 'p1', 'bio'))).toEqual({ kind: 'pv', id: 'p1', field: 'bio' });
+  });
+
+  it('refuses anything else', () => {
+    expect(parseRefToken('⟦xx:v1:text⟧')).toBeNull();
+    expect(parseRefToken('⟦ev:v1⟧')).toBeNull();
+    expect(parseRefToken('ev:v1:text')).toBeNull();
+  });
+});
+
+describe('splitPrompt', () => {
+  it('splits a stored prompt into its text and its tokens, in order', () => {
+    const t1 = refToken('ev', 'v1', 'text');
+    const t2 = refToken('pv', 'p1', 'bio');
+    expect(splitPrompt(`Day 1:\n${t1}\nAbout me: ${t2}`)).toEqual([
+      { text: 'Day 1:\n' },
+      { token: t1 },
+      { text: '\nAbout me: ' },
+      { token: t2 },
+    ]);
+  });
+
+  it('joins back to the stored text', () => {
+    const stored = `${refToken('ev', 'v1', 'text')}${refToken('ev', 'v2', 'text')} tail`;
+    const joined = splitPrompt(stored)
+      .map((s) => ('token' in s ? s.token : s.text))
+      .join('');
+    expect(joined).toBe(stored);
   });
 });

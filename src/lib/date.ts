@@ -10,12 +10,13 @@
 
 import {
   addDays,
+  addMonths,
   differenceInCalendarDays,
   endOfMonth,
   format,
   type Locale as DateFnsLocale,
 } from 'date-fns';
-import { formatInTimeZone } from 'date-fns-tz';
+import { formatInTimeZone, fromZonedTime } from 'date-fns-tz';
 
 /**
  * The journal's home zone. Deliberately a constant, not a setting: the stored
@@ -108,6 +109,28 @@ export function daysBetweenISO(from: string, to: string): number {
 export function monthRangeISO(month: string): { from: string; to: string } {
   const first = parseISODay(month + '-01');
   return { from: month + '-01', to: format(endOfMonth(first), ISO_DATE) };
+}
+
+/** The calendar month (yyyy-MM) an instant falls in, in APP_TZ. Calendar, not
+ *  journal: a call at 00:30 on the 1st is in the new month. */
+export function monthInAppTZ(instant: Date | number): string {
+  return formatInTimeZone(instant, APP_TZ, 'yyyy-MM');
+}
+
+/** This calendar month, as yyyy-MM, in APP_TZ. */
+export function currentMonthInAppTZ(): string {
+  return monthInAppTZ(new Date());
+}
+
+/** The instant (epoch ms) a yyyy-MM month starts in APP_TZ: midnight on its
+ *  first day there. A month is [start of it, start of the next). */
+export function monthStartInAppTZ(month: string): number {
+  return fromZonedTime(month + '-01T00:00:00', APP_TZ).getTime();
+}
+
+/** `months` months after (negative: before) a yyyy-MM month. */
+export function shiftMonthISO(month: string, months: number): string {
+  return format(addMonths(parseISODay(month + '-01'), months), 'yyyy-MM');
 }
 
 /** The journal day `days` days before today — the start of a rolling window. */

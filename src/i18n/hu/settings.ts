@@ -18,6 +18,7 @@ export const settings: Settings = {
     tags: 'Címkék és érzelmek',
     categories: 'Kategóriák',
     auditLog: 'Eseménynapló',
+    aiLog: 'AI napló',
   },
 
   sections: {

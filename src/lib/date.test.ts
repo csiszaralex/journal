@@ -6,8 +6,11 @@ import {
   isISODay,
   isISOMonth,
   journalDayOf,
+  monthInAppTZ,
   monthRangeISO,
+  monthStartInAppTZ,
   shiftDaysISO,
+  shiftMonthISO,
 } from './date';
 
 describe('journalDayOf', () => {
@@ -66,5 +69,23 @@ describe('monthRangeISO', () => {
     expect(monthRangeISO('2026-02')).toEqual({ from: '2026-02-01', to: '2026-02-28' });
     expect(monthRangeISO('2028-02')).toEqual({ from: '2028-02-01', to: '2028-02-29' });
     expect(monthRangeISO('2026-12')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+  });
+});
+
+describe('Budapest months', () => {
+  it('names the month an instant falls in, in Budapest', () => {
+    expect(monthInAppTZ(new Date('2026-11-30T23:30:00Z'))).toBe('2026-12');
+    expect(monthInAppTZ(new Date('2026-11-30T22:59:00Z'))).toBe('2026-11');
+  });
+
+  it('starts a month at Budapest midnight, in winter and in summer', () => {
+    expect(monthStartInAppTZ('2026-12')).toBe(Date.parse('2026-11-30T23:00:00Z'));
+    expect(monthStartInAppTZ('2026-07')).toBe(Date.parse('2026-06-30T22:00:00Z'));
+  });
+
+  it('steps a month across a year boundary', () => {
+    expect(shiftMonthISO('2026-12', 1)).toBe('2027-01');
+    expect(shiftMonthISO('2026-01', -1)).toBe('2025-12');
+    expect(shiftMonthISO('2026-03', -1)).toBe('2026-02');
   });
 });
