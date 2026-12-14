@@ -15,6 +15,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { getDict, getLocale } from '@/i18n/request';
 import type { Dictionary } from '@/i18n/en';
 import { AI_FEATURES, AI_PROVIDERS, type AiFeature, type AiProvider } from '@/lib/ai-log/features';
+import { expandsToSent } from '@/lib/ai-log/hash';
 import { splitPrompt } from '@/lib/ai-log/placeholders';
 import { SCRIBE_MONTHLY_CREDITS } from '@/lib/ai-log/pricing';
 import { currentMonthInAppTZ, formatISODay, formatInAppTZ, isISOMonth, shiftMonthISO } from '@/lib/date';
@@ -221,7 +222,7 @@ export default async function AiLogPage({ searchParams }: { searchParams: Search
               systemHash={row.system_hash && systems.get(row.system_hash) != null ? row.system_hash : null}
               userMessage={
                 row.user_text === null ? null : (
-                  <UserMessage row={row} resolve={resolve} label={sourceLabel} />
+                  <UserMessage row={row} resolve={resolve} label={sourceLabel} drift={t.expansionDrift} />
                 )
               }
             />
@@ -379,35 +380,43 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
  * The user message as it was sent. A row stored with placeholders is expanded
  * here, each passage that came from a stored row marked with its source; a
  * passage can sit inside a quoted draft, and is labelled by its token anyway.
- * A row stored raw is shown exactly as stored, `⟦` included.
+ * A row stored raw is shown exactly as stored, `⟦` included. If the expansion
+ * no longer matches the hash of what was sent, a notice says so above it.
  */
 function UserMessage({
   row,
   resolve,
   label,
+  drift,
 }: {
   row: AiCallRow;
   resolve: (token: string) => ReturnType<typeof resolvePromptRef>;
   label: (source: PromptSource) => string;
+  drift: string;
 }) {
   const text = row.user_text ?? '';
   if (!row.placeholders) return <pre className={preClass}>{text}</pre>;
+  const intact =
+    row.user_text_sha256 === null || expandsToSent(text, row.user_text_sha256, (token) => resolve(token)?.text ?? null);
   return (
-    <pre className={preClass}>
-      {splitPrompt(text).map((segment, i) => {
-        if ('text' in segment) return segment.text;
-        const ref = resolve(segment.token);
-        // A reference that no longer resolves shows its token, as expandPrompt does.
-        if (!ref) return segment.token;
-        return (
-          <mark key={i} className='rounded-sm bg-primary/10 text-foreground ring-1 ring-primary/30'>
-            <Badge variant='outline' className='mr-1 select-none bg-background font-sans'>
-              {label(ref.source)}
-            </Badge>
-            {ref.text}
-          </mark>
-        );
-      })}
-    </pre>
+    <>
+      {!intact && <p className='text-sm text-destructive'>{drift}</p>}
+      <pre className={preClass}>
+        {splitPrompt(text).map((segment, i) => {
+          if ('text' in segment) return segment.text;
+          const ref = resolve(segment.token);
+          // A reference that no longer resolves shows its token, as expandPrompt does.
+          if (!ref) return segment.token;
+          return (
+            <mark key={i} className='rounded-sm bg-primary/10 text-foreground ring-1 ring-primary/30'>
+              <Badge variant='outline' className='mr-1 select-none bg-background font-sans'>
+                {label(ref.source)}
+              </Badge>
+              {ref.text}
+            </mark>
+          );
+        })}
+      </pre>
+    </>
   );
 }

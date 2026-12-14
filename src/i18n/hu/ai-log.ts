@@ -40,6 +40,7 @@ export const aiLog: AiLog = {
   systemPrompt: 'Rendszerprompt',
   systemPrompts: 'Rendszerpromptok',
   userMessage: 'Felhasználói üzenet',
+  expansionDrift: 'A hivatkozott szövegek a hívás óta megváltoztak. A mostani változatuk látszik, nem az, amit elküldtünk.',
   response: 'Válasz',
   usage: 'Tokenek és hang',
   meta: 'metaadatok',

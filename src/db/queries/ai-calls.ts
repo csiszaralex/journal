@@ -1,7 +1,7 @@
 import { createId } from '@paralleldrive/cuid2';
 import { and, count, desc, eq, gte, lt, sql } from 'drizzle-orm';
-import { createHash } from 'node:crypto';
 import type { AiFeature, AiProvider } from '@/lib/ai-log/features';
+import { sha256Hex } from '@/lib/ai-log/hash';
 import { parseRefToken } from '@/lib/ai-log/placeholders';
 import { monthStartInAppTZ, shiftMonthISO } from '@/lib/date';
 import type { ProfileQaSnapshot } from '@/lib/profile-versions';
@@ -16,7 +16,7 @@ export function recordAiCall({ system, ...row }: NewAiCall): void {
   db.transaction((tx) => {
     let systemHash: string | null = null;
     if (system !== null) {
-      systemHash = createHash('sha256').update(system).digest('hex');
+      systemHash = sha256Hex(system);
       tx.insert(aiSystemPrompts)
         .values({ hash: systemHash, text: system, created_at: Date.now() })
         .onConflictDoNothing()

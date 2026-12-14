@@ -279,6 +279,9 @@ export const aiCalls = sqliteTable(
     // when `placeholders` is true.
     user_text: text("user_text"),
     placeholders: integer("placeholders", { mode: "boolean" }).notNull().default(false),
+    // sha256 (hex) of the user message as sent, kept only with placeholders: the
+    // page checks that the expansion still matches it (src/lib/ai-log/hash.ts).
+    user_text_sha256: text("user_text_sha256"),
     response_text: text("response_text"),
     stop_reason: text("stop_reason"),
     input_tokens: integer("input_tokens"),

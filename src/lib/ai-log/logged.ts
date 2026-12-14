@@ -14,6 +14,7 @@ import { recordAiCall, type NewAiCall } from '@/db/queries/ai-calls';
 import { askStructured, type AiAnswer, type AiRequest, type AskOptions } from '@/lib/ai/ask';
 import { SCRIBE_MODEL, transcribe, type ScribeResult } from '@/lib/dictation/scribe';
 import type { AiFeature } from './features';
+import { sha256Hex } from './hash';
 import { compressPrompt, type PromptRef } from './placeholders';
 import { claudeCostUsd, scribeCost } from './pricing';
 
@@ -24,6 +25,7 @@ const EMPTY = {
   system: null,
   user_text: null,
   placeholders: false,
+  user_text_sha256: null,
   response_text: null,
   stop_reason: null,
   input_tokens: null,
@@ -48,14 +50,18 @@ function record(row: () => NewAiCall): void {
   }
 }
 
-/** The user message with placeholders, or as sent if compression throws, so
- *  the row is still written. */
-function compressedOrRaw(text: string, refs: PromptRef[]): { stored: string; placeholders: boolean } {
+/** The user message with placeholders and the sent text's hash, or as sent if
+ *  compression throws, so the row is still written. */
+function compressedOrRaw(
+  text: string,
+  refs: PromptRef[],
+): { stored: string; placeholders: boolean; sha256: string | null } {
   try {
-    return compressPrompt(text, refs);
+    const compressed = compressPrompt(text, refs);
+    return { ...compressed, sha256: compressed.placeholders ? sha256Hex(text) : null };
   } catch (err) {
     console.error('[ai-log]', err instanceof Error ? err.name : 'exception');
-    return { stored: text, placeholders: false };
+    return { stored: text, placeholders: false, sha256: null };
   }
 }
 
@@ -90,6 +96,7 @@ export async function askLogged<Output extends z.ZodObject>(
       system: request.system,
       user_text: user.stored,
       placeholders: user.placeholders,
+      user_text_sha256: user.sha256,
       meta: metaJson(extra.meta),
     } as const;
   };

@@ -1,0 +1,1 @@
+ALTER TABLE `ai_calls` ADD `user_text_sha256` text;

@@ -63,6 +63,9 @@ export const aiLog = {
    *  once. A row's details link to its prompt there by the short hash. */
   systemPrompts: 'System prompts',
   userMessage: 'User message',
+  /** Above a user message whose quoted texts no longer expand to what was
+   *  sent (its hash does not match): the texts shown are today's. */
+  expansionDrift: 'The quoted texts have changed since this call; they are shown as they are now, not as they were sent.',
   response: 'Reply',
   usage: 'Tokens and audio',
   meta: 'metadata',

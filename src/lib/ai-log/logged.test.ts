@@ -80,6 +80,7 @@ describe('askLogged', () => {
       system_hash: createHash('sha256').update(request.system).digest('hex'),
       user_text: `Day 1:\n${ref.token}\nDraft: hi`,
       placeholders: true,
+      user_text_sha256: createHash('sha256').update(request.user).digest('hex'),
       response_text: reply,
       stop_reason: 'end_turn',
       input_tokens: 1000,
@@ -140,7 +141,7 @@ describe('askLogged', () => {
     const answer = await askLogged('questions', client, 'claude-opus-5-5', request, {}, { refs: [ref] });
     expect(answer.ok).toBe(true);
     expect(rows()).toHaveLength(1);
-    expect(rows()[0]).toMatchObject({ outcome: 'ok', user_text: request.user, placeholders: false });
+    expect(rows()[0]).toMatchObject({ outcome: 'ok', user_text: request.user, placeholders: false, user_text_sha256: null });
   });
 
   it('still returns the answer when the log row cannot be written', async () => {

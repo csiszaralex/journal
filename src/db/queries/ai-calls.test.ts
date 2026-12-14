@@ -25,6 +25,7 @@ function call(overrides: Partial<NewAiCall> = {}): NewAiCall {
     system: 'You are a journaling assistant.',
     user_text: 'Day 1: a walk.',
     placeholders: false,
+    user_text_sha256: null,
     response_text: '{"a":1}',
     stop_reason: 'end_turn',
     input_tokens: 10,
