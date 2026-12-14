@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  getAiCallsForExport,
   getAllEmotionsForExport,
   getAllEntriesForExport,
   getAllTagsForExport,
@@ -22,6 +23,7 @@ import { authActionClient } from "@/lib/safe-action";
 // colours), the profile Q&A and the settings table — everything the app stores
 // that the user wrote, rather than only the parts that existed when v1 shipped.
 // 3 added the profile versions.
+// 4 added the AI calls, numbers only (no prompt or reply text).
 //
 // Still out, on purpose: the push subscriptions' p256dh/auth keys (device
 // secrets, unusable from a file), the Auth.js user/session/passkey tables
@@ -29,7 +31,7 @@ import { authActionClient } from "@/lib/safe-action";
 // restored from one), and notifications_sent (each device's per-day reminder
 // record: when it was sent, opened, dismissed or postponed. The worker's and
 // the service worker's state about the reminders, not anything the user wrote).
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
 export const exportJsonAction = authActionClient.action(async () => {
   const data = {
@@ -46,6 +48,7 @@ export const exportJsonAction = authActionClient.action(async () => {
     settings: getSettingsForExport(),
     push_subscriptions: getPushSubscriptionsForExport(),
     audit_log: getAuditLogForExport(),
+    ai_calls: getAiCallsForExport(),
   };
 
   logAudit("export.json", { entry_count: data.entries.length });

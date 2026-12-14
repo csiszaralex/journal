@@ -8,6 +8,7 @@ import {
   intentions,
   intentionCategoryColors,
   pushSubscriptions,
+  aiCalls,
   auditLog,
   profileVersions,
   userProfileQa,
@@ -142,4 +143,31 @@ export function getProfileVersionsForExport() {
  */
 export function getSettingsForExport() {
   return db.select().from(appSettings).orderBy(asc(appSettings.key)).all();
+}
+
+/**
+ * Every call oldest first, the numbers only: no prompt or reply text, no
+ * `meta` and no `system_hash` (the prompt it points to is text).
+ */
+export function getAiCallsForExport() {
+  return db
+    .select({
+      started_at: aiCalls.started_at,
+      duration_ms: aiCalls.duration_ms,
+      provider: aiCalls.provider,
+      model: aiCalls.model,
+      feature: aiCalls.feature,
+      outcome: aiCalls.outcome,
+      input_tokens: aiCalls.input_tokens,
+      output_tokens: aiCalls.output_tokens,
+      cache_read_tokens: aiCalls.cache_read_tokens,
+      cache_write_tokens: aiCalls.cache_write_tokens,
+      thinking_tokens: aiCalls.thinking_tokens,
+      audio_ms: aiCalls.audio_ms,
+      cost_usd: aiCalls.cost_usd,
+      credits: aiCalls.credits,
+    })
+    .from(aiCalls)
+    .orderBy(asc(aiCalls.started_at))
+    .all();
 }
