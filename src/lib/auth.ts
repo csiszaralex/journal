@@ -10,6 +10,7 @@ import {
 } from '@/db/schema';
 import { env } from '@/env';
 import { friendlyNameFromUA } from '@/lib/user-agent';
+import { REQUEST_PATH_HEADER, signInPathFor } from '@/lib/return-path';
 import { DrizzleAdapter } from '@auth/drizzle-adapter';
 import { and, eq } from 'drizzle-orm';
 import NextAuth from 'next-auth';
@@ -144,8 +145,10 @@ export async function requireUserId(): Promise<string> {
 // an RSC request without a session would still carry the page's data
 // (node_modules/next/dist/docs/app/guides/authentication.md, "Layouts and
 // auth checks"). scripts/check-page-guards.sh keeps every page calling it.
+// Without a session it sends the user to sign-in with the page to come back to
+// (the path src/proxy.ts put in REQUEST_PATH_HEADER).
 export async function requirePageSession(): Promise<string> {
   const session = await getSession();
-  if (!session?.user?.id) redirect('/sign-in');
+  if (!session?.user?.id) redirect(signInPathFor((await headers()).get(REQUEST_PATH_HEADER)));
   return session.user.id;
 }

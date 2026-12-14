@@ -84,7 +84,7 @@ Used and validated in [src/env.ts](src/env.ts) (server-only — there are no `NE
 
 ## Architecture notes
 
-- **App layout guard** — `src/app/(app)/layout.tsx` is the auth boundary. It calls `auth()` and redirects unauthenticated requests to `/sign-in`. There is no `proxy.ts` / middleware.
+- **App layout guard** — `src/app/(app)/layout.tsx` is the auth boundary. It calls `auth()` and redirects unauthenticated requests to `/sign-in?from=<the page>`, so sign-in returns there. `src/proxy.ts` only copies each page's path into a request header for this (a server component cannot read its URL); it checks nothing.
 - **Mutations** — Server Actions (via `next-safe-action`'s `authActionClient`) for in-app forms; `POST /api/sync` is the single JSON endpoint used by the entry form and the service worker for offline replay. Both share Zod schemas from `src/lib/validation.ts`.
 - **AI** — `src/lib/ai/anthropic.ts` holds the client and `src/lib/ai/model-config.ts` the model constant; the three route handlers under `src/app/api/ai/` build prompts, ask for JSON in a schema (structured outputs, `src/lib/ai/ask.ts`), validate it with Zod, and log each call through `src/lib/ai-log/`.
 - **DB client** — `better-sqlite3` with `journal_mode = WAL` and `foreign_keys = ON`. Drizzle migrations run on each process start (web and worker). FTS5 tables and triggers are hand-written in `drizzle/0001_fts5_setup.sql`.
