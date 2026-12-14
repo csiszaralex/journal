@@ -36,8 +36,8 @@ function isProvider(value: string | undefined): value is AiProvider {
   return (AI_PROVIDERS as readonly string[]).includes(value ?? '');
 }
 
-/** The reply as stored, pretty-printed when it is a JSON object (Claude's tool
- *  input); a transcript or anything else is shown as it is. */
+/** The reply as stored, pretty-printed when it is a JSON object (Claude's
+ *  structured answer); a transcript or anything else is shown as it is. */
 function prettyReply(text: string): string {
   try {
     const parsed: unknown = JSON.parse(text);

@@ -1,7 +1,8 @@
 // The logging layer: the app's model and transcription calls go through these
 // two functions, which make the call and write one `ai_calls` row for it.
-// `askStructured` and `transcribe` stay free of the database, so the scripts
-// (scripts/ai-compare, scripts/stt-compare) call them directly, unlogged.
+// `askStructured` and `transcribe` stay free of the database, so a script can
+// call them directly, unlogged (scripts/ai-compare calls `askStructured`;
+// scripts/stt-compare has its own Scribe request).
 //
 // A failure to write the row never fails the call: it is caught and reported
 // by its error name only. Nothing here writes a prompt or an answer to the

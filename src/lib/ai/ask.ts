@@ -4,7 +4,7 @@
 // shape, and checks it.
 //
 // Free of server imports (env, database, Next), so a script can send exactly
-// the requests the app sends; the route glue (audit line, HTTP response) is in
+// the requests the app sends; the route glue (AI log row, HTTP response) is in
 // `respond.ts`.
 
 import type Anthropic from '@anthropic-ai/sdk';

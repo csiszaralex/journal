@@ -30,7 +30,9 @@ import { authActionClient } from "@/lib/safe-action";
 // (credentials do not belong in a downloadable dump, and a passkey cannot be
 // restored from one), and notifications_sent (each device's per-day reminder
 // record: when it was sent, opened, dismissed or postponed. The worker's and
-// the service worker's state about the reminders, not anything the user wrote).
+// the service worker's state about the reminders, not anything the user wrote),
+// and the AI log's texts (prompts, replies, transcripts: what the user kept of
+// them is in the entries already).
 const SCHEMA_VERSION = 4;
 
 export const exportJsonAction = authActionClient.action(async () => {

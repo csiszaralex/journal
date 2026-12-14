@@ -291,7 +291,7 @@ export const aiCalls = sqliteTable(
     audio_bytes: integer("audio_bytes"),
     cost_usd: real("cost_usd"),
     credits: real("credits"),
-    // JSON: route extras such as mode, count, corrected.
+    // JSON: route extras such as mode and count.
     meta: text("meta"),
   },
   (t) => [index("ai_calls_started_at_idx").on(t.started_at)]
