@@ -1,8 +1,10 @@
-// The language-dependent pieces of the three AI prompts (`/api/ai/questions`,
-// `/api/ai/profile-questions`, `/api/ai/emotions`). Kept free of server/DB
-// imports so it stays a plain data module, like `history-config.ts` next to it.
+// The language-dependent pieces of the AI prompts (`/api/ai/questions`,
+// `/api/ai/profile-questions`, `/api/ai/emotions`, and the profile notes
+// writer after a save). Kept free of server/DB imports so it stays a plain data
+// module, like `history-config.ts` next to it.
 
 import type { Locale } from '@/i18n/locales';
+import type { AiNoteKind } from '@/lib/ai-notes-config';
 
 /**
  * ## Why this is not in `src/i18n`
@@ -101,6 +103,13 @@ export type PromptLanguage = {
      */
     genericExamples: string;
   };
+  profileNotes: {
+    /** The `OUTPUT LANGUAGE:` directive of the profile notes system prompt:
+     *  the language and the person (third) the note texts are written in. */
+    outputRule: string;
+    /** One example note per kind, in the language the notes are written in. */
+    kindExamples: Record<AiNoteKind, string>;
+  };
 };
 
 export const PROMPT_LANGUAGE: Record<Locale, PromptLanguage> = {
@@ -135,6 +144,16 @@ export const PROMPT_LANGUAGE: Record<Locale, PromptLanguage> = {
    - NEVER return a verb or a gerund. Convert it to its feeling form: "worrying" → "worry", "dreading" → "dread", "resenting" → "resentment", "hoping" → "hope", "raging" → "anger", "grieving" → "grief". Where an adjective has a natural noun form, prefer the noun: "anxious" → "anxiety", "disappointed" → "disappointment", "proud" → "pride".`,
       genericExamples: '"happy" or "sad"',
     },
+    profileNotes: {
+      outputRule:
+        'OUTPUT LANGUAGE: Write every note text and every reason in ENGLISH. A note speaks about the user in the third person ("Important to them that …", "Currently not working"), never to them as "you".',
+      kindExamples: {
+        value: 'Important to them that …',
+        situation: 'Currently not working',
+        interest: 'Likes talking about their hobby',
+        asking: 'Worth asking more about their feelings',
+      },
+    },
   },
   hu: {
     questions: {
@@ -167,6 +186,16 @@ export const PROMPT_LANGUAGE: Record<Locale, PromptLanguage> = {
    - Good Hungarian adjectives: "fáradt", "ideges", "elégedett", "magányos", "feszült", "hálás".
    - NEVER return a verb. Convert any verb to its feeling form: "aggódik" → "aggodalom", "fél" → "félelem", "örül" → "öröm", "dühöng" → "düh", "csalódik" → "csalódottság", "remél" → "remény".`,
       genericExamples: '"boldog" vagy "szomorú"',
+    },
+    profileNotes: {
+      outputRule:
+        'OUTPUT LANGUAGE: Write every note text and every reason in HUNGARIAN. A note speaks about the user in the third person ("Fontos neki, hogy …", "Jelenleg nem dolgozik"), never to them in the tegező or any other second-person form.',
+      kindExamples: {
+        value: 'Fontos neki, hogy …',
+        situation: 'Jelenleg nem dolgozik',
+        interest: 'Szeret a hobbijáról beszélni',
+        asking: 'Érdemes jobban belekérdezni az érzéseibe',
+      },
     },
   },
 };

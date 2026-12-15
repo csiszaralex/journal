@@ -59,9 +59,10 @@ export function listLiveNotes(): LiveNote[] {
   });
 }
 
-export type RejectedNote = { id: string; kind: AiNoteKind; text: string; at: number };
+export type RejectedNote = { id: string; kind: AiNoteKind; text: string; at: number; eventId: string };
 
-/** The notes the user deleted (their last event is `user_delete`), newest first. */
+/** The notes the user deleted (their last event is `user_delete`), newest
+ *  first, each with that event's id. */
 export function listRecentlyRejected(limit: number): RejectedNote[] {
   return db
     .select({
@@ -69,6 +70,7 @@ export function listRecentlyRejected(limit: number): RejectedNote[] {
       kind: aiProfileNotes.kind,
       text: aiProfileNoteEvents.text,
       at: aiProfileNoteEvents.at,
+      eventId: aiProfileNoteEvents.id,
     })
     .from(aiProfileNoteEvents)
     .innerJoin(aiProfileNotes, eq(aiProfileNotes.id, aiProfileNoteEvents.note_id))

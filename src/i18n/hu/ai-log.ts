@@ -12,6 +12,7 @@ export const aiLog: AiLog = {
     questions: 'Kérdések',
     emotions: 'Érzelmek',
     'profile-questions': 'Profilkérdések',
+    'profile-notes': 'Profiljegyzetek',
     'dictation-correction': 'Diktálás javítása',
     'dictation-preview': 'Diktálás előnézete',
     'dictation-final': 'Diktálás',

@@ -23,6 +23,7 @@ export const aiLog = {
     questions: 'Questions',
     emotions: 'Emotions',
     'profile-questions': 'Profile questions',
+    'profile-notes': 'Profile notes',
     'dictation-correction': 'Dictation correction',
     'dictation-preview': 'Dictation preview',
     'dictation-final': 'Dictation',

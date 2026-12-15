@@ -5,15 +5,37 @@ import { listAuditLogs } from '@/db/queries/audit';
 import { dictionaryFor } from '@/i18n/dictionary';
 
 // The route runs for real against this file's in-memory database; only what
-// needs a Next request scope or a push service is replaced.
+// needs a Next request scope, a push service or the model is replaced. `after`
+// keeps its callbacks until runAfterTasks, as Next runs them once the response
+// is done (catching what they throw), and the notes writer is a spy.
+const afterTasks: (() => unknown)[] = [];
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  after: vi.fn((task: () => unknown) => {
+    afterTasks.push(task);
+  }),
+}));
+/** Runs the queued `after` callbacks and returns what each threw, if anything. */
+function runAfterTasks(): unknown[] {
+  return afterTasks.splice(0).flatMap((task) => {
+    try {
+      task();
+      return [];
+    } catch (err) {
+      return [err];
+    }
+  });
+}
+vi.mock('@/lib/ai-notes-runner', () => ({ updateProfileNotes: vi.fn(async () => {}) }));
 vi.mock('@/lib/auth', () => ({ auth: vi.fn(async () => ({ user: { id: 'u1' } })) }));
-vi.mock('@/i18n/request', () => ({ getDict: async () => dictionaryFor('en') }));
+vi.mock('@/i18n/request', () => ({ getDict: async () => dictionaryFor('en'), getLocale: async () => 'en' }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('@/lib/push', () => ({ dismissNotificationsForDate: vi.fn(async () => {}) }));
 
 const { POST } = await import('./route');
 const { revalidatePath } = await import('next/cache');
 const { dismissNotificationsForDate } = await import('@/lib/push');
+const { updateProfileNotes } = await import('@/lib/ai-notes-runner');
 
 function sync(body: unknown) {
   return POST(
@@ -41,6 +63,8 @@ function lastAudit() {
 beforeEach(() => {
   vi.mocked(revalidatePath).mockClear();
   vi.mocked(dismissNotificationsForDate).mockClear();
+  vi.mocked(updateProfileNotes).mockClear();
+  afterTasks.length = 0;
 });
 
 describe('POST /api/sync', () => {
@@ -53,6 +77,9 @@ describe('POST /api/sync', () => {
     expect(vi.mocked(revalidatePath).mock.calls).toEqual([['/']]);
     expect(dismissNotificationsForDate).toHaveBeenCalledWith('2026-05-01');
     expect(lastAudit()).toMatchObject({ event: 'entry.create' });
+    expect(updateProfileNotes).not.toHaveBeenCalled();
+    runAfterTasks();
+    expect(updateProfileNotes).toHaveBeenCalledWith(getEntry(body.id), 'en');
   });
 
   it('turns a second create for the same day into an update of that entry', async () => {
@@ -67,6 +94,8 @@ describe('POST /api/sync', () => {
     expect(vi.mocked(revalidatePath).mock.calls).toEqual([['/'], [`/entry/${existing.id}`]]);
     expect(dismissNotificationsForDate).toHaveBeenCalledWith('2026-05-01');
     expect(lastAudit()).toMatchObject({ event: 'entry.update' });
+    runAfterTasks();
+    expect(updateProfileNotes).toHaveBeenCalledWith(getEntry(existing.id), 'en');
   });
 
   it('updates an entry and clears the questions the form left out', async () => {
@@ -102,5 +131,18 @@ describe('POST /api/sync', () => {
     expect((await bad.json()).noRetry).toBe(true);
     const missing = await sync({ action: 'updateEntry', payload: payload({ entry_id: 'nincs' }) });
     expect(missing.status).toBe(404);
+    expect(afterTasks).toEqual([]);
+  });
+
+  it('answers 200 with the entry saved even when the notes writer throws', async () => {
+    vi.mocked(updateProfileNotes).mockImplementationOnce(() => {
+      throw new Error('kitalalt hiba');
+    });
+    const res = await sync({ action: 'createEntry', payload: payload({ entry_date: '2026-05-20' }) });
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    expect(body.ok).toBe(true);
+    expect(runAfterTasks()).toHaveLength(1);
+    expect(getEntry(body.id)?.version.entry_date).toBe('2026-05-20');
   });
 });

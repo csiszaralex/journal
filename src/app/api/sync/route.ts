@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { refusedWrite } from "@/lib/api-route";
 import { auth } from "@/lib/auth";
 import {
@@ -11,12 +11,14 @@ import {
 } from "@/db/queries/entries";
 import { logAudit } from "@/db/queries/audit";
 import { makeEntryInputObjectSchema, refineEntryPeriod } from "@/lib/validation";
-import { getDict } from "@/i18n/request";
+import { getDict, getLocale } from "@/i18n/request";
+import type { Locale } from "@/i18n/locales";
 import type { Dictionary } from "@/i18n/dictionary";
 import { resolveEmotionIds, resolveTagIds } from "@/lib/entry-utils";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { dismissNotificationsForDate } from "@/lib/push";
+import { updateProfileNotes } from "@/lib/ai-notes-runner";
 import {
   QA_ANSWER_MAX_LENGTH,
   QA_PAIRS_PER_ENTRY_MAX,
@@ -39,10 +41,15 @@ const qaPairsSchema = z
  * the day's reminder, closed once that day has its daily entry. A summary ending
  * that day does not close it. Everything is read from the saved version, which
  * is authoritative over the payload (an omitted kind inherits on update).
+ * Once the response has gone out, the AI updates its profile notes
+ * (updateProfileNotes), so the save neither waits for nor fails on it; the
+ * notes are written in `locale`, the request's language, resolved here because
+ * the writer runs without request APIs.
  */
 function afterEntrySaved(
   saved: EntryWithVersion,
   how: { created: true } | { created: false; from?: "createEntry" },
+  locale: Locale,
 ) {
   const { id, version } = saved;
   if (how.created) {
@@ -60,6 +67,7 @@ function afterEntrySaved(
   if (version.kind === "daily") {
     dismissNotificationsForDate(version.entry_date).catch(() => {});
   }
+  after(() => updateProfileNotes(saved, locale));
 }
 
 // Built per request rather than once at import: the payload schema carries the
@@ -91,6 +99,7 @@ export async function POST(req: NextRequest) {
   if (refused) return NextResponse.json({ ok: false, error: refused }, { status: 403 });
 
   const d = await getDict();
+  const locale = await getLocale();
   const session = await auth();
   if (!session)
     return NextResponse.json({ ok: false, error: d.errors.api.unauthorized }, { status: 401 });
@@ -141,7 +150,7 @@ export async function POST(req: NextRequest) {
           kind,
           period_start,
         });
-        afterEntrySaved(created, { created: true });
+        afterEntrySaved(created, { created: true }, locale);
         return NextResponse.json({ ok: true, id: created.id });
       } catch (err) {
         if (!(err instanceof DuplicateDateError)) throw err;
@@ -162,7 +171,7 @@ export async function POST(req: NextRequest) {
         if (!updated) {
           return NextResponse.json({ ok: false, error: d.errors.api.entryNotFound, noRetry: true }, { status: 404 });
         }
-        afterEntrySaved(updated, { created: false, from: "createEntry" });
+        afterEntrySaved(updated, { created: false, from: "createEntry" }, locale);
         return NextResponse.json({ ok: true, id: err.entryId });
       }
     }
@@ -196,7 +205,7 @@ export async function POST(req: NextRequest) {
       if (!updated) {
         return NextResponse.json({ ok: false, error: d.errors.api.entryNotFound, noRetry: true }, { status: 404 });
       }
-      afterEntrySaved(updated, { created: false });
+      afterEntrySaved(updated, { created: false }, locale);
       return NextResponse.json({ ok: true, id: entry_id });
     }
   } catch (err) {

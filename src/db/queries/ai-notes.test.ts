@@ -158,6 +158,8 @@ describe('userDeleteNote', () => {
     expect(listRecentlyRejected(1)).toHaveLength(1);
     expect(listLiveNotes()).toEqual([]);
     expect(listNoteEvents(a.id).at(-1)).toMatchObject({ op: 'user_delete', text: 'one' });
+    // The rejected note carries its user_delete event, for the AI log's `ne` ref.
+    expect(listRecentlyRejected(5)[1].eventId).toBe(listNoteEvents(a.id).at(-1)!.id);
   });
 
   it('does not list an AI-deleted note as rejected', () => {

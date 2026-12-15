@@ -8,6 +8,7 @@ export const AI_FEATURES = [
   'questions',
   'emotions',
   'profile-questions',
+  'profile-notes',
   'dictation-correction',
   'dictation-preview',
   'dictation-final',

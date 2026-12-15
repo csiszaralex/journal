@@ -6,8 +6,10 @@ import { exactList, type AiRequest } from '@/lib/ai/ask';
 import { PROMPT_LANGUAGE, type PromptLanguage } from '@/lib/ai/prompt-language';
 import { QA_PLACEHOLDER_MAX_LENGTH, QA_QUESTION_MAX_LENGTH } from '@/lib/ai/question-config';
 import { daysBetweenISO } from '@/lib/date';
-import type { EntryKind } from '@/lib/entry-kind';
+import { renderPriorDay, type PriorDay } from '@/lib/ai/prompts/entries';
 import { z } from 'zod';
+
+export type { PriorDay } from '@/lib/ai/prompts/entries';
 
 /** One question with the placeholder of its answer box; absent when the model's
  *  was blank or too long. */
@@ -80,45 +82,12 @@ const SYSTEM_PROMPT: Record<Locale, string> = {
   hu: buildSystemPrompt(PROMPT_LANGUAGE.hu),
 };
 
-function ageLabel(entryDate: string, referenceDate: string): string {
-  const days = daysBetweenISO(entryDate, referenceDate);
-  if (days <= 0) return 'same day';
-  if (days === 1) return 'yesterday';
-  return `${days} days ago`;
-}
-
 /** A recap being written: the period it covers, and the intentions live in it. */
 export type SummaryContext = {
   periodStart: string;
   periodEnd: string;
   intentions: { text: string; status: string; due_date: string | null }[];
 };
-
-export type PriorDay = {
-  entry_date: string;
-  kind: EntryKind;
-  period_start: string | null;
-  text: string;
-  tagNames: string[];
-  emotionNames: string[];
-  qaPairs: { question: string; answer: string }[];
-};
-
-/**
- * The dated header of one prior entry. A summary is a range, not a day —
- * rendering it as `### 2026-08-18 — yesterday` would present a 48-day recap as
- * a single day, exactly the confusion this feature exists to remove. Summaries
- * are labelled, never filtered out: the recap IS the record of the gap.
- * The daily form is unchanged.
- */
-function entryHeading(d: Pick<PriorDay, 'entry_date' | 'kind' | 'period_start'>, referenceDate: string): string {
-  if (d.kind === 'summary' && d.period_start) {
-    const spanDays = daysBetweenISO(d.period_start, d.entry_date) + 1;
-    // Aged by the END date: that is when the period closed.
-    return `${d.period_start} – ${d.entry_date} — recap of ${spanDays} days, ending ${ageLabel(d.entry_date, referenceDate)}`;
-  }
-  return `${d.entry_date} — ${ageLabel(d.entry_date, referenceDate)}`;
-}
 
 function buildUserMessage(
   referenceDate: string,
@@ -135,17 +104,7 @@ function buildUserMessage(
     priorDays.length === 0
       ? '(no prior entries)'
       : priorDays
-          .map((d) => {
-            const tagLabels = d.tagNames.length > 0 ? d.tagNames.join(', ') : 'none';
-            const emotionLabels = d.emotionNames.length > 0 ? d.emotionNames.join(', ') : 'none';
-            const qaSection =
-              d.qaPairs.length > 0
-                ? '\n\nQ&A from this day:\n' +
-                  d.qaPairs.map((p) => `- Q: ${p.question}\n  A: ${p.answer}`).join('\n')
-                : '';
-            const body = d.text.trim().length > 0 ? d.text : '(no free text — only the Q&A below)';
-            return `### ${entryHeading(d, referenceDate)} (tags: ${tagLabels} | emotions: ${emotionLabels})\n${body}${qaSection}`;
-          })
+          .map((d) => renderPriorDay(d, referenceDate))
           .join('\n\n');
 
   const todaySection = todayText && todayText.trim().length > 0 ? todayText : '(empty so far)';
