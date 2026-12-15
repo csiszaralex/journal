@@ -42,6 +42,7 @@ data/*.db
 data/*.db-journal
 data/*.db-shm
 data/*.db-wal
+data/*.migrate-lock
 .env
 .env.local
 .env.*.local
