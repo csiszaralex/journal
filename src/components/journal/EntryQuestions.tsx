@@ -1,11 +1,12 @@
 'use client';
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
-import { useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type Ref } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useI18n } from '@/i18n/provider';
 import { DictationTextarea } from './dictation/DictationTextarea';
+import { focusAfterDelete, questionShortcut, shouldRestoreFocus, withShortcut } from './entry-keys';
 import { CircleMinus, Pencil, Plus, RefreshCw, Sparkles } from 'lucide-react';
 import {
   FORM_QUESTIONS_MAX,
@@ -16,19 +17,39 @@ import {
 export type QaPair = { question: string; answer: string };
 
 /** One answer box, with dictation inside it. */
-function AnswerField({ value, onChange }: { value: string; onChange: (next: string) => void }) {
+function AnswerField({
+  value,
+  onChange,
+  onKeyDown,
+  ref,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+  onKeyDown: (e: KeyboardEvent<HTMLTextAreaElement>) => void;
+  ref: Ref<HTMLTextAreaElement>;
+}) {
   const d = useI18n();
   return (
     <DictationTextarea
+      ref={ref}
       rows={2}
       value={value}
       onChange={onChange}
+      onKeyDown={onKeyDown}
       placeholder={d.entry.questions.answerPlaceholder}
       maxLength={QA_ANSWER_MAX_LENGTH}
       className='resize-y'
     />
   );
 }
+
+type FocusTarget = { answer: number } | 'ask';
+
+/**
+ * Where focus goes once an action has finished. `afterLoad` marks an action
+ * that loads questions: its target waits until a load has been seen and ended.
+ */
+type PendingFocus = { target: FocusTarget; afterLoad: boolean; loadSeen: boolean };
 
 type EntryQuestionsProps = {
   pairs: QaPair[];
@@ -66,7 +87,80 @@ export function EntryQuestions({
   const [deleteConfirmIndex, setDeleteConfirmIndex] = useState<number | null>(null);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [draft, setDraft] = useState('');
-  const busy = loading || appending || loadingIndex !== null || dictating;
+  const generating = loading || appending || loadingIndex !== null;
+  const busy = generating || dictating;
+
+  const rootRef = useRef<HTMLDivElement>(null);
+  const answerRefs = useRef<(HTMLTextAreaElement | null)[]>([]);
+  const askRef = useRef<HTMLButtonElement>(null);
+  const retryRef = useRef<HTMLButtonElement>(null);
+  // A ref here rather than in useEntryQuestions: the target is a DOM matter of
+  // this block, and the answer-field shortcuts and the buttons both start their
+  // actions here. An action behind the regenerate confirm only starts loading
+  // once the user confirms (or never, on cancel); `afterLoad` makes the target
+  // wait for that load, and the next action's target replaces a cancelled one.
+  const pendingFocusRef = useRef<PendingFocus | null>(null);
+  // A delete confirmed in the dialog: the dialog places this focus itself once
+  // it has closed (see ConfirmDialog's focusConfirm), because until then focus
+  // is inside the dialog and the effect below would give the target up.
+  const deleteFocusRef = useRef<FocusTarget | null>(null);
+
+  function focusAfter(target: FocusTarget, afterLoad: boolean) {
+    pendingFocusRef.current = { target, afterLoad, loadSeen: false };
+  }
+
+  function targetElement(target: FocusTarget | null): HTMLElement | null {
+    if (target === null) return null;
+    // With an earlier error still shown, the retry button stands where Ask would.
+    if (target === 'ask') return askRef.current ?? retryRef.current;
+    return answerRefs.current[target.answer] ?? null;
+  }
+
+  useEffect(() => {
+    const pending = pendingFocusRef.current;
+    if (!pending) return;
+    if (generating) {
+      pending.loadSeen = true;
+      return;
+    }
+    if (pending.afterLoad && !pending.loadSeen) return;
+    pendingFocusRef.current = null;
+    if (!shouldRestoreFocus(document.activeElement, rootRef.current, document.body)) return;
+    // A load that failed leaves its error set (every start clears it); the
+    // retry button is only there without questions, otherwise focus stays.
+    const element =
+      pending.afterLoad && error ? retryRef.current : targetElement(pending.target);
+    element?.focus();
+  });
+
+  function ask() {
+    focusAfter({ answer: 0 }, true);
+    onFetch();
+  }
+
+  function regenerateAll() {
+    focusAfter({ answer: 0 }, true);
+    onRegenerate();
+  }
+
+  function replaceOne(index: number) {
+    focusAfter({ answer: index }, true);
+    onRegenerateOne(index);
+  }
+
+  function appendOne() {
+    focusAfter({ answer: pairs.length }, true);
+    onAppendOne();
+  }
+
+  function deleteOne(index: number) {
+    if (pairs[index].answer.trim().length > 0) {
+      setDeleteConfirmIndex(index);
+    } else {
+      focusAfter(focusAfterDelete(index, pairs.length - 1), false);
+      onDeleteOne(index);
+    }
+  }
 
   function startEditing(index: number, question: string) {
     setDraft(question);
@@ -86,10 +180,23 @@ export function EntryQuestions({
   function cancelEditing() {
     setEditingIndex(null);
   }
+
+  function onAnswerKeyDown(e: KeyboardEvent<HTMLTextAreaElement>, index: number) {
+    const action = questionShortcut(e);
+    if (!action) return;
+    // Swallowed even while busy, so Ctrl+D never opens the bookmark dialog.
+    e.preventDefault();
+    if (busy) return;
+    if (action === 'replace') replaceOne(index);
+    else if (action === 'regenerateAll') regenerateAll();
+    else if (action === 'delete') deleteOne(index);
+    else startEditing(index, pairs[index].question);
+  }
+
   // Full-set loading skeletons (initial fetch or "different questions")
   if (loading) {
     return (
-      <div className='mt-4 flex flex-col gap-3'>
+      <div ref={rootRef} className='mt-4 flex flex-col gap-3'>
         {[0, 1, 2].map((i) => (
           <div key={i} className='flex flex-col gap-1.5'>
             <div className='h-3.5 w-2/3 animate-pulse rounded bg-muted' />
@@ -104,21 +211,29 @@ export function EntryQuestions({
   if (pairs.length === 0) {
     if (error) {
       return (
-        <div className='mt-4 flex items-center gap-2'>
+        <div ref={rootRef} className='mt-4 flex items-center gap-2'>
           <p className='text-xs text-destructive'>{error}</p>
-          <Button type='button' variant='ghost' size='sm' onClick={onFetch} className='touch-target'>
+          <Button
+            ref={retryRef}
+            type='button'
+            variant='ghost'
+            size='sm'
+            onClick={ask}
+            className='touch-target'
+          >
             {d.entry.questions.retry}
           </Button>
         </div>
       );
     }
     return (
-      <div className='mt-4'>
+      <div ref={rootRef} className='mt-4'>
         <Button
+          ref={askRef}
           type='button'
           variant='outline'
           size='sm'
-          onClick={onFetch}
+          onClick={ask}
           className='touch-target text-muted-foreground'
         >
           <Sparkles className='size-3.5' />
@@ -128,9 +243,11 @@ export function EntryQuestions({
     );
   }
 
-  // Questions + answers (with per-slot regen)
+  // Questions + answers (with per-slot regen). The small per-question buttons
+  // and "regenerate all" are out of the Tab order (tabIndex -1): the keyboard
+  // reaches them through the answer field's shortcuts, named in their titles.
   return (
-    <div className='mt-4 flex flex-col gap-3'>
+    <div ref={rootRef} className='mt-4 flex flex-col gap-3'>
       {pairs.map((pair, idx) => {
         const isSlotLoading = loadingIndex === idx;
         if (isSlotLoading) {
@@ -149,13 +266,16 @@ export function EntryQuestions({
                 rows={2}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
+                // A blur is a click elsewhere: commit, but leave focus where it went.
                 onBlur={commitEditing}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
+                    focusAfter({ answer: idx }, false);
                     commitEditing();
                   } else if (e.key === 'Escape') {
                     e.preventDefault();
+                    focusAfter({ answer: idx }, false);
                     cancelEditing();
                   }
                 }}
@@ -171,9 +291,10 @@ export function EntryQuestions({
                   type='button'
                   variant='ghost'
                   size='icon-xs'
+                  tabIndex={-1}
                   onClick={() => startEditing(idx, pair.question)}
                   disabled={busy}
-                  title={d.entry.questions.editQuestion}
+                  title={withShortcut(d.entry.questions.editQuestion, 'edit')}
                   aria-label={d.entry.questions.editQuestion}
                   className='touch-target text-muted-foreground/60'
                 >
@@ -183,9 +304,10 @@ export function EntryQuestions({
                   type='button'
                   variant='ghost'
                   size='icon-xs'
-                  onClick={() => onRegenerateOne(idx)}
+                  tabIndex={-1}
+                  onClick={() => replaceOne(idx)}
                   disabled={busy}
-                  title={d.entry.questions.replaceQuestion}
+                  title={withShortcut(d.entry.questions.replaceQuestion, 'replace')}
                   aria-label={d.entry.questions.replaceQuestion}
                   className='touch-target text-muted-foreground/60'
                 >
@@ -195,15 +317,10 @@ export function EntryQuestions({
                   type='button'
                   variant='ghost'
                   size='icon-xs'
-                  onClick={() => {
-                    if (pair.answer.trim().length > 0) {
-                      setDeleteConfirmIndex(idx);
-                    } else {
-                      onDeleteOne(idx);
-                    }
-                  }}
+                  tabIndex={-1}
+                  onClick={() => deleteOne(idx)}
                   disabled={busy}
-                  title={d.common.deleteQuestion}
+                  title={withShortcut(d.common.deleteQuestion, 'delete')}
                   aria-label={d.common.deleteQuestion}
                   className='touch-target text-muted-foreground/60 hover:text-destructive'
                 >
@@ -212,7 +329,14 @@ export function EntryQuestions({
               </div>
             </div>
             )}
-            <AnswerField value={pair.answer} onChange={(next) => onAnswerChange(idx, next)} />
+            <AnswerField
+              ref={(el) => {
+                answerRefs.current[idx] = el;
+              }}
+              value={pair.answer}
+              onChange={(next) => onAnswerChange(idx, next)}
+              onKeyDown={(e) => onAnswerKeyDown(e, idx)}
+            />
           </div>
         );
       })}
@@ -228,8 +352,10 @@ export function EntryQuestions({
           type='button'
           variant='ghost'
           size='sm'
-          onClick={onRegenerate}
+          tabIndex={-1}
+          onClick={regenerateAll}
           disabled={busy}
+          title={withShortcut(d.entry.questions.regenerateAll, 'regenerateAll')}
           className='touch-target text-muted-foreground'
         >
           <RefreshCw className='size-3.5' />
@@ -240,7 +366,7 @@ export function EntryQuestions({
             type='button'
             variant='ghost'
             size='sm'
-            onClick={onAppendOne}
+            onClick={appendOne}
             disabled={busy}
             className='touch-target text-muted-foreground'
           >
@@ -257,8 +383,11 @@ export function EntryQuestions({
         title={d.common.deleteQuestionTitle}
         description={d.common.deleteQuestionDescription}
         confirmLabel={d.common.delete}
+        focusConfirm
+        focusAfterConfirm={() => targetElement(deleteFocusRef.current)}
         onConfirm={() => {
           if (deleteConfirmIndex !== null) {
+            deleteFocusRef.current = focusAfterDelete(deleteConfirmIndex, pairs.length - 1);
             onDeleteOne(deleteConfirmIndex);
             setDeleteConfirmIndex(null);
           }

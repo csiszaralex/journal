@@ -143,6 +143,10 @@ export function useEntryQuestions(
     ...(regenerateConfirm === 'all'
       ? d.entry.form.regenerateAllConfirm
       : d.entry.form.regenerateOneConfirm),
+    // Ctrl+G / Ctrl+Shift+G on an answered question opens this from an answer
+    // field: Enter confirms, and EntryQuestions moves focus once the new
+    // question arrives.
+    focusConfirm: true,
     onConfirm: () => {
       const target = regenerateConfirm;
       setRegenerateConfirm(null);
