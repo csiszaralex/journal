@@ -61,18 +61,33 @@ export function scoreKey(e: KeyLike): number | 'clear' | null {
 }
 
 /**
- * Whether focus may be moved to a block's new target: only when nothing else
- * holds it (null or the body, as after the focused button was removed) or it
- * is still inside the block. Focus the user moved elsewhere stays. Structural
- * types so it tests without a DOM; callers pass
- * `document.activeElement, rootRef.current, document.body`.
+ * The slice of a focused element `shouldRestoreFocus` reads. `Element` fits it
+ * (`isContentEditable` is optional), so callers pass
+ * `document.activeElement` as it is and tests pass plain objects.
+ */
+export type FocusedLike = { tagName: string; isContentEditable?: boolean };
+
+/** Whether the element takes typing: a textarea, an input or contenteditable. */
+function isTextField(el: FocusedLike): boolean {
+  return el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' || el.isContentEditable === true;
+}
+
+/**
+ * Whether focus may be moved to a block's new target: only when nothing holds
+ * it (null or the body, as after the focused button or field was removed) or
+ * it is on a non-text element inside the block (the disabled "+1", a clicked
+ * small button). A text field the user is typing in stays focused, inside the
+ * block (another answer) or outside it (the main field), and so does anything
+ * else outside the block. Structural types so it tests without a DOM; callers
+ * pass `document.activeElement, rootRef.current, document.body`.
  */
 export function shouldRestoreFocus(
-  active: unknown,
+  active: FocusedLike | null,
   block: { contains(node: unknown): boolean } | null,
   body: unknown,
 ): boolean {
-  return active === null || active === body || (block !== null && block.contains(active));
+  if (active === null || active === body) return true;
+  return block !== null && block.contains(active) && !isTextField(active);
 }
 
 /** Where focus goes after deleting the answer at `index`, `remaining` answers left. */

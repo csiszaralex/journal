@@ -48,8 +48,15 @@ type FocusTarget = { answer: number } | 'ask';
 /**
  * Where focus goes once an action has finished. `afterLoad` marks an action
  * that loads questions: its target waits until a load has been seen and ended.
+ * `origin` is the answer the action started from, where focus goes back to if
+ * the load fails while questions are on screen (no retry button there).
  */
-type PendingFocus = { target: FocusTarget; afterLoad: boolean; loadSeen: boolean };
+type PendingFocus = {
+  target: FocusTarget;
+  afterLoad: boolean;
+  loadSeen: boolean;
+  origin: number | null;
+};
 
 type EntryQuestionsProps = {
   pairs: QaPair[];
@@ -100,13 +107,18 @@ export function EntryQuestions({
   // once the user confirms (or never, on cancel); `afterLoad` makes the target
   // wait for that load, and the next action's target replaces a cancelled one.
   const pendingFocusRef = useRef<PendingFocus | null>(null);
-  // A delete confirmed in the dialog: the dialog places this focus itself once
-  // it has closed (see ConfirmDialog's focusConfirm), because until then focus
-  // is inside the dialog and the effect below would give the target up.
+  // A delete confirmed in the dialog, with answers left: the dialog places this
+  // focus itself as it closes (see ConfirmDialog's focusAfterConfirm), because
+  // the popup stays mounted while it closes, focus is still inside it when the
+  // effect below runs, and the effect would give the target up. The 'ask'
+  // target cannot go this way: deleting the last answer swaps the list for the
+  // Ask button in the same commit that unmounts the dialog, and base-ui reads
+  // focusAfterConfirm during that unmount, before askRef is attached. That
+  // target goes through pendingFocusRef instead (see the dialog's onConfirm).
   const deleteFocusRef = useRef<FocusTarget | null>(null);
 
-  function focusAfter(target: FocusTarget, afterLoad: boolean) {
-    pendingFocusRef.current = { target, afterLoad, loadSeen: false };
+  function focusAfter(target: FocusTarget, afterLoad: boolean, origin: number | null = null) {
+    pendingFocusRef.current = { target, afterLoad, loadSeen: false, origin };
   }
 
   function targetElement(target: FocusTarget | null): HTMLElement | null {
@@ -126,10 +138,13 @@ export function EntryQuestions({
     if (pending.afterLoad && !pending.loadSeen) return;
     pendingFocusRef.current = null;
     if (!shouldRestoreFocus(document.activeElement, rootRef.current, document.body)) return;
-    // A load that failed leaves its error set (every start clears it); the
-    // retry button is only there without questions, otherwise focus stays.
+    // A load that failed leaves its error set (every start clears it). The
+    // retry button is only there without questions; with questions on screen
+    // focus goes back to the answer the action started from.
     const element =
-      pending.afterLoad && error ? retryRef.current : targetElement(pending.target);
+      pending.afterLoad && error
+        ? (retryRef.current ?? targetElement(pending.origin === null ? null : { answer: pending.origin }))
+        : targetElement(pending.target);
     element?.focus();
   });
 
@@ -138,18 +153,21 @@ export function EntryQuestions({
     onFetch();
   }
 
-  function regenerateAll() {
-    focusAfter({ answer: 0 }, true);
+  /** `origin`: the answer it was started from; the first one from the button. */
+  function regenerateAll(origin: number) {
+    focusAfter({ answer: 0 }, true, origin);
     onRegenerate();
   }
 
   function replaceOne(index: number) {
-    focusAfter({ answer: index }, true);
+    focusAfter({ answer: index }, true, index);
     onRegenerateOne(index);
   }
 
+  // A failed "+1" has no new answer to go to: back to the last one, the field
+  // just before the "+1" button in the Tab order.
   function appendOne() {
-    focusAfter({ answer: pairs.length }, true);
+    focusAfter({ answer: pairs.length }, true, pairs.length - 1);
     onAppendOne();
   }
 
@@ -184,11 +202,13 @@ export function EntryQuestions({
   function onAnswerKeyDown(e: KeyboardEvent<HTMLTextAreaElement>, index: number) {
     const action = questionShortcut(e);
     if (!action) return;
-    // Swallowed even while busy, so Ctrl+D never opens the bookmark dialog.
+    // Swallowed even while busy or auto-repeating, so Ctrl+D never opens the
+    // bookmark dialog. A held key acts once: a repeated Ctrl+D would delete
+    // the next unanswered question that moves into this field.
     e.preventDefault();
-    if (busy) return;
+    if (e.repeat || busy) return;
     if (action === 'replace') replaceOne(index);
-    else if (action === 'regenerateAll') regenerateAll();
+    else if (action === 'regenerateAll') regenerateAll(index);
     else if (action === 'delete') deleteOne(index);
     else startEditing(index, pairs[index].question);
   }
@@ -353,7 +373,7 @@ export function EntryQuestions({
           variant='ghost'
           size='sm'
           tabIndex={-1}
-          onClick={regenerateAll}
+          onClick={() => regenerateAll(0)}
           disabled={busy}
           title={withShortcut(d.entry.questions.regenerateAll, 'regenerateAll')}
           className='touch-target text-muted-foreground'
@@ -387,7 +407,15 @@ export function EntryQuestions({
         focusAfterConfirm={() => targetElement(deleteFocusRef.current)}
         onConfirm={() => {
           if (deleteConfirmIndex !== null) {
-            deleteFocusRef.current = focusAfterDelete(deleteConfirmIndex, pairs.length - 1);
+            const target = focusAfterDelete(deleteConfirmIndex, pairs.length - 1);
+            // 'ask': see deleteFocusRef. The effect runs after the dialog is gone
+            // (focus on the body) and the Ask button is mounted.
+            if (target === 'ask') {
+              deleteFocusRef.current = null;
+              focusAfter(target, false);
+            } else {
+              deleteFocusRef.current = target;
+            }
             onDeleteOne(deleteConfirmIndex);
             setDeleteConfirmIndex(null);
           }

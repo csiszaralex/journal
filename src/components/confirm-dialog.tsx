@@ -32,7 +32,9 @@ type ConfirmDialogProps = {
    * focused earlier, possibly anywhere on the page. It goes to
    * `focusAfterConfirm()` instead, or, without one, stays on the body for the
    * caller to place. Cancelling returns focus as usual. Expects the caller to
-   * close the dialog on confirm.
+   * close the dialog on confirm. `focusAfterConfirm` is called while the popup
+   * unmounts, before the refs of elements mounted in the same commit are
+   * attached: it may only return an element that was already on screen.
    */
   focusConfirm?: boolean;
   focusAfterConfirm?: () => HTMLElement | null;
@@ -58,7 +60,8 @@ export function ConfirmDialog({
   const d = useI18n();
   const confirmRef = useRef<HTMLButtonElement>(null);
   // Whether this close came from the confirm button; read once by finalFocus,
-  // which base-ui calls after the closed popup has unmounted.
+  // which base-ui calls in a layout-effect cleanup while the popup unmounts
+  // (the focus itself is moved a microtask later).
   const confirmedRef = useRef(false);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>

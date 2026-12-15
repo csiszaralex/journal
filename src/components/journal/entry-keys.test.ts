@@ -64,15 +64,23 @@ describe('scoreKey', () => {
 });
 
 describe('focus rules', () => {
-  it('restores focus only from the body or inside the block', () => {
-    const body = {};
-    const inside = {};
-    const outside = {};
-    const block = { contains: (node: unknown) => node === inside };
+  it('restores focus from the body or a non-text element inside the block', () => {
+    const body = { tagName: 'BODY' };
+    const buttonInside = { tagName: 'BUTTON' };
+    const answerInside = { tagName: 'TEXTAREA' };
+    const editableInside = { tagName: 'DIV', isContentEditable: true };
+    const mainFieldOutside = { tagName: 'TEXTAREA' };
+    const buttonOutside = { tagName: 'BUTTON' };
+    const inside = [buttonInside, answerInside, editableInside];
+    const block = { contains: (node: unknown) => inside.includes(node as never) };
     expect(shouldRestoreFocus(null, block, body)).toBe(true);
     expect(shouldRestoreFocus(body, block, body)).toBe(true);
-    expect(shouldRestoreFocus(inside, block, body)).toBe(true);
-    expect(shouldRestoreFocus(outside, block, body)).toBe(false);
+    expect(shouldRestoreFocus(buttonInside, block, body)).toBe(true);
+    expect(shouldRestoreFocus(answerInside, block, body)).toBe(false);
+    expect(shouldRestoreFocus(editableInside, block, body)).toBe(false);
+    expect(shouldRestoreFocus(mainFieldOutside, block, body)).toBe(false);
+    expect(shouldRestoreFocus(buttonOutside, block, body)).toBe(false);
+    expect(shouldRestoreFocus(buttonInside, null, body)).toBe(false);
   });
   it('focusAfterDelete', () => {
     expect(focusAfterDelete(0, 2)).toEqual({ answer: 0 });
