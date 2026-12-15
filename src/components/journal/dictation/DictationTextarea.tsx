@@ -4,6 +4,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type ComponentProps } f
 import { Textarea } from '@/components/ui/textarea';
 import { boxHeight, lastLineBottom, runsUnderControls, type CornerBox } from '@/lib/dictation/corner';
 import { cn } from '@/lib/utils';
+import { isDictationShortcut } from '../entry-keys';
 import { CORNER_PAD, DictationButton, showsStrip, STRIP_PAD, TranscribingOverlay } from './DictationButton';
 import { useDictationField } from './useDictationField';
 
@@ -39,6 +40,7 @@ export function DictationTextarea({
   ref,
   onScroll,
   onFocus,
+  onKeyDown,
   ...props
 }: DictationTextareaProps) {
   const innerRef = useRef<HTMLTextAreaElement>(null);
@@ -158,6 +160,17 @@ export function DictationTextarea({
         onFocus={(e) => {
           field.onFocus();
           onFocus?.(e);
+        }}
+        onKeyDown={(e) => {
+          // The caller's keys first: one that handled the event owns it.
+          onKeyDown?.(e);
+          if (e.defaultPrevented || !field.available || !isDictationShortcut(e)) return;
+          // Always consumed on a match, so Ctrl+M never reaches the browser while a
+          // state (transcribing, a kept recording) has nothing to start or stop.
+          e.preventDefault();
+          const { state, starting, onStart, onStop } = field.controls;
+          if (state === 'idle' && !starting) onStart();
+          else if (state === 'recording') onStop();
         }}
         maxLength={maxLength}
         readOnly={locked || props.readOnly}

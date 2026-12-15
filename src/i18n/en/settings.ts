@@ -142,8 +142,9 @@ export const settings = {
       emphasis: key,
       after: ' anywhere to open the shortcuts reference.',
     }),
-    /** The one shortcut the `?` dialog does not list, because it only works
-     *  inside the entry form. */
+    /** Ctrl+Enter (⌘+Enter on a Mac too), which only works inside the entry
+     *  form: the first line of the "while writing" list in this panel and in
+     *  the `?` dialog (writingShortcutList). */
     saveEntry: 'Save the entry form',
     /** The caveat under the list. */
     disabledWhileTyping: 'Shortcuts are disabled while you are typing in a field.',

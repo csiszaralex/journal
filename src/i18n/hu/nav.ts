@@ -19,6 +19,7 @@ export const nav: Nav = {
     goToDevices: 'Ugrás az eszközökre',
     goToSettings: 'Ugrás a beállításokra',
     showHelp: 'A súgó megjelenítése',
+    writingTitle: 'Írás közben',
   },
 
   inactivity: {

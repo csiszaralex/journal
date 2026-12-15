@@ -5,6 +5,7 @@ import { LoaderIcon, Mic, RotateCcw, Square, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/provider';
 import { cn } from '@/lib/utils';
+import { withShortcut } from '../entry-keys';
 import type { DictationState } from './useDictation';
 import type { DictationControls } from './useDictationField';
 
@@ -154,10 +155,11 @@ export function DictationButton({
           </span>
           <Button
             type='button'
+            tabIndex={-1}
             variant='ghost'
             size='icon-sm'
             onClick={onStop}
-            title={d.dictation.stop}
+            title={withShortcut(d.dictation.stop, 'dictate')}
             aria-label={d.dictation.stop}
             aria-pressed
             className='touch-target rounded-full text-destructive'
@@ -177,6 +179,7 @@ export function DictationButton({
         <>
           <Button
             type='button'
+            tabIndex={-1}
             variant='ghost'
             size='icon-sm'
             onClick={onRetry}
@@ -188,6 +191,7 @@ export function DictationButton({
           </Button>
           <Button
             type='button'
+            tabIndex={-1}
             variant='ghost'
             size='icon-sm'
             onClick={onDismiss}
@@ -201,11 +205,12 @@ export function DictationButton({
       )}
       <Button
         type='button'
+        tabIndex={-1}
         variant='ghost'
         size='icon-sm'
         onClick={onStart}
         disabled={failed || starting}
-        title={d.dictation.start}
+        title={withShortcut(d.dictation.start, 'dictate')}
         aria-label={d.dictation.start}
         aria-pressed={false}
         className='touch-target rounded-full text-muted-foreground'

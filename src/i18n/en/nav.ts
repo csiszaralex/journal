@@ -28,6 +28,9 @@ export const nav = {
     goToDevices: 'Go to Devices',
     goToSettings: 'Go to Settings',
     showHelp: 'Show this help',
+    /** The second section: the keys that work inside the entry form. Its lines
+     *  reuse the labels of the buttons they press. */
+    writingTitle: 'While writing',
   },
 
   /** The card that appears a minute before an idle session is signed out. */

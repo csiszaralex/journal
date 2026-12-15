@@ -126,6 +126,17 @@ export function EntryForm({
   const { discardDraft, markSaved, draftBannerText, handleRestoreDraft, handleDismissDraft } =
     useEntryDraft(state, dispatch, { entry, kind });
 
+  // Writing starts at once on a device with a keyboard. Only for a fine pointer
+  // (a touch device would open its keyboard unasked) and only when nothing holds
+  // focus, so a link the user already tabbed to or an autofocus elsewhere stays.
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    const el = textRef.current;
+    if (!el || !window.matchMedia('(pointer: fine)').matches || document.activeElement !== document.body) return;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }, []);
+
   function resetForm() {
     dispatch({ type: 'RESET', todayStr });
   }
@@ -415,6 +426,7 @@ export function EntryForm({
 
       {/* Textarea */}
       <DictationTextarea
+        ref={textRef}
         name='text'
         value={state.textValue}
         onChange={(text) => dispatch({ type: 'SET_TEXT', text })}
