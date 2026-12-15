@@ -84,6 +84,8 @@ export const aiLog = {
    *  reference: where its text came from. `day` is already formatted. */
   sourceEntry: (day: string, version: number) => `${day}, version ${version}`,
   sourceProfile: (version: number) => `Profile, version ${version}`,
+  /** `kind` is the localized note kind (`profile.aiNotes.kinds`), `when` the formatted date. */
+  sourceNote: (kind: string, when: string) => `AI note (${kind}), ${when}`,
 };
 
 export type AiLog = typeof aiLog;

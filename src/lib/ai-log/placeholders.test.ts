@@ -14,6 +14,8 @@ describe('refToken', () => {
   it('builds the delimited token', () => {
     expect(refToken('ev', 'v1', 'text')).toBe('⟦ev:v1:text⟧');
     expect(refToken('pv', 'p2', 'qa.3.answer')).toBe('⟦pv:p2:qa.3.answer⟧');
+    expect(refToken('ne', 'e1', 'text')).toBe('⟦ne:e1:text⟧');
+    expect(parseRefToken(refToken('ne', 'e1', 'text'))).toEqual({ kind: 'ne', id: 'e1', field: 'text' });
   });
 });
 

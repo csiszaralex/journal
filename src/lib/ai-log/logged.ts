@@ -40,13 +40,15 @@ const EMPTY = {
   meta: null,
 } satisfies Partial<NewAiCall>;
 
-/** Builds and writes the row; building is inside the guard too, so a bug in
- *  it (compression, cost) cannot fail the call either. */
-function record(row: () => NewAiCall): void {
+/** Builds and writes the row and returns its id, or null when writing failed;
+ *  building is inside the guard too, so a bug in it (compression, cost)
+ *  cannot fail the call either. */
+function record(row: () => NewAiCall): string | null {
   try {
-    recordAiCall(row());
+    return recordAiCall(row());
   } catch (err) {
     console.error('[ai-log]', err instanceof Error ? err.name : 'exception');
+    return null;
   }
 }
 
@@ -72,8 +74,9 @@ function metaJson(meta: Record<string, unknown> | undefined): string | null {
 /**
  * `askStructured`, logged. `refs` name the stored texts the prompt quotes, so
  * the user message is stored with placeholders (see placeholders.ts); `meta`
- * is route detail kept on the row. What `askStructured` throws is rethrown
- * after the row is written.
+ * is route detail kept on the row. The answer carries `callId`, the id of the
+ * row written (null if writing it failed). What `askStructured` throws is
+ * rethrown after the row is written.
  */
 export async function askLogged<Output extends z.ZodObject>(
   feature: AiFeature,
@@ -82,7 +85,7 @@ export async function askLogged<Output extends z.ZodObject>(
   request: AiRequest<Output>,
   options: AskOptions,
   extra: { refs?: PromptRef[]; meta?: Record<string, unknown> } = {},
-): Promise<AiAnswer<Output>> {
+): Promise<AiAnswer<Output> & { callId: string | null }> {
   const startedAt = Date.now();
   const base = () => {
     const user = compressedOrRaw(request.user, extra.refs ?? []);
@@ -110,7 +113,7 @@ export async function askLogged<Output extends z.ZodObject>(
   }
 
   const { usage } = answer;
-  record(() => ({
+  const callId = record(() => ({
     ...base(),
     outcome: answer.ok ? 'ok' : answer.error,
     response_text: answer.text,
@@ -122,7 +125,7 @@ export async function askLogged<Output extends z.ZodObject>(
     thinking_tokens: usage.thinking_tokens,
     cost_usd: claudeCostUsd(model, usage),
   }));
-  return answer;
+  return { ...answer, callId };
 }
 
 /** `transcribe`, logged. The audio itself is never stored, only its length

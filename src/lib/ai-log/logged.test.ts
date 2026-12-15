@@ -72,6 +72,7 @@ describe('askLogged', () => {
     expect(answer.text).toBe(reply);
     const [row] = rows();
     expect(rows()).toHaveLength(1);
+    expect(answer.callId).toBe(row.id);
     expect(row).toMatchObject({
       provider: 'anthropic',
       model: 'claude-opus-5-5',
@@ -103,6 +104,7 @@ describe('askLogged', () => {
     const answer = await askLogged('emotions', client, 'claude-opus-5-5', request, {});
     expect(answer.ok).toBe(false);
     const [row] = rows();
+    expect(answer.callId).toBe(row.id);
     expect(row).toMatchObject({ outcome: 'validation_failed', response_text: 'not json', input_tokens: 1000, placeholders: false });
     expect(row.cost_usd).not.toBeNull();
     expect(row.user_text).toBe(request.user);

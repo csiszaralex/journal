@@ -27,6 +27,10 @@ export const profile: Profile = {
     deleteDescription: 'A tény elvész.',
   },
 
+  aiNotes: {
+    kinds: { value: 'Érték', situation: 'Élethelyzet', interest: 'Érdeklődés', asking: 'Kérdezési tipp' },
+  },
+
   historyLink: 'Verzióelőzmények',
 
   history: {

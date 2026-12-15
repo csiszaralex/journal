@@ -4,15 +4,18 @@ import type { AiFeature, AiProvider } from '@/lib/ai-log/features';
 import { sha256Hex } from '@/lib/ai-log/hash';
 import { parseRefToken } from '@/lib/ai-log/placeholders';
 import { monthStartInAppTZ, shiftMonthISO } from '@/lib/date';
+import type { AiNoteKind } from '@/lib/ai-notes-config';
 import type { ProfileFactSnapshot, ProfileQaSnapshot } from '@/lib/profile-versions';
 import { db } from '../client';
-import { aiCalls, aiSystemPrompts, entryQaPairs, entryVersions, profileVersions } from '../schema';
+import { aiCalls, aiProfileNoteEvents, aiProfileNotes, aiSystemPrompts, entryQaPairs, entryVersions, profileVersions } from '../schema';
 
 /** A call to record: the row without its id, and the system prompt as text
  *  (stored once in ai_system_prompts and referred to by its hash). */
 export type NewAiCall = Omit<typeof aiCalls.$inferInsert, 'id' | 'system_hash'> & { system: string | null };
 
-export function recordAiCall({ system, ...row }: NewAiCall): void {
+/** Writes the call and returns the id of its row. */
+export function recordAiCall({ system, ...row }: NewAiCall): string {
+  const id = createId();
   db.transaction((tx) => {
     let systemHash: string | null = null;
     if (system !== null) {
@@ -23,9 +26,10 @@ export function recordAiCall({ system, ...row }: NewAiCall): void {
         .run();
     }
     tx.insert(aiCalls)
-      .values({ ...row, id: createId(), system_hash: systemHash })
+      .values({ ...row, id, system_hash: systemHash })
       .run();
   });
+  return id;
 }
 
 export type AiCallRow = typeof aiCalls.$inferSelect;
@@ -102,8 +106,12 @@ export function getSystemPrompt(hash: string): string | null {
   return db.select({ text: aiSystemPrompts.text }).from(aiSystemPrompts).where(eq(aiSystemPrompts.hash, hash)).get()?.text ?? null;
 }
 
-/** Where an expanded passage came from: a day's entry version or a profile version. */
-export type PromptSource = { kind: 'entry'; day: string; version: number } | { kind: 'profile'; version: number };
+/** Where an expanded passage came from: a day's entry version, a profile
+ *  version or an AI note (its kind, and when the event wrote that text). */
+export type PromptSource =
+  | { kind: 'entry'; day: string; version: number }
+  | { kind: 'profile'; version: number }
+  | { kind: 'note'; noteKind: AiNoteKind; at: number };
 
 const QA_FIELD = /^qa\.(\d+)\.(answer|question)$/;
 const FACT_FIELD = /^facts\.(\d+)$/;
@@ -115,12 +123,26 @@ const FACT_FIELD = /^facts\.(\d+)$/;
  * version it reads the first snapshot item with that position, which is the
  * one compressPrompt replaced when the same token came up twice. A
  * `facts.<position>` field reads the user's own fact at that position of a
- * profile version.
+ * profile version. A `ne` token (field `text`) reads the text an AI note
+ * event wrote.
  */
 export function resolvePromptRef(token: string): { text: string; source: PromptSource } | null {
   const ref = parseRefToken(token);
   if (!ref) return null;
   const qa = QA_FIELD.exec(ref.field);
+
+  if (ref.kind === 'ne') {
+    if (ref.field !== 'text') return null;
+    const event = db
+      .select({ text: aiProfileNoteEvents.text, at: aiProfileNoteEvents.at, noteId: aiProfileNoteEvents.note_id })
+      .from(aiProfileNoteEvents)
+      .where(eq(aiProfileNoteEvents.id, ref.id))
+      .get();
+    if (!event) return null;
+    const note = db.select({ kind: aiProfileNotes.kind }).from(aiProfileNotes).where(eq(aiProfileNotes.id, event.noteId)).get();
+    if (!note) return null;
+    return { text: event.text, source: { kind: 'note', noteKind: note.kind, at: event.at } };
+  }
 
   if (ref.kind === 'ev') {
     const version = db

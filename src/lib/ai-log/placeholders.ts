@@ -12,17 +12,21 @@ const OPEN = '⟦';
 const CLOSE = '⟧';
 const TOKEN_PATTERN = /⟦[^⟧]*⟧/g;
 
-export function refToken(kind: 'ev' | 'pv', id: string, field: string): string {
+/** What a token points at: `ev` an entry version, `pv` a profile version,
+ *  `ne` an AI note event. */
+export type RefKind = 'ev' | 'pv' | 'ne';
+
+export function refToken(kind: RefKind, id: string, field: string): string {
   return `${OPEN}${kind}:${id}:${field}${CLOSE}`;
 }
 
-const TOKEN_PARTS = /^⟦(ev|pv):([^:⟧]+):([^⟧]+)⟧$/;
+const TOKEN_PARTS = /^⟦(ev|pv|ne):([^:⟧]+):([^⟧]+)⟧$/;
 
 /** A token's parts, or null for anything refToken does not build. */
-export function parseRefToken(token: string): { kind: 'ev' | 'pv'; id: string; field: string } | null {
+export function parseRefToken(token: string): { kind: RefKind; id: string; field: string } | null {
   const match = TOKEN_PARTS.exec(token);
   if (!match) return null;
-  return { kind: match[1] as 'ev' | 'pv', id: match[2], field: match[3] };
+  return { kind: match[1] as RefKind, id: match[2], field: match[3] };
 }
 
 export type PromptSegment = { text: string } | { token: string };

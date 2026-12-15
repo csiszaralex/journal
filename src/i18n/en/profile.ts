@@ -50,6 +50,12 @@ export const profile = {
     deleteDescription: 'The fact will be lost.',
   },
 
+  /** The AI's notes about the user. `kinds` names each note kind; it is the one
+   *  place for these words (the profile page and the AI log both use it). */
+  aiNotes: {
+    kinds: { value: 'Value', situation: 'Situation', interest: 'Interest', asking: 'Asking tip' },
+  },
+
   /** The link on the profile page into the read-only history. */
   historyLink: 'Version history',
 

@@ -120,7 +120,12 @@ export default async function AiLogPage({ searchParams }: { searchParams: Search
   const sourceLabel = (source: PromptSource) =>
     source.kind === 'entry'
       ? t.sourceEntry(formatISODay(source.day, d.dates.dayShortWithYear, d.dates.locale), source.version)
-      : t.sourceProfile(source.version);
+      : source.kind === 'profile'
+        ? t.sourceProfile(source.version)
+        : t.sourceNote(
+            d.profile.aiNotes.kinds[source.noteKind],
+            formatInAppTZ(source.at, d.dates.dayShortWithYear, d.dates.locale),
+          );
 
   const prevMonth = shiftMonthISO(month, -1);
   const nextMonth = shiftMonthISO(month, 1);

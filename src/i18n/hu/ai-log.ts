@@ -56,4 +56,5 @@ export const aiLog: AiLog = {
 
   sourceEntry: (day, version) => `${day}, ${version}. verzió`,
   sourceProfile: (version) => `Profil, ${version}. verzió`,
+  sourceNote: (kind, when) => `AI-jegyzet (${kind}), ${when}`,
 };
