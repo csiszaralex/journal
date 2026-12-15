@@ -171,7 +171,10 @@ export function DictationButton({
     );
   }
 
-  // A kept recording is retried or discarded before a new one can start.
+  // A kept recording is retried or discarded before a new one can start. Retry
+  // and discard stay in the Tab order (start and stop do not): they are the
+  // only way out of this state, which blocks saving the form, and no key
+  // stands in for them.
   const failed = state === 'failed';
   return (
     <div className={cn('flex items-center gap-0.5', failed && 'rounded-full border bg-background/90 shadow-xs backdrop-blur-sm')}>
@@ -179,7 +182,6 @@ export function DictationButton({
         <>
           <Button
             type='button'
-            tabIndex={-1}
             variant='ghost'
             size='icon-sm'
             onClick={onRetry}
@@ -191,7 +193,6 @@ export function DictationButton({
           </Button>
           <Button
             type='button'
-            tabIndex={-1}
             variant='ghost'
             size='icon-sm'
             onClick={onDismiss}

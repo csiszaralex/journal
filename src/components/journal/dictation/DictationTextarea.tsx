@@ -167,7 +167,10 @@ export function DictationTextarea({
           if (e.defaultPrevented || !field.available || !isDictationShortcut(e)) return;
           // Always consumed on a match, so Ctrl+M never reaches the browser while a
           // state (transcribing, a kept recording) has nothing to start or stop.
+          // A held key acts once: an auto-repeat landing after the start would
+          // stop the recording it just began.
           e.preventDefault();
+          if (e.repeat) return;
           const { state, starting, onStart, onStop } = field.controls;
           if (state === 'idle' && !starting) onStart();
           else if (state === 'recording') onStop();
