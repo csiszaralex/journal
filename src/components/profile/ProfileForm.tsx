@@ -9,7 +9,8 @@ import {
 } from '@/actions/profile';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import type { ProfileQaItem } from '@/db/queries/profile';
+import { ProfileFacts } from '@/components/profile/ProfileFacts';
+import type { ProfileFact, ProfileQaItem } from '@/db/queries/profile';
 import { useI18n } from '@/i18n/provider';
 import { PROFILE_ANSWER_MAX_LENGTH, PROFILE_BIO_MAX_LENGTH } from '@/lib/profile-config';
 import { attemptAction } from '@/lib/action-result';
@@ -26,9 +27,10 @@ type FieldKey = 'bio' | number;
 type Props = {
   initialBio: string;
   initialQaItems: ProfileQaItem[];
+  initialFacts: ProfileFact[];
 };
 
-export function ProfileForm({ initialBio, initialQaItems }: Props) {
+export function ProfileForm({ initialBio, initialQaItems, initialFacts }: Props) {
   const d = useI18n();
   const [bio, setBio] = useState(initialBio);
   const [qaItems, setQaItems] = useState(initialQaItems);
@@ -242,6 +244,9 @@ export function ProfileForm({ initialBio, initialQaItems }: Props) {
           {aiLoading ? d.common.generating : d.profile.qa.generate}
         </Button>
       </div>
+
+      {/* The user's own facts */}
+      <ProfileFacts initialFacts={initialFacts} />
 
       {/* Delete confirmation dialog */}
       <ConfirmDialog

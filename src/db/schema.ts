@@ -238,15 +238,28 @@ export const userProfileQa = sqliteTable("user_profile_qa", {
   created_at: integer("created_at").notNull(),
 });
 
-// Snapshots of the whole profile (the bio in app_settings plus user_profile_qa,
-// which stay the editable working copy). Every profile write updates the latest
-// version or adds one (decideSnapshot); a version an AI call has used is locked.
+// Short facts the user wrote about themselves, in the order they listed them.
+export const userProfileFacts = sqliteTable("user_profile_facts", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  position: integer("position").notNull(),
+  text: text("text").notNull(),
+  created_at: integer("created_at").notNull(),
+  updated_at: integer("updated_at").notNull(),
+});
+
+// Snapshots of the whole profile (the bio in app_settings plus user_profile_qa
+// and user_profile_facts, which stay the editable working copy). Every profile
+// write updates the latest version or adds one (decideSnapshot); a version an
+// AI call has used is locked.
 export const profileVersions = sqliteTable("profile_versions", {
   id: text("id").primaryKey(),
   version_number: integer("version_number").notNull().unique(),
   bio: text("bio").notNull().default(""),
   // JSON array of ProfileQaSnapshot, ordered by position.
   qa: text("qa").notNull(),
+  // JSON array of ProfileFactSnapshot, ordered by position. Versions from before
+  // the facts existed hold the default.
+  facts: text("facts").notNull().default("[]"),
   created_at: integer("created_at").notNull(),
   updated_at: integer("updated_at").notNull(),
   locked_at: integer("locked_at"),

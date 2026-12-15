@@ -1,9 +1,10 @@
 import { createId } from '@paralleldrive/cuid2';
 import { and, asc, desc, eq, isNull, max } from 'drizzle-orm';
 import { db, type DB, type Tx } from '../client';
-import { appSettings, profileVersions, userProfileQa } from '../schema';
+import { appSettings, profileVersions, userProfileFacts, userProfileQa } from '../schema';
 import {
   decideSnapshot,
+  type ProfileFactSnapshot,
   type ProfileQaSnapshot,
   type ProfileSnapshot,
   type ProfileVersion,
@@ -21,7 +22,11 @@ export function getProfileBio(): string {
 }
 
 function toProfileVersion(row: typeof profileVersions.$inferSelect): ProfileVersion {
-  return { ...row, qa: JSON.parse(row.qa) as ProfileQaSnapshot[] };
+  return {
+    ...row,
+    qa: JSON.parse(row.qa) as ProfileQaSnapshot[],
+    facts: JSON.parse(row.facts) as ProfileFactSnapshot[],
+  };
 }
 
 function latestVersionRow(tx: Tx | DB) {
@@ -45,12 +50,17 @@ function snapshotProfile(tx: Tx, now: number): void {
       .from(userProfileQa)
       .orderBy(asc(userProfileQa.position))
       .all(),
+    facts: tx
+      .select({ position: userProfileFacts.position, text: userProfileFacts.text })
+      .from(userProfileFacts)
+      .orderBy(asc(userProfileFacts.position))
+      .all(),
   };
   const latestRow = latestVersionRow(tx);
   const latest = latestRow ? toProfileVersion(latestRow) : null;
   const decision = decideSnapshot(latest, next, now);
   if (decision === 'skip') return;
-  const content = { bio: next.bio, qa: JSON.stringify(next.qa) };
+  const content = { bio: next.bio, qa: JSON.stringify(next.qa), facts: JSON.stringify(next.facts) };
   if (decision === 'update' && latest) {
     tx.update(profileVersions)
       .set({ ...content, updated_at: now })
@@ -131,6 +141,56 @@ export function deleteProfileQaItem(id: number): void {
   db.transaction((tx) => {
     tx.delete(userProfileQa).where(eq(userProfileQa.id, id)).run();
     snapshotProfile(tx, Date.now());
+  });
+}
+
+export type ProfileFact = typeof userProfileFacts.$inferSelect;
+
+/** The stored form of a fact: trimmed, and never empty. */
+function cleanFactText(text: string): string {
+  const trimmed = text.trim();
+  if (trimmed === '') throw new Error('A profile fact cannot be empty');
+  return trimmed;
+}
+
+export function listProfileFacts(): ProfileFact[] {
+  return db.select().from(userProfileFacts).orderBy(asc(userProfileFacts.position)).all();
+}
+
+/**
+ * Appends a fact after the existing ones and returns it. The text is stored
+ * trimmed; empty (or blank) text throws.
+ */
+export function addProfileFact(text: string, now: number = Date.now()): ProfileFact {
+  const clean = cleanFactText(text);
+  return db.transaction((tx) => {
+    const maxRow = tx
+      .select({ maxPos: max(userProfileFacts.position) })
+      .from(userProfileFacts)
+      .get();
+    const fact = tx
+      .insert(userProfileFacts)
+      .values({ position: (maxRow?.maxPos ?? -1) + 1, text: clean, created_at: now, updated_at: now })
+      .returning()
+      .get();
+    snapshotProfile(tx, now);
+    return fact;
+  });
+}
+
+/** Replaces a fact's text, stored trimmed; empty (or blank) text throws. */
+export function updateProfileFact(id: number, text: string, now: number = Date.now()): void {
+  const clean = cleanFactText(text);
+  db.transaction((tx) => {
+    tx.update(userProfileFacts).set({ text: clean, updated_at: now }).where(eq(userProfileFacts.id, id)).run();
+    snapshotProfile(tx, now);
+  });
+}
+
+export function deleteProfileFact(id: number, now: number = Date.now()): void {
+  db.transaction((tx) => {
+    tx.delete(userProfileFacts).where(eq(userProfileFacts.id, id)).run();
+    snapshotProfile(tx, now);
   });
 }
 

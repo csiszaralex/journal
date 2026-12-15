@@ -3,16 +3,20 @@ import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db/client';
-import { appSettings, profileVersions, userProfileQa } from '@/db/schema';
+import { appSettings, profileVersions, userProfileFacts, userProfileQa } from '@/db/schema';
 import { PROFILE_VERSION_WINDOW_MS } from '@/lib/profile-config';
 import {
+  addProfileFact,
+  deleteProfileFact,
   deleteProfileQaItem,
   getProfileBio,
   insertProfileQaItems,
+  listProfileFacts,
   listProfileQa,
   listProfileVersions,
   lockCurrentProfileVersion,
   setProfileBio,
+  updateProfileFact,
   updateProfileQaAnswer,
 } from './profile';
 
@@ -35,6 +39,7 @@ beforeEach(() => {
   vi.setSystemTime(T0);
   db.delete(profileVersions).run();
   db.delete(userProfileQa).run();
+  db.delete(userProfileFacts).run();
   db.delete(appSettings).run();
 });
 
@@ -143,6 +148,54 @@ describe('profile versions', () => {
       { position: 0, question: 'q0', answer: null },
       { position: 2, question: 'q2', answer: null },
     ]);
+  });
+
+  it('a fact added is snapshotted and locked into the version', () => {
+    const first = addProfileFact('Has two cats');
+    const second = addProfileFact('Runs on Sundays');
+    expect(listProfileFacts().map((f) => f.text)).toEqual(['Has two cats', 'Runs on Sundays']);
+    expect(second.position).toBe(first.position + 1);
+
+    const locked = lockCurrentProfileVersion();
+    expect(locked?.facts).toEqual([
+      { position: 0, text: 'Has two cats' },
+      { position: 1, text: 'Runs on Sundays' },
+    ]);
+  });
+
+  it('updating and deleting a fact are snapshotted', () => {
+    const a = addProfileFact('one');
+    const b = addProfileFact('two');
+    updateProfileFact(a.id, 'uno');
+    expect(listProfileVersions()[0].facts).toEqual([
+      { position: 0, text: 'uno' },
+      { position: 1, text: 'two' },
+    ]);
+    lockCurrentProfileVersion();
+    deleteProfileFact(a.id);
+    const versions = listProfileVersions();
+    expect(versions).toHaveLength(2);
+    expect(versions[0].facts).toEqual([{ position: 1, text: 'two' }]);
+    expect(versions[1].facts).toHaveLength(2);
+    // A new fact goes after the highest position, not into the gap.
+    expect(addProfileFact('three').position).toBe(b.position + 1);
+  });
+
+  it('stores facts trimmed and refuses empty text', () => {
+    const fact = addProfileFact('  padded  ');
+    expect(fact.text).toBe('padded');
+    updateProfileFact(fact.id, '  other ');
+    expect(listProfileFacts()[0].text).toBe('other');
+    expect(() => addProfileFact('   ')).toThrow();
+    expect(() => updateProfileFact(fact.id, '')).toThrow();
+    expect(listProfileFacts()).toHaveLength(1);
+  });
+
+  it('a version row stored before facts existed reads as no facts', () => {
+    db.insert(profileVersions)
+      .values({ id: 'old', version_number: 1, bio: 'x', qa: '[]', created_at: 1, updated_at: 1, locked_at: null })
+      .run();
+    expect(listProfileVersions()[0].facts).toEqual([]);
   });
 
   it('emptying after a version is recorded', () => {

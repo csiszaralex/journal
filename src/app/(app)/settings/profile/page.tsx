@@ -3,7 +3,7 @@ export const dynamic = 'force-dynamic';
 import Link from 'next/link';
 import { requirePageSession } from '@/lib/auth';
 import { ProfileForm } from '@/components/profile/ProfileForm';
-import { getProfileBio, listProfileQa } from '@/db/queries/profile';
+import { getProfileBio, listProfileFacts, listProfileQa } from '@/db/queries/profile';
 import { getDict } from '@/i18n/request';
 
 export default async function ProfilePage() {
@@ -11,6 +11,7 @@ export default async function ProfilePage() {
   const d = await getDict();
   const bio = getProfileBio();
   const qaItems = listProfileQa();
+  const facts = listProfileFacts();
 
   return (
     <div className='space-y-6'>
@@ -24,7 +25,7 @@ export default async function ProfilePage() {
           {d.profile.historyLink}
         </Link>
       </div>
-      <ProfileForm initialBio={bio} initialQaItems={qaItems} />
+      <ProfileForm initialBio={bio} initialQaItems={qaItems} initialFacts={facts} />
     </div>
   );
 }

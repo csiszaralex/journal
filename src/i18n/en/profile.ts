@@ -37,6 +37,19 @@ export const profile = {
     // entry form shows over its own questions, so it is written once.
   },
 
+  /** The user's own short facts, listed under the questions. */
+  facts: {
+    heading: 'My facts',
+    placeholder: 'A short fact about you, e.g. I have two children',
+    add: 'Add',
+    /** Aria label of the delete button on one fact. */
+    delete: 'Delete fact',
+    /** Shown when a fact is saved with nothing but spaces in it. */
+    empty: 'A fact cannot be empty.',
+    deleteTitle: 'Delete this fact?',
+    deleteDescription: 'The fact will be lost.',
+  },
+
   /** The link on the profile page into the read-only history. */
   historyLink: 'Version history',
 
@@ -58,6 +71,8 @@ export const profile = {
     qaCount: (n: number) => `Questions and answers (${n})`,
     /** Shown in place of an answer the version has none for. */
     unanswered: 'Unanswered',
+    /** The label over a version's own facts; `facts.heading` plus the count. */
+    factCount: (n: number) => `My facts (${n})`,
     empty: 'No profile versions yet.',
   },
 };

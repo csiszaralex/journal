@@ -46,7 +46,7 @@ const POPULAR = [
   'ingerült', 'motivált', 'magányos', 'kíváncsi', 'csalódott', 'büszke', 'bizonytalan',
 ];
 
-const NO_PROFILE = { bio: '', profileQa: [] };
+const NO_PROFILE = { bio: '', profileQa: [], profileFacts: [] };
 
 const questionsBase = {
   referenceDate: '2026-12-10',
@@ -109,6 +109,7 @@ export const FIXTURES: Fixture[] = [
       ...questionsBase,
       priorDays: [],
       bio: 'Harmincas szoftverfejlesztő vagyok, Szegeden élek a párommal és egy macskával.',
+      profileFacts: [{ text: 'Két évvel ezelőtt kezdtem el futni.' }],
       profileQa: [
         { question: 'Mivel töltöd szívesen a hétvégéidet?', answer: 'Túrázással a Mátrában, ha van időnk.' },
         { question: 'Van olyan szokásod, amin dolgozol?', answer: 'Kevesebbet szeretnék telefonozni este.' },

@@ -5,8 +5,11 @@ import { db } from '@/db/client';
 import { listAuditLogs } from '@/db/queries/audit';
 import { createEntry } from '@/db/queries/entries';
 import {
+  addProfileFact,
+  deleteProfileFact,
   deleteProfileQaItem,
   insertProfileQaItems,
+  listProfileFacts,
   listProfileQa,
   listProfileVersions,
   setProfileBio,
@@ -124,6 +127,8 @@ describe('POST /api/ai/questions and the AI log', () => {
     const [, fun] = listProfileQa();
     updateProfileQaAnswer(fun.id, 'Rowing on the lake at dawn.');
     setProfileBio('Grew up in a small river town.');
+    for (const fact of listProfileFacts()) deleteProfileFact(fact.id);
+    addProfileFact('Keeps two bees in the garden.');
 
     // A pair whose position (1) differs from its index among the answered pairs (0).
     const first = createEntry({
@@ -150,6 +155,8 @@ describe('POST /api/ai/questions and the AI log', () => {
     expect(row.user_text).toContain(refToken('ev', second.version.id, 'text'));
     expect(row.user_text).toContain(refToken('pv', profile.id, 'bio'));
     expect(row.user_text).toContain(refToken('pv', profile.id, 'qa.1.answer'));
+    expect(row.user_text).toContain(refToken('pv', profile.id, 'facts.0'));
+    expect(row.user_text).not.toContain('Keeps two bees');
     expect(row.user_text).not.toContain('Walked along the river');
     expect(row.user_text).not.toContain('Rowing on the lake');
     expect(listAuditLogs({ page: 1, limit: 1 }).total).toBe(auditBefore);

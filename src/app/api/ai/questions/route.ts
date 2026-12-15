@@ -149,6 +149,9 @@ export const POST = withSession(async (req) => {
     for (const q of profile.qa) {
       if (q.answer) refs.push({ token: refToken('pv', profile.id, `qa.${q.position}.answer`), value: q.answer });
     }
+    for (const f of profile.facts) {
+      refs.push({ token: refToken('pv', profile.id, `facts.${f.position}`), value: f.text });
+    }
   }
 
   return respondWithAnswer({
@@ -165,6 +168,7 @@ export const POST = withSession(async (req) => {
       summary: summaryContext,
       bio: profile?.bio ?? '',
       profileQa: profile?.qa ?? [],
+      profileFacts: profile?.facts ?? [],
     }),
     refs,
     meta: { mode, count },

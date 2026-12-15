@@ -17,6 +17,16 @@ export const profile: Profile = {
     generate: 'Kérdések generálása',
   },
 
+  facts: {
+    heading: 'Saját tényeim',
+    placeholder: 'Egy rövid tény rólad, pl. két gyermekem van',
+    add: 'Hozzáadás',
+    delete: 'Tény törlése',
+    empty: 'A tény nem lehet üres.',
+    deleteTitle: 'Törlöd ezt a tényt?',
+    deleteDescription: 'A tény elvész.',
+  },
+
   historyLink: 'Verzióelőzmények',
 
   history: {
@@ -28,6 +38,7 @@ export const profile: Profile = {
     sentToAi: 'Elküldve az AI-nak',
     qaCount: (n) => `Kérdések és válaszok (${n})`,
     unanswered: 'Megválaszolatlan',
+    factCount: (n) => `Saját tényeim (${n})`,
     empty: 'Még nincs profilverzió.',
   },
 };

@@ -186,7 +186,7 @@ describe('resolvePromptToken', () => {
       ],
     });
     db.insert(profileVersions)
-      .values({ id: 'pv1', version_number: 4, bio: 'I write every evening.', qa: JSON.stringify(qa), created_at: 1, updated_at: 1, locked_at: 1 })
+      .values({ id: 'pv1', version_number: 4, bio: 'I write every evening.', qa: JSON.stringify(qa), facts: JSON.stringify([{ position: 3, text: 'Has two cats.' }]), created_at: 1, updated_at: 1, locked_at: 1 })
       .run();
     return entry.version.id;
   }
@@ -208,6 +208,12 @@ describe('resolvePromptToken', () => {
     expect(resolvePromptToken(refToken('pv', 'pv1', 'qa.0.answer'))).toBe('In a small town by the lake.');
     expect(resolvePromptToken(refToken('pv', 'pv1', 'qa.1.answer'))).toBe('I build software.');
     expect(resolvePromptToken(refToken('pv', 'pv1', 'qa.1.question'))).toBe('What do you do?');
+  });
+
+  it('resolves a profile version fact by its stored position', () => {
+    seed();
+    expect(resolvePromptToken(refToken('pv', 'pv1', 'facts.3'))).toBe('Has two cats.');
+    expect(resolvePromptToken(refToken('pv', 'pv1', 'facts.0'))).toBeNull();
   });
 
   it('returns null for an unknown id, field or token shape', () => {

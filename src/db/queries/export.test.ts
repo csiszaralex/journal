@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/db/client';
-import { aiCalls, profileVersions } from '@/db/schema';
-import { getAiCallsForExport, getProfileVersionsForExport } from './export';
+import { aiCalls, profileVersions, userProfileFacts } from '@/db/schema';
+import { getAiCallsForExport, getProfileFactsForExport, getProfileVersionsForExport } from './export';
 
 beforeEach(() => {
   db.delete(profileVersions).run();
   db.delete(aiCalls).run();
+  db.delete(userProfileFacts).run();
 });
 
 describe('getProfileVersionsForExport', () => {
@@ -21,8 +22,26 @@ describe('getProfileVersionsForExport', () => {
 
     const exported = getProfileVersionsForExport();
     expect(exported.map((v) => v.version_number)).toEqual([1, 2]);
-    expect(exported[0]).toMatchObject({ id: 'v1', bio: 'one', qa: [], locked_at: 1 });
+    expect(exported[0]).toMatchObject({ id: 'v1', bio: 'one', qa: [], facts: [], locked_at: 1 });
     expect(exported[1]).toMatchObject({ id: 'v2', bio: 'two', qa: qa2, locked_at: null });
+  });
+});
+
+describe('profile facts in the export', () => {
+  it('exports the facts by position and the facts of each version as an array', () => {
+    db.insert(userProfileFacts)
+      .values([
+        { position: 1, text: 'second', created_at: 1, updated_at: 1 },
+        { position: 0, text: 'first', created_at: 1, updated_at: 1 },
+      ])
+      .run();
+    expect(getProfileFactsForExport().map((f) => f.text)).toEqual(['first', 'second']);
+
+    const facts = [{ position: 0, text: 'first' }];
+    db.insert(profileVersions)
+      .values({ id: 'v1', version_number: 1, bio: '', qa: '[]', facts: JSON.stringify(facts), created_at: 1, updated_at: 1, locked_at: null })
+      .run();
+    expect(getProfileVersionsForExport()[0].facts).toEqual(facts);
   });
 });
 

@@ -4,7 +4,7 @@ import type { AiFeature, AiProvider } from '@/lib/ai-log/features';
 import { sha256Hex } from '@/lib/ai-log/hash';
 import { parseRefToken } from '@/lib/ai-log/placeholders';
 import { monthStartInAppTZ, shiftMonthISO } from '@/lib/date';
-import type { ProfileQaSnapshot } from '@/lib/profile-versions';
+import type { ProfileFactSnapshot, ProfileQaSnapshot } from '@/lib/profile-versions';
 import { db } from '../client';
 import { aiCalls, aiSystemPrompts, entryQaPairs, entryVersions, profileVersions } from '../schema';
 
@@ -106,13 +106,16 @@ export function getSystemPrompt(hash: string): string | null {
 export type PromptSource = { kind: 'entry'; day: string; version: number } | { kind: 'profile'; version: number };
 
 const QA_FIELD = /^qa\.(\d+)\.(answer|question)$/;
+const FACT_FIELD = /^facts\.(\d+)$/;
 
 /**
  * The stored text a placeholder token stands for, with its source, or null
  * when the token names nothing that exists. A `qa.<position>.*` field reads
  * the entry pair stored at that position of the version; for a profile
  * version it reads the first snapshot item with that position, which is the
- * one compressPrompt replaced when the same token came up twice.
+ * one compressPrompt replaced when the same token came up twice. A
+ * `facts.<position>` field reads the user's own fact at that position of a
+ * profile version.
  */
 export function resolvePromptRef(token: string): { text: string; source: PromptSource } | null {
   const ref = parseRefToken(token);
@@ -141,6 +144,12 @@ export function resolvePromptRef(token: string): { text: string; source: PromptS
   if (!version) return null;
   const source = { kind: 'profile', version: version.version_number } as const;
   if (ref.field === 'bio') return { text: version.bio, source };
+  const fact = FACT_FIELD.exec(ref.field);
+  if (fact) {
+    const facts = JSON.parse(version.facts) as ProfileFactSnapshot[];
+    const text = facts.find((f) => f.position === Number(fact[1]))?.text;
+    return text == null ? null : { text, source };
+  }
   if (!qa) return null;
   const items = JSON.parse(version.qa) as ProfileQaSnapshot[];
   const item = items.find((q) => q.position === Number(qa[1]));

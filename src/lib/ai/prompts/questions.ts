@@ -201,14 +201,20 @@ function buildUserMessage(
 function buildProfileContext(
   bio: string,
   qaItems: { question: string; answer: string | null }[],
+  facts: { text: string }[],
 ): string | null {
   const answered = qaItems.filter((q) => q.answer && q.answer.trim().length > 0);
-  if (!bio.trim() && answered.length === 0) return null;
+  const ownFacts = facts.filter((f) => f.text.trim().length > 0);
+  if (!bio.trim() && answered.length === 0 && ownFacts.length === 0) return null;
 
   const lines: string[] = [
     '[User context — use this to personalize questions and avoid asking things already known]',
   ];
   if (bio.trim()) lines.push(`Bio: "${bio.trim()}"`);
+  if (ownFacts.length > 0) {
+    lines.push('Facts the user wrote about themselves:');
+    ownFacts.forEach((f) => lines.push(`- ${f.text.trim()}`));
+  }
   if (answered.length > 0) {
     lines.push('Known facts:');
     answered.forEach((q) => lines.push(`- Q: ${q.question} / A: ${q.answer}`));
@@ -230,6 +236,8 @@ export type QuestionsInput = {
   summary: SummaryContext | null;
   bio: string;
   profileQa: { question: string; answer: string | null }[];
+  /** The facts the user wrote about themselves. */
+  profileFacts: { text: string }[];
 };
 
 /** The request for `input.count` questions in `locale`, the language the
@@ -247,7 +255,7 @@ export function questionsRequest(locale: Locale, input: QuestionsInput) {
     input.summary,
     lang,
   );
-  const profileContext = buildProfileContext(input.bio, input.profileQa);
+  const profileContext = buildProfileContext(input.bio, input.profileQa, input.profileFacts);
 
   return {
     system: SYSTEM_PROMPT[locale],

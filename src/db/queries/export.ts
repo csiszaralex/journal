@@ -11,9 +11,10 @@ import {
   aiCalls,
   auditLog,
   profileVersions,
+  userProfileFacts,
   userProfileQa,
 } from "../schema";
-import type { ProfileQaSnapshot } from "@/lib/profile-versions";
+import type { ProfileFactSnapshot, ProfileQaSnapshot } from "@/lib/profile-versions";
 import { listEmotionsByUsage } from "./emotions";
 import { getEntryEmotions, getEntryQAPairs, getEntryTags } from "./entries";
 import { listTagsByUsage } from "./tags";
@@ -125,14 +126,26 @@ export function getProfileQaForExport() {
     .all();
 }
 
-/** Every version, oldest first, with `qa` as an array rather than the stored JSON text. */
+export function getProfileFactsForExport() {
+  return db
+    .select()
+    .from(userProfileFacts)
+    .orderBy(asc(userProfileFacts.position))
+    .all();
+}
+
+/** Every version, oldest first, with `qa` and `facts` as arrays rather than the stored JSON text. */
 export function getProfileVersionsForExport() {
   return db
     .select()
     .from(profileVersions)
     .orderBy(asc(profileVersions.version_number))
     .all()
-    .map((row) => ({ ...row, qa: JSON.parse(row.qa) as ProfileQaSnapshot[] }));
+    .map((row) => ({
+      ...row,
+      qa: JSON.parse(row.qa) as ProfileQaSnapshot[],
+      facts: JSON.parse(row.facts) as ProfileFactSnapshot[],
+    }));
 }
 
 /**

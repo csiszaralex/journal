@@ -2,16 +2,21 @@
 
 import { logAudit } from '@/db/queries/audit';
 import {
+  addProfileFact,
+  deleteProfileFact,
   deleteProfileQaItem,
   insertProfileQaItems,
   listProfileQa,
   setProfileBio,
+  updateProfileFact,
   updateProfileQaAnswer,
 } from '@/db/queries/profile';
-import { authActionClient } from '@/lib/safe-action';
+import { getDict } from '@/i18n/request';
+import { ActionError, authActionClient } from '@/lib/safe-action';
 import {
   PROFILE_ANSWER_MAX_LENGTH,
   PROFILE_BIO_MAX_LENGTH,
+  PROFILE_FACT_MAX_LENGTH,
   PROFILE_QUESTION_MAX_LENGTH,
   PROFILE_QUESTIONS_PER_GENERATION,
 } from '@/lib/profile-config';
@@ -63,3 +68,36 @@ export const deleteProfileQaAction = authActionClient
     revalidatePath('/settings/profile');
   });
 
+
+// The text is only length-checked by the schema; the empty check is here so
+// its message comes from the dictionary (a fact of spaces is as empty as '').
+async function cleanFactText(text: string): Promise<string> {
+  const trimmed = text.trim();
+  if (trimmed === '') throw new ActionError((await getDict()).profile.facts.empty);
+  return trimmed;
+}
+
+export const addProfileFactAction = authActionClient
+  .inputSchema(z.object({ text: z.string().max(PROFILE_FACT_MAX_LENGTH) }))
+  .action(async ({ parsedInput }) => {
+    const fact = addProfileFact(await cleanFactText(parsedInput.text));
+    logAudit('profile.fact.create', { id: fact.id });
+    revalidatePath('/settings/profile');
+    return fact;
+  });
+
+export const updateProfileFactAction = authActionClient
+  .inputSchema(z.object({ id: z.number().int().positive(), text: z.string().max(PROFILE_FACT_MAX_LENGTH) }))
+  .action(async ({ parsedInput }) => {
+    updateProfileFact(parsedInput.id, await cleanFactText(parsedInput.text));
+    logAudit('profile.fact.update', { id: parsedInput.id });
+    revalidatePath('/settings/profile');
+  });
+
+export const deleteProfileFactAction = authActionClient
+  .inputSchema(z.object({ id: z.number().int().positive() }))
+  .action(async ({ parsedInput }) => {
+    deleteProfileFact(parsedInput.id);
+    logAudit('profile.fact.delete', { id: parsedInput.id });
+    revalidatePath('/settings/profile');
+  });

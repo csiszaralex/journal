@@ -11,6 +11,9 @@ export const PROFILE_ANSWER_MAX_LENGTH = 2000;
 /** Longest free-text bio, in characters. */
 export const PROFILE_BIO_MAX_LENGTH = 10000;
 
+/** Longest one of the user's own facts, in characters. */
+export const PROFILE_FACT_MAX_LENGTH = 300;
+
 /** How many questions one generation asks the model for. */
 export const PROFILE_QUESTIONS_PER_GENERATION = { min: 3, max: 5 } as const;
 

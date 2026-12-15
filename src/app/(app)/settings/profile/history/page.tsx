@@ -60,6 +60,17 @@ export default async function ProfileHistoryPage() {
                 </p>
               )}
 
+              {version.facts.length > 0 && (
+                <div className="space-y-1">
+                  <p className="text-sm text-muted-foreground">{t.factCount(version.facts.length)}</p>
+                  <ul className="list-disc space-y-0.5 pl-5 text-sm text-foreground/80">
+                    {version.facts.map((fact) => (
+                      <li key={fact.position}>{fact.text}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               <QaReflections
                 pairs={version.qa}
                 label={t.qaCount(version.qa.length)}
