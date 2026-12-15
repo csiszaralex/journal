@@ -3,7 +3,7 @@
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Kbd } from '@/components/ui/kbd';
 import { useI18n } from '@/i18n/provider';
-import { writingShortcutList } from '@/components/journal/KeyboardShortcuts';
+import { writingShortcutList } from '@/components/journal/writing-shortcuts';
 import { ChevronDownIcon } from 'lucide-react';
 import { useState } from 'react';
 
@@ -61,7 +61,7 @@ export function KeyboardShortcutsCollapsible() {
           {writing.map((s) => (
             <div key={s.keys.join('+')} className='flex items-center justify-between gap-3 py-0.5'>
               <span className='text-sm text-muted-foreground'>{s.description}</span>
-              <Kbd>{s.keys.join(' + ')}</Kbd>
+              <Kbd>{s.keys.join(s.alternatives ? ' / ' : ' + ')}</Kbd>
             </div>
           ))}
         </div>

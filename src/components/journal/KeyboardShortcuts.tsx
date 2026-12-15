@@ -7,13 +7,12 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
-import type { Dictionary } from '@/i18n/en';
 import { useI18n } from '@/i18n/provider';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useDictationBusy } from './dictation/DictationProvider';
-import { ENTRY_SHORTCUTS } from './entry-keys';
+import { writingShortcutList, type WritingShortcut } from './writing-shortcuts';
 
 function isInInput(e: KeyboardEvent) {
   const target = e.target;
@@ -22,36 +21,18 @@ function isInInput(e: KeyboardEvent) {
   return tag === 'INPUT' || tag === 'TEXTAREA' || target.isContentEditable;
 }
 
-/**
- * The keys that work inside the entry form, with the labels of the buttons
- * they press. Shared by this dialog and the settings panel
- * (KeyboardShortcutsCollapsible). The keys come from ENTRY_SHORTCUTS, so the
- * lists cannot drift from the handlers. Ctrl+Enter is the form's save, handled
- * in EntryForm, so it is not in that table.
- */
-export function writingShortcutList(d: Dictionary): { keys: string[]; description: string }[] {
-  const labels: Record<(typeof ENTRY_SHORTCUTS)[number]['action'], string> = {
-    replace: d.entry.questions.replaceQuestion,
-    regenerateAll: d.entry.questions.regenerateAll,
-    delete: d.common.deleteQuestion,
-    edit: d.entry.questions.editQuestion,
-    dictate: d.dictation.start,
-  };
-  return [
-    { keys: ['Ctrl', 'Enter'], description: d.settings.shortcuts.saveEntry },
-    ...ENTRY_SHORTCUTS.map((s) => ({ keys: [...s.keys], description: labels[s.action] })),
-  ];
-}
-
-function ShortcutList({ items }: { items: { keys: string[]; description: string }[] }) {
+function ShortcutList({ items }: { items: WritingShortcut[] }) {
   return (
     <div className='space-y-1'>
       {items.map((s) => (
         <div key={s.keys.join('+')} className='flex items-center justify-between py-1.5'>
           <span className='text-sm text-muted-foreground'>{s.description}</span>
           <KbdGroup>
-            {s.keys.map((k) => (
-              <Kbd key={k}>{k}</Kbd>
+            {s.keys.map((k, i) => (
+              <Fragment key={k}>
+                {s.alternatives && i > 0 && <span className='text-xs text-muted-foreground'>/</span>}
+                <Kbd>{k}</Kbd>
+              </Fragment>
             ))}
           </KbdGroup>
         </div>

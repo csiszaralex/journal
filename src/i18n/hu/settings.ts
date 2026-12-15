@@ -83,7 +83,8 @@ export const settings: Settings = {
       after: ' billentyűt a billentyűparancsok listájának megnyitásához.',
     }),
     saveEntry: 'Bejegyzés mentése az űrlapon',
-    disabledWhileTyping: 'A billentyűparancsok nem működnek, amíg egy mezőbe gépelsz.',
+    scoreKeys: 'Hangulat, energia: 1–5 beállítja, 0 törli',
+    disabledWhileTyping: 'A fenti billentyűparancsok nem működnek, amíg egy mezőbe gépelsz.',
   },
 
   install: {

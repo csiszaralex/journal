@@ -28,8 +28,9 @@ export const nav = {
     goToDevices: 'Go to Devices',
     goToSettings: 'Go to Settings',
     showHelp: 'Show this help',
-    /** The second section: the keys that work inside the entry form. Its lines
-     *  reuse the labels of the buttons they press. */
+    /** The second section: the keys that work inside the entry form
+     *  (writingShortcutList). Most lines reuse the labels of the buttons
+     *  their keys press. */
     writingTitle: 'While writing',
   },
 

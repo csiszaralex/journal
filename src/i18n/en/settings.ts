@@ -129,10 +129,11 @@ export const settings = {
   },
 
   /**
-   * The keyboard-shortcut collapsible. The seven shortcut descriptions and the
-   * heading are NOT here: they are `nav.shortcuts.*`, already written for the
-   * `?` dialog, and this panel lists exactly the same seven. Only what the
-   * dialog has no room for is here.
+   * The keyboard-shortcut collapsible. The seven navigation descriptions and
+   * both headings are NOT here: they are `nav.shortcuts.*`, shared with the
+   * `?` dialog. The "while writing" list (writingShortcutList) is shared too;
+   * most of its lines are the labels of the buttons their keys press. Here are
+   * the panel's own sentences and the two writing lines that have no button.
    */
   shortcuts: {
     /** Above the list. The key cap is passed in rather than written into the
@@ -146,8 +147,12 @@ export const settings = {
      *  form: the first line of the "while writing" list in this panel and in
      *  the `?` dialog (writingShortcutList). */
     saveEntry: 'Save the entry form',
-    /** The caveat under the list. */
-    disabledWhileTyping: 'Shortcuts are disabled while you are typing in a field.',
+    /** The last line of the same list: a focused mood or energy row takes
+     *  1–5 and 0 (ScoreRow). The keys are shown next to it as key caps. */
+    scoreKeys: 'Mood, energy: 1–5 sets, 0 clears',
+    /** The caveat under the navigation list, before the "while writing" list,
+     *  whose keys work exactly while typing: it names the list above. */
+    disabledWhileTyping: 'The shortcuts above are disabled while you are typing in a field.',
   },
 
   /** The install collapsible: how to add the app to a home screen, per
