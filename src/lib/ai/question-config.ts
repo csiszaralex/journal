@@ -5,6 +5,10 @@
 export const QA_QUESTION_MAX_LENGTH = 500;
 export const QA_ANSWER_MAX_LENGTH = 2000;
 
+/** The longest placeholder kept for an answer box. A longer one is dropped, not
+ *  cut: a sentence opening cut mid-word reads worse than the default text. */
+export const QA_PLACEHOLDER_MAX_LENGTH = 80;
+
 /** Questions the form lets an entry have. */
 export const FORM_QUESTIONS_MAX = 6;
 

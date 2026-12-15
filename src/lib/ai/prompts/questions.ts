@@ -4,10 +4,21 @@
 import type { Locale } from '@/i18n/locales';
 import { exactList, type AiRequest } from '@/lib/ai/ask';
 import { PROMPT_LANGUAGE, type PromptLanguage } from '@/lib/ai/prompt-language';
-import { QA_QUESTION_MAX_LENGTH } from '@/lib/ai/question-config';
+import { QA_PLACEHOLDER_MAX_LENGTH, QA_QUESTION_MAX_LENGTH } from '@/lib/ai/question-config';
 import { daysBetweenISO } from '@/lib/date';
 import type { EntryKind } from '@/lib/entry-kind';
 import { z } from 'zod';
+
+/** One question with the placeholder of its answer box; absent when the model's
+ *  was blank or too long. */
+export type QuestionItem = { question: string; placeholder?: string };
+
+/** A placeholder worth showing: trimmed, and not blank or over the cap. A bad
+ *  one is dropped rather than failing the request, since it is cosmetic. */
+function cleanPlaceholder(raw: string): string | undefined {
+  const text = raw.trim();
+  return text.length > 0 && text.length <= QA_PLACEHOLDER_MAX_LENGTH ? text : undefined;
+}
 
 /** The few-shot examples as rule 1 renders them: `"…", "…", "…"`. */
 function quoted(examples: readonly string[]): string {
@@ -40,6 +51,7 @@ Hard rules — these are strictly enforced:
 4. Do not ask about content the user has already written for today.
 5. If existing questions are provided, your new questions must explore SUBSTANTIVELY different topics or angles. No paraphrasing of the existing ones.
 6. If two past days mention the same thread (e.g. a recurring worry, an unfinished task) or share an emotional thread (e.g. recurring frustration, sustained tiredness), prefer asking about the continuation/resolution of it.
+7. Give each question a placeholder for its answer box that invites the user to start writing. Match the question's weight: playful or witty for a light question, warm and calm for a serious or painful one. It may be a short unfinished sentence opening ending in "…" that the user continues. At most ${QA_PLACEHOLDER_MAX_LENGTH} characters, never a dash (– or —) inside it, never repeating the question, in the same language and the same casual register as the question.
 
 ${lang.questions.outputRule}`;
 }
@@ -56,7 +68,8 @@ ${lang.questions.outputRule}`;
  *
  * Worth knowing before reasoning about any of this: nothing is cached today.
  * The model's minimum cacheable prefix is 1024 tokens and all three of these
- * prompts are well under it (this one, the longest, is around 540), so the
+ * prompts are well under it (this one, the longest, measured around 540 before
+ * the placeholder rule, which adds well under a hundred), so the
  * `cache_control` below is accepted, writes nothing, and reports zero created
  * tokens rather than an error. It is kept because it costs nothing and becomes
  * correct the moment the prompt grows past the minimum — but do not read a
@@ -240,9 +253,18 @@ export function questionsRequest(locale: Locale, input: QuestionsInput) {
     system: SYSTEM_PROMPT[locale],
     user: profileContext ? `${profileContext}\n\n${baseUserMessage}` : baseUserMessage,
     maxTokens: 1024,
-    // No longer than an entry stores, or the question could not be saved.
+    // The question is no longer than an entry stores, or it could not be saved.
+    // The placeholder is required in the JSON schema (the model always writes
+    // one) but never fails the parse: see `cleanPlaceholder`.
     output: z.object({
-      questions: exactList(input.count, 'question', z.string().min(1).max(QA_QUESTION_MAX_LENGTH)),
+      questions: exactList(
+        input.count,
+        'question',
+        z.object({
+          question: z.string().min(1).max(QA_QUESTION_MAX_LENGTH),
+          placeholder: z.string().transform(cleanPlaceholder),
+        }),
+      ),
     }),
   } satisfies AiRequest;
 }

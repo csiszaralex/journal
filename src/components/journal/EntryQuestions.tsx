@@ -14,18 +14,22 @@ import {
   QA_QUESTION_MAX_LENGTH,
 } from '@/lib/ai/question-config';
 
-export type QaPair = { question: string; answer: string };
+/** `placeholder` is the model's text for the answer box; kept in the draft only. */
+export type QaPair = { question: string; answer: string; placeholder?: string };
 
 /** One answer box, with dictation inside it. */
 function AnswerField({
   value,
   onChange,
   onKeyDown,
+  placeholder,
   ref,
 }: {
   value: string;
   onChange: (next: string) => void;
   onKeyDown: (e: KeyboardEvent<HTMLTextAreaElement>) => void;
+  /** Falls back to the default text when the question has none. */
+  placeholder?: string;
   ref: Ref<HTMLTextAreaElement>;
 }) {
   const d = useI18n();
@@ -36,7 +40,7 @@ function AnswerField({
       value={value}
       onChange={onChange}
       onKeyDown={onKeyDown}
-      placeholder={d.entry.questions.answerPlaceholder}
+      placeholder={placeholder ?? d.entry.questions.answerPlaceholder}
       maxLength={QA_ANSWER_MAX_LENGTH}
       className='resize-y'
     />
@@ -356,6 +360,7 @@ export function EntryQuestions({
               value={pair.answer}
               onChange={(next) => onAnswerChange(idx, next)}
               onKeyDown={(e) => onAnswerKeyDown(e, idx)}
+              placeholder={pair.placeholder}
             />
           </div>
         );

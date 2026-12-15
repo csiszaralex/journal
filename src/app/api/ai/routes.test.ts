@@ -79,9 +79,19 @@ const routes = [
     feature: 'questions',
     maxTokens: 1024,
     // The model fills numbered slots (see exactList); the route answers a list.
-    answer: { questions: { question_1: 'Egy?', question_2: 'Ketto?' } },
-    good: { questions: ['Egy?', 'Ketto?'] },
-    bad: { questions: { question_1: 'Csak egy?' } },
+    answer: {
+      questions: {
+        question_1: { question: 'Egy?', placeholder: 'Kezdd azzal…' },
+        question_2: { question: 'Ketto?', placeholder: 'Mesélj…' },
+      },
+    },
+    good: {
+      questions: [
+        { question: 'Egy?', placeholder: 'Kezdd azzal…' },
+        { question: 'Ketto?', placeholder: 'Mesélj…' },
+      ],
+    },
+    bad: { questions: { question_1: { question: 'Csak egy?', placeholder: 'x' } } },
   },
   {
     name: 'profile questions',
@@ -178,18 +188,37 @@ describe.each(routes)('POST /api/ai/$name', (r) => {
 
 describe('POST /api/ai/questions', () => {
   it('asks for exactly the count, as required numbered slots', async () => {
-    create.mockResolvedValue(jsonAnswer({ questions: { question_1: 'Egy?', question_2: 'Ketto?' } }));
+    create.mockResolvedValue(jsonAnswer({
+        questions: {
+          question_1: { question: 'Egy?', placeholder: 'Kezdd azzal…' },
+          question_2: { question: 'Ketto?', placeholder: 'Mesélj…' },
+        },
+      }));
     await post(questions.POST, { todayText: 'Kitalalt.', count: 2 });
+    // Both the question and its placeholder are required strings.
+    const slot = expect.objectContaining({
+      type: 'object',
+      properties: expect.objectContaining({
+        question: expect.objectContaining({ type: 'string' }),
+        placeholder: { type: 'string' },
+      }),
+      required: ['question', 'placeholder'],
+    });
     expect(create.mock.calls[0][0].output_config.format.schema.properties.questions).toEqual({
       type: 'object',
-      properties: { question_1: { type: 'string' }, question_2: { type: 'string' } },
+      properties: { question_1: slot, question_2: slot },
       required: ['question_1', 'question_2'],
       additionalProperties: false,
     });
   });
 
   it('logs the mode and the count', async () => {
-    create.mockResolvedValue(jsonAnswer({ questions: { question_1: 'Egy?', question_2: 'Ketto?' } }));
+    create.mockResolvedValue(jsonAnswer({
+        questions: {
+          question_1: { question: 'Egy?', placeholder: 'Kezdd azzal…' },
+          question_2: { question: 'Ketto?', placeholder: 'Mesélj…' },
+        },
+      }));
     await post(questions.POST, { todayText: 'Kitalalt.', count: 2 });
     expect(JSON.parse(lastCall().meta ?? '{}')).toEqual({ mode: 'daily', count: 2 });
   });

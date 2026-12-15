@@ -19,6 +19,15 @@ export const JUDGMENTS_DIR = 'docs/ai-compare/judgments';
 /** What judge.ts rates each set of questions on, 1 to 5. */
 export const CRITERIA = ['specific', 'open', 'focused', 'language', 'helpful'] as const;
 
+/**
+ * The question texts of a stored answer. Follow-up questions are
+ * `{ question, placeholder }` items (older result files and profile questions
+ * hold plain strings), emotions are strings.
+ */
+export function questionTexts(list: unknown[] | undefined): string[] {
+  return (list ?? []).map((q) => (typeof q === 'string' ? q : (q as { question: string }).question));
+}
+
 export type Rating = Record<(typeof CRITERIA)[number], number> & { note: string };
 
 export type JudgmentRecord = {

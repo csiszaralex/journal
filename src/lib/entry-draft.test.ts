@@ -69,6 +69,19 @@ describe('draftSchema', () => {
     expect(draftSchema.safeParse(old).success).toBe(true);
   });
 
+  it('accepts a qaPair with and without a placeholder', () => {
+    const parsed = draftSchema.parse({
+      qaPairs: [
+        { question: 'A?', answer: '' },
+        { question: 'B?', answer: '', placeholder: 'Kezdd így…' },
+      ],
+    });
+    expect(parsed.qaPairs).toEqual([
+      { question: 'A?', answer: '' },
+      { question: 'B?', answer: '', placeholder: 'Kezdd így…' },
+    ]);
+  });
+
   it('refuses a malformed period day', () => {
     expect(draftSchema.safeParse({ periodStart: '2026-12-1' }).success).toBe(false);
   });
@@ -98,6 +111,12 @@ describe('snapshots', () => {
       qaPairs: [{ question: 'Mi ment jól?', answer: 'A séta' }],
     };
     expect(snapshotsEqual(versionSnapshot(version()), draftSnapshot(d, false))).toBe(true);
+  });
+
+  it('a placeholder is not a change', () => {
+    const a = { ...snapshot(), qaPairs: [{ question: 'Mi ment jól?', answer: 'A séta', placeholder: 'Kezdd így…' }] };
+    const b = { ...snapshot(), qaPairs: [{ question: 'Mi ment jól?', answer: 'A séta' }] };
+    expect(snapshotsEqual(draftSnapshot(a, false), draftSnapshot(b, false))).toBe(true);
   });
 
   it('an unanswered or blank-answered question is not a change', () => {

@@ -15,7 +15,7 @@ export const draftSchema = z.object({
   tags: z.string().array().optional(),
   emotions: z.string().array().optional(),
   qaPairs: z
-    .object({ question: z.string(), answer: z.string() })
+    .object({ question: z.string(), answer: z.string(), placeholder: z.string().optional() })
     .array()
     .optional(),
   periodStart: z

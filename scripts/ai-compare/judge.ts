@@ -21,6 +21,7 @@ import { FIXTURES } from './fixtures';
 import {
   costOf,
   JUDGMENTS_DIR,
+  questionTexts,
   RESULTS_DIR,
   SPEND_CAP_USD,
   spentSoFar,
@@ -131,7 +132,7 @@ async function main() {
         .map((r) => ({
           config: run.config,
           repeat: r.repeat,
-          questions: r.ok ? (r.data as { questions: string[] }).questions : [],
+          questions: r.ok ? questionTexts((r.data as { questions: unknown[] }).questions) : [],
         })),
     );
     const sets = seededShuffle(answers, fixture.id).map((a, i) => ({ label: `S${i + 1}`, ...a }));

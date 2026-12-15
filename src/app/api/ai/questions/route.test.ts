@@ -37,7 +37,7 @@ const route = await import('./route');
 
 function answer() {
   return {
-    content: [{ type: 'text', text: JSON.stringify({ questions: { question_1: 'What did the trip change?' } }) }],
+    content: [{ type: 'text', text: JSON.stringify({ questions: { question_1: { question: 'What did the trip change?', placeholder: 'It changed…' } } }) }],
     stop_reason: 'end_turn',
     usage: { input_tokens: 11, output_tokens: 7 },
   };

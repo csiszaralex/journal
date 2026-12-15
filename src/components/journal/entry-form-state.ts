@@ -1,4 +1,5 @@
 import type { EntryTemplate } from '@/db/queries/templates';
+import type { QuestionItem } from '@/lib/ai/prompts/questions';
 import type { QaPair } from './EntryQuestions';
 import { answeredPairs, type DraftPayload, type EntrySnapshot } from '@/lib/entry-draft';
 
@@ -50,15 +51,15 @@ export type FormAction =
       qaPairs: QaPair[] | undefined;
     }
   | { type: 'QA_REQUEST_START' }
-  | { type: 'QA_REQUEST_SUCCESS'; questions: string[] }
+  | { type: 'QA_REQUEST_SUCCESS'; questions: QuestionItem[] }
   | { type: 'QA_REQUEST_ERROR'; error: string }
   | { type: 'QA_ANSWER_CHANGE'; index: number; value: string }
   | { type: 'QA_QUESTION_CHANGE'; index: number; value: string }
   | { type: 'QA_REPLACE_ONE_START'; index: number }
-  | { type: 'QA_REPLACE_ONE_SUCCESS'; index: number; question: string }
+  | { type: 'QA_REPLACE_ONE_SUCCESS'; index: number; item: QuestionItem }
   | { type: 'QA_REPLACE_ONE_ERROR'; error: string }
   | { type: 'QA_APPEND_ONE_START' }
-  | { type: 'QA_APPEND_ONE_SUCCESS'; question: string }
+  | { type: 'QA_APPEND_ONE_SUCCESS'; item: QuestionItem }
   | { type: 'QA_APPEND_ONE_ERROR'; error: string }
   | { type: 'QA_DELETE_ONE'; index: number }
   | { type: 'DRAFT_OFFERED'; draft: DraftPayload }
@@ -163,7 +164,7 @@ export function formReducer(state: FormState, action: FormAction): FormState {
         qaLoading: false,
         qaLoadingIndex: null,
         qaError: null,
-        qaPairs: action.questions.map((q) => ({ question: q, answer: '' })),
+        qaPairs: action.questions.map((q) => ({ question: q.question, answer: '', placeholder: q.placeholder })),
       };
     case 'QA_REQUEST_ERROR':
       return { ...state, qaLoading: false, qaLoadingIndex: null, qaError: action.error };
@@ -178,7 +179,7 @@ export function formReducer(state: FormState, action: FormAction): FormState {
       return {
         ...state,
         qaPairs: state.qaPairs.map((p, i) =>
-          i === action.index ? { ...p, question: action.value } : p,
+          i === action.index ? { ...p, question: action.value, placeholder: undefined } : p,
         ),
       };
     case 'QA_REPLACE_ONE_START':
@@ -189,7 +190,9 @@ export function formReducer(state: FormState, action: FormAction): FormState {
         qaLoadingIndex: null,
         qaError: null,
         qaPairs: state.qaPairs.map((p, i) =>
-          i === action.index ? { question: action.question, answer: '' } : p,
+          i === action.index
+            ? { question: action.item.question, answer: '', placeholder: action.item.placeholder }
+            : p,
         ),
       };
     case 'QA_REPLACE_ONE_ERROR':
@@ -201,7 +204,7 @@ export function formReducer(state: FormState, action: FormAction): FormState {
         ...state,
         qaAppending: false,
         qaError: null,
-        qaPairs: [...state.qaPairs, { question: action.question, answer: '' }],
+        qaPairs: [...state.qaPairs, { question: action.item.question, answer: '', placeholder: action.item.placeholder }],
       };
     case 'QA_APPEND_ONE_ERROR':
       return { ...state, qaAppending: false, qaError: action.error };

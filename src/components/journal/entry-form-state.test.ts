@@ -132,13 +132,13 @@ describe('formReducer', () => {
   it('QA_REQUEST_SUCCESS replaces every pair with unanswered questions', () => {
     const after = formReducer(state({ qaPairs: pairs, qaLoading: true }), {
       type: 'QA_REQUEST_SUCCESS',
-      questions: ['Egy?', 'Kettő?'],
+      questions: [{ question: 'Egy?', placeholder: 'Kezdd így…' }, { question: 'Kettő?' }],
     });
     expect(after).toMatchObject({
       qaLoading: false,
       qaPairs: [
-        { question: 'Egy?', answer: '' },
-        { question: 'Kettő?', answer: '' },
+        { question: 'Egy?', answer: '', placeholder: 'Kezdd így…' },
+        { question: 'Kettő?', answer: '', placeholder: undefined },
       ],
     });
   });
@@ -147,19 +147,35 @@ describe('formReducer', () => {
     const after = formReducer(state({ qaPairs: pairs, qaLoadingIndex: 0 }), {
       type: 'QA_REPLACE_ONE_SUCCESS',
       index: 0,
-      question: 'Mi tett boldoggá?',
+      item: { question: 'Mi tett boldoggá?', placeholder: 'Ami boldoggá tett…' },
     });
     expect(after.qaLoadingIndex).toBeNull();
-    expect(after.qaPairs).toEqual([{ question: 'Mi tett boldoggá?', answer: '' }, pairs[1], pairs[2]]);
+    expect(after.qaPairs).toEqual([
+      { question: 'Mi tett boldoggá?', answer: '', placeholder: 'Ami boldoggá tett…' },
+      pairs[1],
+      pairs[2],
+    ]);
+  });
+
+  it('QA_QUESTION_CHANGE drops the placeholder of that pair only', () => {
+    const withPlaceholders = pairs.map((p) => ({ ...p, placeholder: 'Kezdd így…' }));
+    const after = formReducer(state({ qaPairs: withPlaceholders }), {
+      type: 'QA_QUESTION_CHANGE',
+      index: 1,
+      value: 'Átírt kérdés?',
+    });
+    expect(after.qaPairs[1]).toEqual({ question: 'Átírt kérdés?', answer: pairs[1].answer, placeholder: undefined });
+    expect(after.qaPairs[0]).toEqual(withPlaceholders[0]);
+    expect(after.qaPairs[2]).toEqual(withPlaceholders[2]);
   });
 
   it('QA_APPEND_ONE_SUCCESS adds an unanswered question at the end', () => {
     const after = formReducer(state({ qaPairs: pairs, qaAppending: true }), {
       type: 'QA_APPEND_ONE_SUCCESS',
-      question: 'Holnap?',
+      item: { question: 'Holnap?', placeholder: 'Holnap majd…' },
     });
     expect(after.qaAppending).toBe(false);
-    expect(after.qaPairs).toEqual([...pairs, { question: 'Holnap?', answer: '' }]);
+    expect(after.qaPairs).toEqual([...pairs, { question: 'Holnap?', answer: '', placeholder: 'Holnap majd…' }]);
   });
 
   it('QA_DELETE_ONE removes exactly the given pair', () => {

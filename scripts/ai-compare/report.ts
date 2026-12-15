@@ -13,6 +13,7 @@ import {
   costWithoutCacheHit,
   CRITERIA,
   JUDGMENTS_DIR,
+  questionTexts,
   RESULTS_DIR,
   type JudgmentFile,
   type Rating,
@@ -31,8 +32,8 @@ const runs = readdirSync(RESULTS_DIR)
 /** The strings an answer consists of: questions or emotion names. */
 function items(record: RunRecord): string[] {
   if (!record.ok) return [];
-  const data = record.data as { questions?: string[]; emotions?: string[] };
-  return data.questions ?? data.emotions ?? [];
+  const data = record.data as { questions?: unknown[]; emotions?: string[] };
+  return data.questions ? questionTexts(data.questions) : (data.emotions ?? []);
 }
 
 // Letters outside Latin script, as in "munkarendед" from the baseline.

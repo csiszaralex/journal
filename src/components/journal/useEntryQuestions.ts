@@ -3,6 +3,7 @@
 import { useRef, useState, type ComponentProps, type Dispatch } from 'react';
 import { useI18n } from '@/i18n/provider';
 import { MAX_REJECTED_QUESTIONS } from '@/lib/ai/question-config';
+import type { QuestionItem } from '@/lib/ai/prompts/questions';
 import type { EntryKind } from '@/lib/entry-kind';
 import type { ConfirmDialog } from '@/components/confirm-dialog';
 import type { EntryQuestions } from './EntryQuestions';
@@ -14,7 +15,7 @@ type QuestionsRequest = {
   rejectedQuestions?: string[];
 };
 
-type QuestionsResult = { questions: string[] } | { error: string };
+type QuestionsResult = { questions: QuestionItem[] } | { error: string };
 
 /**
  * The AI questions of the entry form: asking for a set, regenerating the set or
@@ -53,7 +54,7 @@ export function useEntryQuestions(
         }),
       });
       const data = (await res.json().catch(() => null)) as
-        | { questions?: string[]; error?: string }
+        | { questions?: QuestionItem[]; error?: string }
         | null;
       if (!res.ok || !data || !Array.isArray(data.questions)) {
         return { error: data?.error ?? d.common.networkError };
@@ -93,8 +94,8 @@ export function useEntryQuestions(
       existingQuestions,
       rejectedQuestions: rejectedQuestionsRef.current,
     });
-    const question = 'questions' in result ? result.questions[0] : undefined;
-    if (question) dispatch({ type: 'QA_REPLACE_ONE_SUCCESS', index, question });
+    const item = 'questions' in result ? result.questions[0] : undefined;
+    if (item) dispatch({ type: 'QA_REPLACE_ONE_SUCCESS', index, item });
     else dispatch({ type: 'QA_REPLACE_ONE_ERROR', error: errorOf(result) });
   }
 
@@ -102,8 +103,8 @@ export function useEntryQuestions(
     dispatch({ type: 'QA_APPEND_ONE_START' });
     const existingQuestions = state.qaPairs.map((p) => p.question);
     const result = await requestQuestions({ count: 1, existingQuestions });
-    const question = 'questions' in result ? result.questions[0] : undefined;
-    if (question) dispatch({ type: 'QA_APPEND_ONE_SUCCESS', question });
+    const item = 'questions' in result ? result.questions[0] : undefined;
+    if (item) dispatch({ type: 'QA_APPEND_ONE_SUCCESS', item });
     else dispatch({ type: 'QA_APPEND_ONE_ERROR', error: errorOf(result) });
   }
 
