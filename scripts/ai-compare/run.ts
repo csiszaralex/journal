@@ -64,7 +64,7 @@ function requestFor(fixture: Fixture): AiRequest {
     case 'emotions':
       return emotionsRequest(fixture.locale, fixture.input);
     case 'profile-questions':
-      return profileQuestionsRequest(fixture.locale, fixture.input);
+      return profileQuestionsRequest(fixture.locale, fixture.input, []);
   }
 }
 

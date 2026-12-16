@@ -80,7 +80,10 @@ function snapshotProfile(tx: Tx, now: number): void {
     .run();
 }
 
-export function setProfileBio(bio: string): void {
+export function setProfileBio(rawBio: string): void {
+  // Stored trimmed: the prompts render the trimmed bio, so what is stored and
+  // what the AI log shows for a bio placeholder are the same text.
+  const bio = rawBio.trim();
   db.transaction((tx) => {
     tx.insert(appSettings)
       .values({ key: PROFILE_BIO_KEY, value: bio })

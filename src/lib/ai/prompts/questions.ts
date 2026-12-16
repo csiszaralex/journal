@@ -7,6 +7,12 @@ import { PROMPT_LANGUAGE, type PromptLanguage } from '@/lib/ai/prompt-language';
 import { QA_PLACEHOLDER_MAX_LENGTH, QA_QUESTION_MAX_LENGTH } from '@/lib/ai/question-config';
 import { daysBetweenISO } from '@/lib/date';
 import { renderPriorDay, type PriorDay } from '@/lib/ai/prompts/entries';
+import {
+  askingNotes,
+  renderInferredNotes,
+  renderOwnProfile,
+  type PromptNote,
+} from '@/lib/ai/prompts/profile-context';
 import { z } from 'zod';
 
 export type { PriorDay } from '@/lib/ai/prompts/entries';
@@ -43,6 +49,7 @@ You receive:
 - The past few days of journal entries with their tags (topic labels) and emotions (how the user felt)
 - Optionally, what the user has already written for today
 - Optionally, questions they have already received and want to keep — you MUST NOT duplicate or paraphrase these
+- Optionally, notes an AI inferred about the user. They are unconfirmed guesses: never state one back to the user as a fact, and never treat it as something the user said. Tips for asking are instructions for you, not facts about the user.
 
 Your job: generate N open-ended questions that pull on specific threads from the past entries.
 
@@ -157,28 +164,46 @@ function buildUserMessage(
   return `## Today: ${referenceDate}\n\n## Previous days:\n\n${priorSection}\n\n## Today's draft (not yet saved):\n${todaySection}${existingSection}${rejectedSection}${gapSection}${noHistorySection}${summarySection}\n\n## Task\n${lang.questions.taskLine(count)}`;
 }
 
-function buildProfileContext(
-  bio: string,
-  qaItems: { question: string; answer: string | null }[],
-  facts: { text: string }[],
-): string | null {
-  const answered = qaItems.filter((q) => q.answer && q.answer.trim().length > 0);
-  const ownFacts = facts.filter((f) => f.text.trim().length > 0);
-  if (!bio.trim() && answered.length === 0 && ownFacts.length === 0) return null;
+/**
+ * What the prompt knows about the user, in up to three blocks that never mix
+ * what the user said with what the AI guessed: the user's own words (bio,
+ * facts, answered Q&A), the AI's unconfirmed notes, and the tips for asking.
+ * An empty block is left out; null when all three are.
+ */
+function buildProfileContext(input: QuestionsInput): string | null {
+  const blocks: string[] = [];
 
-  const lines: string[] = [
-    '[User context — use this to personalize questions and avoid asking things already known]',
-  ];
-  if (bio.trim()) lines.push(`Bio: "${bio.trim()}"`);
-  if (ownFacts.length > 0) {
-    lines.push('Facts the user wrote about themselves:');
-    ownFacts.forEach((f) => lines.push(`- ${f.text.trim()}`));
+  const own = renderOwnProfile(
+    { bio: input.bio, qa: input.profileQa, facts: input.profileFacts },
+    { facts: 'Facts the user wrote about themselves:', answers: 'Known facts:' },
+  );
+  if (own.length > 0) {
+    blocks.push(
+      [
+        '[User context — use this to personalize questions and avoid asking things already known]',
+        ...own,
+      ].join('\n'),
+    );
   }
-  if (answered.length > 0) {
-    lines.push('Known facts:');
-    answered.forEach((q) => lines.push(`- Q: ${q.question} / A: ${q.answer}`));
+
+  const inferred = renderInferredNotes(input.notes);
+  if (inferred.length > 0) {
+    blocks.push(
+      [
+        '[AI notes about the user — inferred from earlier entries and NOT confirmed by the user; treat them as guesses to explore, never as facts]',
+        ...inferred,
+      ].join('\n'),
+    );
   }
-  return lines.join('\n');
+
+  const tips = askingNotes(input.notes).map((n) => `- ${n.text}`);
+  if (tips.length > 0) {
+    blocks.push(
+      ['[Tips for asking — instructions on how to ask, not facts about the user]', ...tips].join('\n'),
+    );
+  }
+
+  return blocks.length > 0 ? blocks.join('\n\n') : null;
 }
 
 export type QuestionsInput = {
@@ -197,6 +222,8 @@ export type QuestionsInput = {
   profileQa: { question: string; answer: string | null }[];
   /** The facts the user wrote about themselves. */
   profileFacts: { text: string }[];
+  /** The AI's live notes about the user, every kind. */
+  notes: PromptNote[];
 };
 
 /** The request for `input.count` questions in `locale`, the language the
@@ -214,7 +241,7 @@ export function questionsRequest(locale: Locale, input: QuestionsInput) {
     input.summary,
     lang,
   );
-  const profileContext = buildProfileContext(input.bio, input.profileQa, input.profileFacts);
+  const profileContext = buildProfileContext(input);
 
   return {
     system: SYSTEM_PROMPT[locale],

@@ -5,6 +5,7 @@
 
 import { listEntries, type EntryWithVersion } from '@/db/queries/entries';
 import type { PriorDay } from '@/lib/ai/prompts/entries';
+import { promptBio, promptFactText } from '@/lib/ai/prompts/profile-context';
 import { refToken, type PromptRef } from '@/lib/ai-log/placeholders';
 import type { ProfileVersion } from '@/lib/profile-versions';
 
@@ -63,14 +64,20 @@ export function entryRefs(entries: EntryWithVersion[]): PromptRef[] {
   ]);
 }
 
-/** The stored texts a prompt quotes from a profile version: the bio, the
- *  answers and the user's own facts. */
+/** The texts a prompt quotes from a profile version: the bio, the answers and
+ *  the user's own facts, each as the prompt renders it (see profile-context.ts),
+ *  so the log's placeholder matches the sent text. */
 export function profileRefs(profile: ProfileVersion): PromptRef[] {
   return [
-    { token: refToken('pv', profile.id, 'bio'), value: profile.bio },
+    { token: refToken('pv', profile.id, 'bio'), value: promptBio(profile.bio) },
     ...profile.qa.flatMap((q) =>
       q.answer ? [{ token: refToken('pv', profile.id, `qa.${q.position}.answer`), value: q.answer }] : [],
     ),
-    ...profile.facts.map((f) => ({ token: refToken('pv', profile.id, `facts.${f.position}`), value: f.text })),
+    ...profile.facts.map((f) => ({ token: refToken('pv', profile.id, `facts.${f.position}`), value: promptFactText(f.text) })),
   ];
+}
+
+/** The notes a prompt quotes, each by the event that wrote its text. */
+export function noteRefs(notes: { lastEventId: string; text: string }[]): PromptRef[] {
+  return notes.map((n) => ({ token: refToken('ne', n.lastEventId, 'text'), value: n.text }));
 }

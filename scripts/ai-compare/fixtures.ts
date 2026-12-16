@@ -46,7 +46,7 @@ const POPULAR = [
   'ingerült', 'motivált', 'magányos', 'kíváncsi', 'csalódott', 'büszke', 'bizonytalan',
 ];
 
-const NO_PROFILE = { bio: '', profileQa: [], profileFacts: [] };
+const NO_PROFILE = { bio: '', profileQa: [], profileFacts: [], notes: [] };
 
 const questionsBase = {
   referenceDate: '2026-12-10',

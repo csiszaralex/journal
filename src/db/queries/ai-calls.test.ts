@@ -210,6 +210,14 @@ describe('resolvePromptToken', () => {
     expect(resolvePromptToken(refToken('pv', 'pv1', 'qa.1.question'))).toBe('What do you do?');
   });
 
+  it('resolves a bio and a fact stored with edge whitespace to the trimmed text the prompt renders', () => {
+    db.insert(profileVersions)
+      .values({ id: 'pv-pad', version_number: 9, bio: '  Padded bio text here.\n', qa: '[]', facts: JSON.stringify([{ position: 0, text: ' Padded fact. ' }]), created_at: 1, updated_at: 1, locked_at: 1 })
+      .run();
+    expect(resolvePromptToken(refToken('pv', 'pv-pad', 'bio'))).toBe('Padded bio text here.');
+    expect(resolvePromptToken(refToken('pv', 'pv-pad', 'facts.0'))).toBe('Padded fact.');
+  });
+
   it('resolves a profile version fact by its stored position', () => {
     seed();
     expect(resolvePromptToken(refToken('pv', 'pv1', 'facts.3'))).toBe('Has two cats.');

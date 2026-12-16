@@ -6,6 +6,7 @@ import type { Locale } from '@/i18n/locales';
 import type { AiRequest } from '@/lib/ai/ask';
 import { PROMPT_LANGUAGE, type PromptLanguage } from '@/lib/ai/prompt-language';
 import { renderPriorDay, type PriorDay } from '@/lib/ai/prompts/entries';
+import { renderOwnProfile } from '@/lib/ai/prompts/profile-context';
 import type { NoteOp } from '@/lib/ai-notes';
 import {
   AI_NOTE_KINDS,
@@ -93,18 +94,10 @@ export type ProfileNotesInput = {
 };
 
 function ownPart(input: ProfileNotesInput): string {
-  const answered = input.profileQa.filter((q) => q.answer && q.answer.trim().length > 0);
-  const facts = input.profileFacts.filter((f) => f.text.trim().length > 0);
-  const lines: string[] = [];
-  if (input.bio.trim()) lines.push(`Bio: "${input.bio.trim()}"`);
-  if (facts.length > 0) {
-    lines.push('Facts:');
-    facts.forEach((f) => lines.push(`- ${f.text.trim()}`));
-  }
-  if (answered.length > 0) {
-    lines.push('Answers to profile questions:');
-    answered.forEach((q) => lines.push(`- Q: ${q.question} / A: ${q.answer}`));
-  }
+  const lines = renderOwnProfile(
+    { bio: input.bio, qa: input.profileQa, facts: input.profileFacts },
+    { facts: 'Facts:', answers: 'Answers to profile questions:' },
+  );
   return lines.length > 0 ? lines.join('\n') : '(nothing yet)';
 }
 

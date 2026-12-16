@@ -121,7 +121,10 @@ const FACT_FIELD = /^facts\.(\d+)$/;
  * when the token names nothing that exists. A `qa.<position>.*` field reads
  * the entry pair stored at that position of the version; for a profile
  * version it reads the first snapshot item with that position, which is the
- * one compressPrompt replaced when the same token came up twice. A
+ * one compressPrompt replaced when the same token came up twice. The bio and
+ * a fact are trimmed because the prompts render them trimmed (see
+ * `renderOwnProfile`); the trim is repeated here, not imported, as a query
+ * module must not depend on the prompts. A
  * `facts.<position>` field reads the user's own fact at that position of a
  * profile version. A `ne` token (field `text`) reads the text an AI note
  * event wrote.
@@ -165,12 +168,12 @@ export function resolvePromptRef(token: string): { text: string; source: PromptS
   const version = db.select().from(profileVersions).where(eq(profileVersions.id, ref.id)).get();
   if (!version) return null;
   const source = { kind: 'profile', version: version.version_number } as const;
-  if (ref.field === 'bio') return { text: version.bio, source };
+  if (ref.field === 'bio') return { text: version.bio.trim(), source };
   const fact = FACT_FIELD.exec(ref.field);
   if (fact) {
     const facts = JSON.parse(version.facts) as ProfileFactSnapshot[];
     const text = facts.find((f) => f.position === Number(fact[1]))?.text;
-    return text == null ? null : { text, source };
+    return text == null ? null : { text: text.trim(), source };
   }
   if (!qa) return null;
   const items = JSON.parse(version.qa) as ProfileQaSnapshot[];

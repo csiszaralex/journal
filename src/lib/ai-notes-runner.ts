@@ -12,7 +12,7 @@ import type { Locale } from '@/i18n/locales';
 import { getAnthropicClient } from '@/lib/ai/anthropic';
 import { AI_HISTORY_ENTRIES } from '@/lib/ai/history-config';
 import { askOptionsFor, QUESTIONS_MODEL } from '@/lib/ai/model-config';
-import { answeredPairs, entryRefs, profileRefs, recentEntries, toPriorDay } from '@/lib/ai/prompt-context';
+import { answeredPairs, entryRefs, noteRefs, profileRefs, recentEntries, toPriorDay } from '@/lib/ai/prompt-context';
 import { profileNotesRequest } from '@/lib/ai/prompts/profile-notes';
 import { askLogged } from '@/lib/ai-log/logged';
 import { refToken } from '@/lib/ai-log/placeholders';
@@ -133,7 +133,7 @@ async function runOnce(saved: EntryWithVersion, locale: Locale, now: Date): Prom
     const refs = [
       ...entryRefs(entries),
       ...(profile ? profileRefs(profile) : []),
-      ...live.map((n) => ({ token: refToken('ne', n.lastEventId, 'text'), value: n.text })),
+      ...noteRefs(live),
       ...rejected.map((n) => ({ token: refToken('ne', n.eventId, 'text'), value: n.text })),
     ];
 

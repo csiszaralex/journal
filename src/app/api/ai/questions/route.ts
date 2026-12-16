@@ -2,11 +2,12 @@ export const dynamic = 'force-dynamic';
 
 import { ENTRY_KINDS } from '@/lib/entry-kind';
 import { listIntentionsForPeriod } from '@/db/queries/intentions';
+import { listLiveNotes } from '@/db/queries/ai-notes';
 import { lockCurrentProfileVersion } from '@/db/queries/profile';
 import { getNumericSetting } from '@/db/queries/settings';
 import { AI_HISTORY_ENTRIES } from '@/lib/ai/history-config';
 import { respondWithAnswer } from '@/lib/ai/respond';
-import { entryRefs, profileRefs, recentEntries, toPriorDay } from '@/lib/ai/prompt-context';
+import { entryRefs, noteRefs, profileRefs, recentEntries, toPriorDay } from '@/lib/ai/prompt-context';
 import { questionsRequest } from '@/lib/ai/prompts/questions';
 import { getDict, getLocale } from '@/i18n/request';
 import { withSession } from '@/lib/api-route';
@@ -107,7 +108,8 @@ export const POST = withSession(async (req) => {
 
   // The stored texts the prompt quotes, so the AI log keeps a reference
   // instead of a copy (see src/lib/ai-log/placeholders.ts).
-  const refs = [...entryRefs(windowEntries), ...(profile ? profileRefs(profile) : [])];
+  const notes = listLiveNotes();
+  const refs = [...entryRefs(windowEntries), ...(profile ? profileRefs(profile) : []), ...noteRefs(notes)];
 
   return respondWithAnswer({
     feature: 'questions',
@@ -124,6 +126,7 @@ export const POST = withSession(async (req) => {
       bio: profile?.bio ?? '',
       profileQa: profile?.qa ?? [],
       profileFacts: profile?.facts ?? [],
+      notes,
     }),
     refs,
     meta: { mode, count },

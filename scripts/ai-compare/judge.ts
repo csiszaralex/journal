@@ -125,7 +125,7 @@ async function main() {
     const context =
       fixture.route === 'questions'
         ? questionsRequest(fixture.locale, fixture.input).user
-        : profileQuestionsRequest(fixture.locale, fixture.input).user;
+        : profileQuestionsRequest(fixture.locale, fixture.input, []).user;
     const answers = runs.flatMap((run) =>
       run.records
         .filter((r) => r.fixture === fixture.id && r.ok)

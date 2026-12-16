@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { db } from '@/db/client';
+import { applyNoteOps, listLiveNotes } from '@/db/queries/ai-notes';
 import { listAuditLogs } from '@/db/queries/audit';
 import { createEntry } from '@/db/queries/entries';
 import {
@@ -160,5 +161,28 @@ describe('POST /api/ai/questions and the AI log', () => {
     expect(row.user_text).not.toContain('Walked along the river');
     expect(row.user_text).not.toContain('Rowing on the lake');
     expect(listAuditLogs({ page: 1, limit: 1 }).total).toBe(auditBefore);
+  });
+
+  it('sends the live notes by kind, logs each by reference, and logs a padded bio as the prompt renders it', async () => {
+    setProfileBio('   Grew up in a small river town.  ');
+    applyNoteOps(
+      [
+        { op: 'add', kind: 'interest', text: 'Rows on the lake at dawn.', reason: 'r' },
+        { op: 'add', kind: 'asking', text: 'Ask about the rowing club gently.', reason: 'r' },
+      ],
+      { entryVersionId: null, aiCallId: null, now: Date.now() },
+    );
+    const notes = listLiveNotes();
+    expect((await post({ count: 1 })).status).toBe(200);
+    const sent = sentUserMessage();
+    expect(sent).toContain('- (interest) Rows on the lake at dawn.');
+    expect(sent.split('Ask about the rowing club gently.')).toHaveLength(2);
+    const [row] = db.select().from(aiCalls).orderBy(sql`rowid desc`).limit(1).all();
+    const [profile] = listProfileVersions();
+    for (const note of notes) expect(row.user_text).toContain(refToken('ne', note.lastEventId, 'text'));
+    // Stored trimmed (setProfileBio), so the stored bio is what the prompt renders.
+    expect(profile.bio).toBe('Grew up in a small river town.');
+    expect(row.user_text).toContain(refToken('pv', profile.id, 'bio'));
+    expect(row.user_text).not.toContain('Grew up in a small river town.');
   });
 });

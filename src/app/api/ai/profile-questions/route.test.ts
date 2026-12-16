@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { db } from '@/db/client';
+import { applyNoteOps, listLiveNotes } from '@/db/queries/ai-notes';
 import { listAuditLogs } from '@/db/queries/audit';
 import { insertProfileQaItems, listProfileVersions } from '@/db/queries/profile';
 import { aiCalls } from '@/db/schema';
@@ -97,5 +98,23 @@ describe('POST /api/ai/profile-questions and the profile version', () => {
     // Shorter than MIN_PLACEHOLDER_CHARS: stored as sent.
     expect(row.user_text).toContain('- Any pets?');
     expect(listAuditLogs({ page: 1, limit: 1 }).total).toBe(0);
+  });
+
+  it('sends the live inferred notes but never an asking tip, and logs them by reference', async () => {
+    applyNoteOps(
+      [
+        { op: 'add', kind: 'situation', text: 'Is between two jobs right now.', reason: 'r' },
+        { op: 'add', kind: 'asking', text: 'Ask about the allotment gently.', reason: 'r' },
+      ],
+      { entryVersionId: null, aiCallId: null, now: Date.now() },
+    );
+    const [situation] = listLiveNotes().filter((n) => n.kind === 'situation');
+    expect((await post()).status).toBe(200);
+    const sent = sentUserMessage();
+    expect(sent).toContain('- (situation) Is between two jobs right now.');
+    expect(sent).not.toContain('allotment');
+    const [row] = db.select().from(aiCalls).orderBy(sql`rowid desc`).limit(1).all();
+    expect(row.user_text).toContain(refToken('ne', situation.lastEventId, 'text'));
+    expect(row.user_text).not.toContain('between two jobs');
   });
 });
