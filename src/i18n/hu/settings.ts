@@ -51,7 +51,7 @@ export const settings: Settings = {
   ai: {
     historyEntries: {
       label: 'Napló-előzmény az AI kérdésekhez',
-      description: 'Hány korábbi naplóbejegyzést kapjon az AI, amikor új kérdéseket javasol.',
+      description: 'Hány korábbi naplóbejegyzést kapjon az AI, amikor új kérdéseket javasol, és amikor a rólad szóló jegyzeteit frissíti.',
       selectLabel: 'Előzmény bejegyzések száma',
       // Hungarian counts without a plural: "1 bejegyzés", "12 bejegyzés".
       value: (n) => `${n} bejegyzés`,

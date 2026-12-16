@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { outputSchema } from '@/lib/ai/ask';
-import { AI_NOTE_KINDS, AI_NOTES_MAX, AI_NOTES_MAX_OPS, AI_NOTES_PRESSURE_AT } from '@/lib/ai-notes-config';
+import {
+  AI_NOTE_KINDS,
+  AI_NOTE_REASON_MAX_LENGTH,
+  AI_NOTES_MAX,
+  AI_NOTES_MAX_OPS,
+  AI_NOTES_PRESSURE_AT,
+} from '@/lib/ai-notes-config';
 import { profileNotesRequest, type ProfileNotesInput } from './profile-notes';
 
 const saved = {
@@ -90,6 +96,14 @@ describe('profileNotesRequest', () => {
       { op: 'update', id: 'n1', text: 'Refined', reason: 'Clearer.' },
       { op: 'delete', id: 'n2', reason: 'Outdated.' },
     ]);
+  });
+
+  it(`stores no reason for an empty one or one over ${AI_NOTE_REASON_MAX_LENGTH} characters, and keeps the op`, () => {
+    const { output } = profileNotesRequest('en', input);
+    const del = (reason: string) => ({ op: 'delete', id: 'n1', kind: 'value', text: '', reason });
+    const fits = 'x'.repeat(AI_NOTE_REASON_MAX_LENGTH);
+    const parsed = output.parse({ ops: [del('   '), del(`${fits}x`), del(` ${fits} `)] });
+    expect(parsed.ops.kept.map((op) => op.reason)).toEqual([null, null, fits]);
   });
 
   it(`keeps at most ${AI_NOTES_MAX_OPS} operations and accepts an empty list`, () => {

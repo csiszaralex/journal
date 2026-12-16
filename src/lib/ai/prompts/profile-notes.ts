@@ -11,6 +11,7 @@ import type { NoteOp } from '@/lib/ai-notes';
 import {
   AI_NOTE_KINDS,
   AI_NOTE_MAX_LENGTH,
+  AI_NOTE_REASON_MAX_LENGTH,
   AI_NOTES_MAX,
   AI_NOTES_MAX_OPS,
   AI_NOTES_PRESSURE_AT,
@@ -52,7 +53,7 @@ You answer with a list of operations:
 - add: a new note. Give its kind and text; leave id empty.
 - update: refine the text of an existing note, named by its id. Its kind stays; the kind you send is ignored.
 - delete: remove an existing note, named by its id. Leave text empty.
-Every operation carries a reason: one sentence on what in the entries calls for it.
+Every operation carries a reason: one sentence (at most ${AI_NOTE_REASON_MAX_LENGTH} characters) on what in the entries calls for it.
 
 No change is the normal outcome. Most entries change nothing about the notes; return an empty list unless the entries clearly call for a change.
 
@@ -154,8 +155,15 @@ const opSlot = z.object({
   reason: z.string(),
 });
 
+/** The reason as stored: trimmed, and null when that leaves it empty or longer
+ *  than AI_NOTE_REASON_MAX_LENGTH (the op still applies without one). */
+function cleanReason(raw: string): string | null {
+  const reason = raw.trim();
+  return reason === '' || reason.length > AI_NOTE_REASON_MAX_LENGTH ? null : reason;
+}
+
 function toNoteOp(slot: z.output<typeof opSlot>): NoteOp {
-  const reason = slot.reason.trim();
+  const reason = cleanReason(slot.reason);
   if (slot.op === 'add') return { op: 'add', kind: slot.kind, text: slot.text, reason };
   if (slot.op === 'update') return { op: 'update', id: slot.id, text: slot.text, reason };
   return { op: 'delete', id: slot.id, reason };

@@ -100,7 +100,7 @@ export const settings = {
   ai: {
     historyEntries: {
       label: 'Journal history for AI questions',
-      description: 'How many earlier entries the AI is given when it suggests new questions.',
+      description: 'How many earlier entries the AI is given when it suggests new questions, and when it updates its notes about you.',
       /** The select has no visible label of its own — the card's title is not
        *  associated with it — so it carries this one for screen readers. */
       selectLabel: 'Number of history entries',

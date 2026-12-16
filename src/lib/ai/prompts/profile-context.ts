@@ -1,8 +1,9 @@
 // How the prompts show what the profile holds: the part the user wrote (bio,
 // own facts, answered Q&A) and the AI's notes. `renderOwnProfile` serves the
 // follow-up questions prompt (questions.ts) and the profile-notes prompt
-// (profile-notes.ts); `renderInferredNotes` serves the questions and profile
-// questions prompts (profile-questions.ts). The filtering and trimming live here. The AI log
+// (profile-notes.ts); `renderOwnFacts` and `renderInferredNotes` serve the
+// profile questions prompt (profile-questions.ts), and `renderInferredNotes`
+// the questions prompt too. The filtering and trimming live here. The AI log
 // references (`profileRefs` in src/lib/ai/prompt-context.ts) use the same
 // helpers, so a reference holds exactly what the prompt renders. Pure.
 
@@ -32,18 +33,24 @@ export type OwnProfile = {
  *  its own. */
 export type OwnProfileLabels = { facts: string; answers: string };
 
+/** One line per non-blank fact of the user's own, as the prompts render it.
+ *  Empty when there is none. */
+export function renderOwnFacts(facts: { text: string }[]): string[] {
+  return facts
+    .map((f) => promptFactText(f.text))
+    .filter((t) => t.length > 0)
+    .map((t) => `- ${t}`);
+}
+
 /** The lines of the user-written part: the bio, the non-blank facts and the
  *  answered questions. Empty when the user wrote nothing. */
 export function renderOwnProfile(own: OwnProfile, labels: OwnProfileLabels): string[] {
   const answered = own.qa.filter((q) => q.answer && q.answer.trim().length > 0);
-  const facts = own.facts.map((f) => promptFactText(f.text)).filter((t) => t.length > 0);
+  const facts = renderOwnFacts(own.facts);
   const bio = promptBio(own.bio);
   const lines: string[] = [];
   if (bio) lines.push(`Bio: "${bio}"`);
-  if (facts.length > 0) {
-    lines.push(labels.facts);
-    facts.forEach((t) => lines.push(`- ${t}`));
-  }
+  if (facts.length > 0) lines.push(labels.facts, ...facts);
   if (answered.length > 0) {
     lines.push(labels.answers);
     answered.forEach((q) => lines.push(`- Q: ${q.question} / A: ${q.answer}`));

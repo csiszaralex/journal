@@ -16,6 +16,7 @@ export default async function ProfilePage() {
   const bio = getProfileBio();
   const qaItems = listProfileQa();
   const facts = listProfileFacts();
+  const notes = listNotesWithEvents();
 
   return (
     <div className='space-y-6'>
@@ -30,7 +31,7 @@ export default async function ProfilePage() {
         </Link>
       </div>
       <ProfileForm initialBio={bio} initialQaItems={qaItems} initialFacts={facts} />
-      <AiNotes notes={listNotesWithEvents()} enabled={getBooleanSetting(AI_NOTES_ENABLED)} />
+      <AiNotes notes={notes.live} earlier={notes.earlier} enabled={getBooleanSetting(AI_NOTES_ENABLED)} />
     </div>
   );
 }

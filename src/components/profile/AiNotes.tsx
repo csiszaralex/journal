@@ -17,10 +17,20 @@ import { toast } from 'sonner';
 /**
  * The notes the AI keeps about the user, grouped by kind. Each note shows when
  * it was written and last changed and a collapsible history of its events; the
- * user can move it to their own facts (not an asking tip) or delete it. The
- * list comes from the server page, which revalidates after every change.
+ * user can move it to their own facts (not an asking tip) or delete it. Under
+ * them, collapsed and read-only, the earlier notes (deleted or moved) with
+ * their history. The lists come from the server page (listNotesWithEvents),
+ * which revalidates after every change.
  */
-export function AiNotes({ notes, enabled }: { notes: NoteView[]; enabled: boolean }) {
+export function AiNotes({
+  notes,
+  earlier,
+  enabled,
+}: {
+  notes: NoteView[];
+  earlier: NoteView[];
+  enabled: boolean;
+}) {
   const d = useI18n();
   const t = d.profile.aiNotes;
   const [deleteTarget, setDeleteTarget] = useState<NoteView | null>(null);
@@ -55,7 +65,8 @@ export function AiNotes({ notes, enabled }: { notes: NoteView[]; enabled: boolea
         )}
       </div>
 
-      {notes.length === 0 && <p className='text-sm text-muted-foreground'>{t.empty}</p>}
+      {/* With the switch off the hint above says why nothing new comes. */}
+      {enabled && notes.length === 0 && <p className='text-sm text-muted-foreground'>{t.empty}</p>}
 
       {AI_NOTE_KINDS.map((kind) => {
         const ofKind = notes.filter((n) => n.kind === kind);
@@ -75,6 +86,23 @@ export function AiNotes({ notes, enabled }: { notes: NoteView[]; enabled: boolea
           </section>
         );
       })}
+
+      {earlier.length > 0 && (
+        <Collapsible>
+          <CollapsibleTrigger className='group flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground'>
+            <ChevronRight className='size-4 transition-transform group-data-[panel-open]:rotate-90' />
+            {t.earlier(earlier.length)}
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className='mt-2 space-y-2'>
+              <p className='text-xs text-muted-foreground'>{t.earlierIntro}</p>
+              {earlier.map((note) => (
+                <EarlierNoteCard key={note.id} note={note} />
+              ))}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
+      )}
 
       <ConfirmDialog
         open={deleteTarget !== null}
@@ -117,19 +145,7 @@ function NoteCard({
         {note.updatedAt !== note.createdAt && ` · ${t.modifiedAt(when(note.updatedAt))}`}
       </p>
 
-      <Collapsible>
-        <CollapsibleTrigger className='group flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground'>
-          <ChevronRight className='size-3 transition-transform group-data-[panel-open]:rotate-90' />
-          {t.history(note.events.length)}
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <ul className='mt-2 space-y-2 border-l pl-3'>
-            {note.events.map((event) => (
-              <NoteEvent key={event.id} event={event} when={when} />
-            ))}
-          </ul>
-        </CollapsibleContent>
-      </Collapsible>
+      <NoteHistory note={note} when={when} />
 
       <div className='flex flex-wrap gap-2'>
         {note.kind !== 'asking' && (
@@ -142,6 +158,47 @@ function NoteCard({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** A deleted or moved note: its last text, its kind, how and when it ended,
+ *  and its history. Nothing to act on. */
+function EarlierNoteCard({ note }: { note: NoteView }) {
+  const d = useI18n();
+  const t = d.profile.aiNotes;
+  const when = (ms: number) => formatInAppTZ(ms, d.dates.editedAt, d.dates.locale);
+  // Newest first, so the first event is the one that ended the note.
+  const ending = note.events[0];
+
+  return (
+    <div className='space-y-2 rounded-lg border border-dashed p-3'>
+      <p className='text-sm text-muted-foreground'>{note.text}</p>
+      <p className='text-xs text-muted-foreground'>
+        {t.kinds[note.kind]}
+        {ending && ` · ${t.ops[ending.op]} · ${when(ending.at)}`}
+      </p>
+      <NoteHistory note={note} when={when} />
+    </div>
+  );
+}
+
+function NoteHistory({ note, when }: { note: NoteView; when: (ms: number) => string }) {
+  const d = useI18n();
+  const t = d.profile.aiNotes;
+  return (
+    <Collapsible>
+      <CollapsibleTrigger className='group flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground'>
+        <ChevronRight className='size-3 transition-transform group-data-[panel-open]:rotate-90' />
+        {t.history(note.events.length)}
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <ul className='mt-2 space-y-2 border-l pl-3'>
+          {note.events.map((event) => (
+            <NoteEvent key={event.id} event={event} when={when} />
+          ))}
+        </ul>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }
 

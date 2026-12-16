@@ -6,6 +6,7 @@ import {
   addProfileFact,
   deleteProfileFact,
   deleteProfileQaItem,
+  EmptyProfileFactError,
   insertProfileQaItems,
   listProfileQa,
   setProfileBio,
@@ -70,18 +71,22 @@ export const deleteProfileQaAction = authActionClient
   });
 
 
-// The text is only length-checked by the schema; the empty check is here so
-// its message comes from the dictionary (a fact of spaces is as empty as '').
-async function cleanFactText(text: string): Promise<string> {
-  const trimmed = text.trim();
-  if (trimmed === '') throw new ActionError((await getDict()).profile.facts.empty);
-  return trimmed;
+// The text is only length-checked by the schema; the query refuses an empty
+// one (EmptyProfileFactError, a fact of spaces is as empty as ''), and this
+// turns that into the dictionary's message.
+async function withFactText<T>(write: () => T): Promise<T> {
+  try {
+    return write();
+  } catch (err) {
+    if (err instanceof EmptyProfileFactError) throw new ActionError((await getDict()).profile.facts.empty);
+    throw err;
+  }
 }
 
 export const addProfileFactAction = authActionClient
   .inputSchema(z.object({ text: z.string().max(PROFILE_FACT_MAX_LENGTH) }))
   .action(async ({ parsedInput }) => {
-    const fact = addProfileFact(await cleanFactText(parsedInput.text));
+    const fact = await withFactText(() => addProfileFact(parsedInput.text));
     logAudit('profile.fact.create', { id: fact.id });
     revalidatePath('/settings/profile');
     return fact;
@@ -90,7 +95,7 @@ export const addProfileFactAction = authActionClient
 export const updateProfileFactAction = authActionClient
   .inputSchema(z.object({ id: z.number().int().positive(), text: z.string().max(PROFILE_FACT_MAX_LENGTH) }))
   .action(async ({ parsedInput }) => {
-    updateProfileFact(parsedInput.id, await cleanFactText(parsedInput.text));
+    await withFactText(() => updateProfileFact(parsedInput.id, parsedInput.text));
     logAudit('profile.fact.update', { id: parsedInput.id });
     revalidatePath('/settings/profile');
   });

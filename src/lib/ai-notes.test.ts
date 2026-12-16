@@ -46,4 +46,22 @@ describe('planNoteOps', () => {
   it('does not count a dropped delete as room', () => {
     expect(planNoteOps([note('a')], [add('1'), del('zz')], 1)).toEqual([]);
   });
+
+  it('drops an add or update that repeats a live note or an earlier kept op, compared normalized', () => {
+    const live = [note('a', 'Likes tea'), note('b', 'Runs')];
+    expect(
+      planNoteOps(
+        live,
+        [add(' likes   TEA '), upd('b', 'likes tea'), add('Chess'), add('chess'), upd('b', 'CHESS'), upd('a', 'LIKES tea')],
+        10,
+      ),
+    ).toEqual([add('Chess'), upd('a', 'LIKES tea')]);
+  });
+
+  it('drops an add or update that repeats a note the user deleted', () => {
+    const rejected = ['Is  lonely', 'Works nights'];
+    expect(planNoteOps([note('a')], [add('is lonely'), upd('a', ' WORKS NIGHTS'), add('Gardens')], 10, rejected)).toEqual([
+      add('Gardens'),
+    ]);
+  });
 });

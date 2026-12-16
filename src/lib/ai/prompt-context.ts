@@ -13,10 +13,14 @@ import type { ProfileVersion } from '@/lib/profile-versions';
  *  shrink it. */
 const OVERFETCH = 7;
 
-/** The pairs of an entry version that carry an answer: the only ones the
- *  prompts show. */
+/** The pairs that carry an answer: the only ones the prompts show. */
+export function answeredOf<P extends { answer: string }>(pairs: P[]): P[] {
+  return pairs.filter((p) => p.answer.trim().length > 0);
+}
+
+/** The answered pairs of an entry's version (see answeredOf). */
 export function answeredPairs(e: EntryWithVersion) {
-  return e.version.qa_pairs.filter((p) => p.answer.trim().length > 0);
+  return answeredOf(e.version.qa_pairs);
 }
 
 /**
@@ -73,8 +77,17 @@ export function profileRefs(profile: ProfileVersion): PromptRef[] {
     ...profile.qa.flatMap((q) =>
       q.answer ? [{ token: refToken('pv', profile.id, `qa.${q.position}.answer`), value: q.answer }] : [],
     ),
-    ...profile.facts.map((f) => ({ token: refToken('pv', profile.id, `facts.${f.position}`), value: promptFactText(f.text) })),
+    ...factRefs(profile),
   ];
+}
+
+/** The user's own facts of a profile version, each as the prompts render it
+ *  (see renderOwnFacts in profile-context.ts). */
+export function factRefs(profile: ProfileVersion): PromptRef[] {
+  return profile.facts.map((f) => ({
+    token: refToken('pv', profile.id, `facts.${f.position}`),
+    value: promptFactText(f.text),
+  }));
 }
 
 /** The notes a prompt quotes, each by the event that wrote its text. */

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { asc, eq, sql } from 'drizzle-orm';
 import { refToken } from '@/lib/ai-log/placeholders';
 import { db } from '../client';
 import { aiProfileNoteEvents, aiProfileNotes, appSettings, profileVersions, userProfileFacts } from '../schema';
@@ -7,9 +8,9 @@ import { recordAiCall, resolvePromptRef } from './ai-calls';
 import {
   applyNoteOps,
   listLiveNotes,
-  listNoteEvents,
   listNotesWithEvents,
   listRecentlyRejected,
+  listRejectedTexts,
   moveNoteToFacts,
   userDeleteNote,
 } from './ai-notes';
@@ -32,6 +33,16 @@ beforeEach(() => {
   db.delete(userProfileFacts).run();
   db.delete(appSettings).run();
 });
+
+/** A note's events, oldest first, as stored. */
+function eventsOf(noteId: string) {
+  return db
+    .select()
+    .from(aiProfileNoteEvents)
+    .where(eq(aiProfileNoteEvents.note_id, noteId))
+    .orderBy(asc(aiProfileNoteEvents.at), asc(sql`rowid`))
+    .all();
+}
 
 function addNotes(...notes: { kind?: 'value' | 'asking'; text: string }[]) {
   applyNoteOps(
@@ -56,11 +67,11 @@ describe('applyNoteOps', () => {
       ['value', 'likes green tea'],
       ['interest', 'chess'],
     ]);
-    expect(listNoteEvents(a.id).map((e) => [e.op, e.text, e.reason])).toEqual([
+    expect(eventsOf(a.id).map((e) => [e.op, e.text, e.reason])).toEqual([
       ['add', 'likes tea', 'why'],
       ['update', 'likes green tea', 'more precise'],
     ]);
-    expect(listNoteEvents(b.id).map((e) => [e.op, e.text])).toEqual([
+    expect(eventsOf(b.id).map((e) => [e.op, e.text])).toEqual([
       ['add', 'runs'],
       ['delete', 'runs'],
     ]);
@@ -111,7 +122,7 @@ describe('applyNoteOps', () => {
     applyNoteOps([{ op: 'add', kind: 'value', text: 'x', reason: 'r' }], { ...ctx, entryVersionId: versionId });
     const [note] = listLiveNotes();
     applyNoteOps([{ op: 'update', id: note.id, text: 'y', reason: 'r' }], { ...ctx, entryVersionId: versionId });
-    expect(listNoteEvents(note.id).map((e) => e.entry_version_id)).toEqual([versionId, versionId]);
+    expect(eventsOf(note.id).map((e) => e.entry_version_id)).toEqual([versionId, versionId]);
   });
 
   it('rolls the whole batch back when an op names a note that is not live', () => {
@@ -126,13 +137,13 @@ describe('applyNoteOps', () => {
       ),
     ).toThrow();
     expect(listLiveNotes().map((n) => n.text)).toEqual(['one']);
-    expect(listNoteEvents(a.id)).toHaveLength(1);
+    expect(eventsOf(a.id)).toHaveLength(1);
   });
 
   it('exposes the latest event id of each live note', () => {
     const [a] = addNotes({ text: 'one' });
     applyNoteOps([{ op: 'update', id: a.id, text: 'two', reason: 'r' }], { ...ctx, now: ctx.now + 1 });
-    const events = listNoteEvents(a.id);
+    const events = eventsOf(a.id);
     expect(listLiveNotes()[0].lastEventId).toBe(events[1].id);
   });
 
@@ -158,15 +169,23 @@ describe('userDeleteNote', () => {
     ]);
     expect(listRecentlyRejected(1)).toHaveLength(1);
     expect(listLiveNotes()).toEqual([]);
-    expect(listNoteEvents(a.id).at(-1)).toMatchObject({ op: 'user_delete', text: 'one' });
+    expect(eventsOf(a.id).at(-1)).toMatchObject({ op: 'user_delete', text: 'one' });
     // The rejected note carries its user_delete event, for the AI log's `ne` ref.
-    expect(listRecentlyRejected(5)[1].eventId).toBe(listNoteEvents(a.id).at(-1)!.id);
+    expect(listRecentlyRejected(5)[1].eventId).toBe(eventsOf(a.id).at(-1)!.id);
   });
 
   it('does not list an AI-deleted note as rejected', () => {
     const [a] = addNotes({ text: 'one' });
     applyNoteOps([{ op: 'delete', id: a.id, reason: 'r' }], ctx);
     expect(listRecentlyRejected(5)).toEqual([]);
+    expect(listRejectedTexts()).toEqual([]);
+  });
+
+  it('gives the text of every note the user deleted, beyond any limit, and no other', () => {
+    const notes = addNotes({ text: 'one' }, { text: 'two' }, { text: 'three' }, { text: 'kept' }, { text: 'moved' });
+    notes.slice(0, 3).forEach((n, i) => userDeleteNote(n.id, ctx.now + i));
+    moveNoteToFacts(notes[4].id);
+    expect(listRejectedTexts().sort()).toEqual(['one', 'three', 'two']);
   });
 
   it('throws for a note that is not live, and never revives it', () => {
@@ -186,7 +205,7 @@ describe('moveNoteToFacts', () => {
     expect(fact.text).toBe('works at night');
     expect(listProfileFacts().map((f) => f.text)).toEqual(['works at night']);
     expect(listLiveNotes()).toEqual([]);
-    expect(listNoteEvents(a.id).at(-1)).toMatchObject({ op: 'move', text: 'works at night' });
+    expect(eventsOf(a.id).at(-1)).toMatchObject({ op: 'move', text: 'works at night' });
     expect(listRecentlyRejected(5)).toEqual([]);
     expect(() => moveNoteToFacts(a.id)).toThrow();
   });
@@ -202,20 +221,20 @@ describe('moveNoteToFacts', () => {
     const [a] = addNotes({ text: 'one' });
     // The move's event insert reuses an existing event id, so it fails after
     // addProfileFact has already written the fact.
-    forcedId = listNoteEvents(a.id)[0].id;
+    forcedId = eventsOf(a.id)[0].id;
     expect(() => moveNoteToFacts(a.id)).toThrow();
     forcedId = null;
     expect(listProfileFacts()).toEqual([]);
     expect(db.select().from(profileVersions).all()).toEqual([]);
     expect(listLiveNotes()).toHaveLength(1);
-    expect(listNoteEvents(a.id)).toHaveLength(1);
+    expect(eventsOf(a.id)).toHaveLength(1);
   });
 });
 
 describe('resolvePromptRef for a note event', () => {
   it('resolves an ne token to the event text and the note kind', () => {
     const [a] = addNotes({ text: 'likes long walks along rivers' });
-    const eventId = listNoteEvents(a.id)[0].id;
+    const eventId = eventsOf(a.id)[0].id;
     expect(resolvePromptRef(refToken('ne', eventId, 'text'))).toEqual({
       text: 'likes long walks along rivers',
       source: { kind: 'note', noteKind: 'value', at: ctx.now },
@@ -240,7 +259,7 @@ describe('listNotesWithEvents', () => {
     addNotes({ text: 'second' });
     applyNoteOps([{ op: 'delete', id: listLiveNotes()[1].id, reason: 'r' }], { ...ctx, now: ctx.now + 2 });
 
-    const views = listNotesWithEvents();
+    const views = listNotesWithEvents().live;
     expect(views).toHaveLength(1);
     expect(views[0]).toMatchObject({ id: a.id, text: 'likes green tea', createdAt: ctx.now, updatedAt: ctx.now + 1 });
     expect(views[0].events.map((e) => e.op)).toEqual(['update', 'add']);
@@ -248,11 +267,34 @@ describe('listNotesWithEvents', () => {
     expect(views[0].events[1].source).toEqual({ entryId: entry.id, entryDate: '2026-11-20', deleted: false });
   });
 
-  it('gives an event without an entry version no source, and no notes gives an empty list', () => {
-    expect(listNotesWithEvents()).toEqual([]);
+  it('gives an event without an entry version no source, and no notes gives empty lists', () => {
+    expect(listNotesWithEvents()).toEqual({ live: [], earlier: [] });
     const [a] = addNotes({ text: 'x' });
     userDeleteNote(addNotes({ text: 'y' })[1].id);
-    expect(listNotesWithEvents()[0].events[0]).toMatchObject({ op: 'add', source: null });
-    expect(listNotesWithEvents().map((n) => n.id)).toEqual([a.id]);
+    expect(listNotesWithEvents().live[0].events[0]).toMatchObject({ op: 'add', source: null });
+    expect(listNotesWithEvents().live.map((n) => n.id)).toEqual([a.id]);
+  });
+
+  it('lists the deleted and moved notes as earlier, the most recently ended first, with their full history', () => {
+    const [a, b, c] = addNotes({ text: 'one' }, { text: 'two' }, { text: 'three' });
+    applyNoteOps([{ op: 'update', id: a.id, text: 'one, refined', reason: 'r' }], { ...ctx, now: ctx.now + 1 });
+    applyNoteOps([{ op: 'delete', id: a.id, reason: 'gone' }], { ...ctx, now: ctx.now + 2 });
+    userDeleteNote(b.id, ctx.now + 4);
+    moveNoteToFacts(c.id, ctx.now + 3);
+
+    const { live, earlier } = listNotesWithEvents();
+    expect(live).toEqual([]);
+    expect(earlier.map((n) => [n.id, n.status, n.text])).toEqual([
+      [b.id, 'deleted', 'two'],
+      [c.id, 'moved', 'three'],
+      [a.id, 'deleted', 'one, refined'],
+    ]);
+    expect(earlier[2].events.map((e) => [e.op, e.text, e.reason])).toEqual([
+      ['delete', 'one, refined', 'gone'],
+      ['update', 'one, refined', 'r'],
+      ['add', 'one', 'why'],
+    ]);
+    expect(earlier[0].events[0]).toMatchObject({ op: 'user_delete', source: null });
+    expect(earlier[1].events[0]).toMatchObject({ op: 'move', source: null });
   });
 });

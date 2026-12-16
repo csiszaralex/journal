@@ -4,15 +4,15 @@
 // the save has answered (`after` in src/app/api/sync/route.ts); the worker
 // never imports it.
 
-import { listLiveNotes, listRecentlyRejected, applyNoteOps } from '@/db/queries/ai-notes';
-import type { EntryWithVersion } from '@/db/queries/entries';
+import { applyNoteOps, listLiveNotes, listRecentlyRejected, listRejectedTexts } from '@/db/queries/ai-notes';
+import { getEntryVersionContent, type EntryWithVersion } from '@/db/queries/entries';
 import { lockCurrentProfileVersion } from '@/db/queries/profile';
 import { getBooleanSetting, getNumericSetting } from '@/db/queries/settings';
 import type { Locale } from '@/i18n/locales';
 import { getAnthropicClient } from '@/lib/ai/anthropic';
 import { AI_HISTORY_ENTRIES } from '@/lib/ai/history-config';
 import { askOptionsFor, QUESTIONS_MODEL } from '@/lib/ai/model-config';
-import { answeredPairs, entryRefs, noteRefs, profileRefs, recentEntries, toPriorDay } from '@/lib/ai/prompt-context';
+import { answeredOf, answeredPairs, entryRefs, noteRefs, profileRefs, recentEntries, toPriorDay } from '@/lib/ai/prompt-context';
 import { profileNotesRequest } from '@/lib/ai/prompts/profile-notes';
 import { askLogged } from '@/lib/ai-log/logged';
 import { refToken } from '@/lib/ai-log/placeholders';
@@ -22,6 +22,7 @@ import {
   AI_NOTES_MAX,
   AI_NOTES_RECENT_DAYS,
   AI_NOTES_REJECTED_SHOWN,
+  AI_NOTES_TIMEOUT_MS,
 } from '@/lib/ai-notes-config';
 import { daysBetweenISO, journalDayOf } from '@/lib/date';
 
@@ -80,21 +81,49 @@ export function updateProfileNotes(
   return slot.done;
 }
 
+/** The pairs of a version that the prompts show, in a form two versions can
+ *  be compared by. */
+function answeredKey(pairs: { position: number; question: string; answer: string }[]): string {
+  return JSON.stringify(
+    answeredOf(pairs).map((p) => [p.position, p.question, p.answer]),
+  );
+}
+
 /**
- * Whether `saved` calls for a run at all: the setting is on, the saved entry
+ * Whether the saved version changed what the writer reads from an entry: its
+ * trimmed text or its answered pairs, against the entry's previous version.
+ * A first version always has. A save that changed only the mood, the energy,
+ * the tags, the emotions or the date has not.
+ */
+function contentChanged(saved: EntryWithVersion): boolean {
+  const previous = getEntryVersionContent(saved.id, saved.version.version_number - 1);
+  if (!previous) return true;
+  return (
+    previous.text.trim() !== saved.version.text.trim() ||
+    answeredKey(previous.qa_pairs) !== answeredKey(saved.version.qa_pairs)
+  );
+}
+
+/**
+ * Whether `saved` calls for a run at all: the setting is on, the entry is not
+ * deleted (a replayed create returns the entry as it is, deleted or not), it
  * is dated at most AI_NOTES_RECENT_DAYS before today's journal day (the
- * journal day of `now`, the save), and the saved version has something
- * written (text or an answered question). Checked before the queue, so a save
+ * journal day of `now`, the save) and not after it, the saved version has
+ * something written (text or an answered question), and that differs from the
+ * previous version's (see contentChanged). Checked before the queue, so a save
  * that would be skipped never replaces a waiting one. A failed check counts
  * as no, logged by its name only.
  */
 function worthRunning(saved: EntryWithVersion, now: Date): boolean {
   try {
     if (!getBooleanSetting(AI_NOTES_ENABLED)) return false;
+    if (saved.deleted_at !== null) return false;
     // A summary's entry_date is its end date, the day its period closed.
-    if (daysBetweenISO(saved.version.entry_date, journalDayOf(now)) > AI_NOTES_RECENT_DAYS) return false;
+    const age = daysBetweenISO(saved.version.entry_date, journalDayOf(now));
+    if (age < 0 || age > AI_NOTES_RECENT_DAYS) return false;
     // Nothing written, nothing to learn from.
-    return saved.version.text.trim() !== '' || answeredPairs(saved).length > 0;
+    if (saved.version.text.trim() === '' && answeredPairs(saved).length === 0) return false;
+    return contentChanged(saved);
   } catch (err) {
     console.error(LOG_TAG, err instanceof Error ? err.name : 'exception');
     return false;
@@ -142,7 +171,11 @@ async function runOnce(saved: EntryWithVersion, locale: Locale, now: Date): Prom
       getAnthropicClient(),
       QUESTIONS_MODEL,
       request,
-      askOptionsFor(request),
+      {
+        ...askOptionsFor(request),
+        // Past the deadline the SDK throws, and the catch below logs its name.
+        requestOptions: { signal: AbortSignal.timeout(AI_NOTES_TIMEOUT_MS), maxRetries: 0 },
+      },
       { refs, meta: { live: live.length, entries: entries.length } },
     );
     if (!answer.ok) {
@@ -153,9 +186,11 @@ async function runOnce(saved: EntryWithVersion, locale: Locale, now: Date): Prom
 
     // Planned against the notes as they are now: the user may have deleted
     // one while the model was answering. Nothing awaits between this read and
-    // the write, so the plan holds when it is applied.
+    // the write, so the plan holds when it is applied. Every note the user
+    // ever deleted is passed, not only the ones the prompt showed, so none
+    // can be written again word for word.
     const { proposed, kept } = answer.data.ops;
-    const planned = planNoteOps(listLiveNotes(), kept, AI_NOTES_MAX);
+    const planned = planNoteOps(listLiveNotes(), kept, AI_NOTES_MAX, listRejectedTexts());
     applyNoteOps(planned, {
       entryVersionId: saved.version.id,
       aiCallId: answer.callId,

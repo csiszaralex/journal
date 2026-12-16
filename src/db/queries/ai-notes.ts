@@ -1,5 +1,5 @@
 import { createId } from '@paralleldrive/cuid2';
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type { LiveNote, PlannedOp } from '@/lib/ai-notes';
 import type { AiNoteKind } from '@/lib/ai-notes-config';
 import { db, type Tx } from '../client';
@@ -80,14 +80,15 @@ export function listRecentlyRejected(limit: number): RejectedNote[] {
     .all();
 }
 
-/** A note's events, oldest first. */
-export function listNoteEvents(noteId: string): AiNoteEvent[] {
+/** The text of every note the user deleted (each `user_delete` event's), in
+ *  no particular order. The writer drops any op that would write one again. */
+export function listRejectedTexts(): string[] {
   return db
-    .select()
+    .select({ text: aiProfileNoteEvents.text })
     .from(aiProfileNoteEvents)
-    .where(eq(aiProfileNoteEvents.note_id, noteId))
-    .orderBy(asc(aiProfileNoteEvents.at), asc(sql`rowid`))
-    .all();
+    .where(eq(aiProfileNoteEvents.op, 'user_delete'))
+    .all()
+    .map((row) => row.text);
 }
 
 export type NoteEventView = {
@@ -104,7 +105,9 @@ export type NoteEventView = {
 export type NoteView = {
   id: string;
   kind: AiNoteKind;
+  /** The text the note had last: a deleted or moved note keeps its final one. */
   text: string;
+  status: (typeof aiProfileNotes.$inferSelect)['status'];
   createdAt: number;
   updatedAt: number;
   /** Newest first. */
@@ -112,17 +115,19 @@ export type NoteView = {
 };
 
 /**
- * The live notes, oldest first, each with its events newest first and the
- * entry each event came from. Two queries in all, however many notes or events.
+ * Every note with its events newest first and the entry each event came from:
+ * `live`, oldest first, and `earlier`, the ones deleted (by the AI or the
+ * user) or moved to the facts, the most recently ended first. Two queries in
+ * all, however many notes or events.
  */
-export function listNotesWithEvents(): NoteView[] {
+export function listNotesWithEvents(): { live: NoteView[]; earlier: NoteView[] } {
   const notes = db
     .select()
     .from(aiProfileNotes)
-    .where(eq(aiProfileNotes.status, 'live'))
     .orderBy(asc(aiProfileNotes.created_at), asc(sql`rowid`))
     .all();
-  if (notes.length === 0) return [];
+  if (notes.length === 0) return { live: [], earlier: [] };
+  // Every event belongs to a note, so this is every note's history.
   const rows = db
     .select({
       noteId: aiProfileNoteEvents.note_id,
@@ -138,12 +143,6 @@ export function listNotesWithEvents(): NoteView[] {
     .from(aiProfileNoteEvents)
     .leftJoin(entryVersions, eq(entryVersions.id, aiProfileNoteEvents.entry_version_id))
     .leftJoin(entries, eq(entries.id, entryVersions.entry_id))
-    .where(
-      inArray(
-        aiProfileNoteEvents.note_id,
-        notes.map((n) => n.id),
-      ),
-    )
     .orderBy(desc(aiProfileNoteEvents.at), desc(sql`${aiProfileNoteEvents}.rowid`))
     .all();
   const byNote = new Map<string, NoteEventView[]>();
@@ -162,14 +161,24 @@ export function listNotesWithEvents(): NoteView[] {
     });
     byNote.set(row.noteId, list);
   }
-  return notes.map((n) => ({
+  const views: NoteView[] = notes.map((n) => ({
     id: n.id,
     kind: n.kind,
     text: n.text,
+    status: n.status,
     createdAt: n.created_at,
     updatedAt: n.updated_at,
     events: byNote.get(n.id) ?? [],
   }));
+  return {
+    live: views.filter((n) => n.status === 'live'),
+    // A note's updated_at is when it ended; the stable sort keeps the newer
+    // note first on a tie, reversed from the creation order.
+    earlier: views
+      .filter((n) => n.status !== 'live')
+      .reverse()
+      .sort((x, y) => y.updatedAt - x.updatedAt),
+  };
 }
 
 /**

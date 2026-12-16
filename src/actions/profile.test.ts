@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db/client';
-import { applyNoteOps, listLiveNotes, listNoteEvents } from '@/db/queries/ai-notes';
+import { applyNoteOps, listLiveNotes, listNotesWithEvents } from '@/db/queries/ai-notes';
 import { listAuditLogs } from '@/db/queries/audit';
 import { listProfileFacts } from '@/db/queries/profile';
 import { aiProfileNoteEvents, aiProfileNotes, profileVersions, userProfileFacts } from '@/db/schema';
@@ -12,7 +12,7 @@ vi.mock('@/lib/auth', () => ({ requireUserId: async () => 'u1' }));
 vi.mock('@/i18n/request', () => ({ getDict: async () => dictionaryFor('en') }));
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
-const { deleteAiNoteAction, moveAiNoteAction } = await import('./profile');
+const { addProfileFactAction, deleteAiNoteAction, moveAiNoteAction, updateProfileFactAction } = await import('./profile');
 
 const d = dictionaryFor('en');
 const ctx = { entryVersionId: null, aiCallId: null, now: 1_800_000_000_000 };
@@ -35,7 +35,7 @@ describe('AI note actions', () => {
     const res = await moveAiNoteAction({ id: note.id });
     expect(res.serverError).toBe(d.profile.aiNotes.cannotMove);
     expect(listLiveNotes().map((n) => n.id)).toEqual([note.id]);
-    expect(listNoteEvents(note.id)).toHaveLength(1);
+    expect(listNotesWithEvents().live.find((n) => n.id === note.id)?.events).toHaveLength(1);
     expect(listProfileFacts()).toEqual([]);
   });
 
@@ -55,5 +55,17 @@ describe('AI note actions', () => {
     expect(listAuditLogs({ page: 1, limit: 1 }).items[0]).toMatchObject({ event: 'profile.ai_note.delete' });
     expect((await deleteAiNoteAction({ id: note.id })).serverError).toBe(d.profile.aiNotes.gone);
     expect((await moveAiNoteAction({ id: note.id })).serverError).toBe(d.profile.aiNotes.gone);
+  });
+});
+
+describe('profile fact actions', () => {
+  it('answers an empty fact with the localized message and stores a padded one trimmed', async () => {
+    expect((await addProfileFactAction({ text: '   ' })).serverError).toBe(d.profile.facts.empty);
+    expect(listProfileFacts()).toEqual([]);
+    const added = await addProfileFactAction({ text: '  Kitalalt teny.  ' });
+    expect(added.data?.text).toBe('Kitalalt teny.');
+    const id = added.data!.id;
+    expect((await updateProfileFactAction({ id, text: '' })).serverError).toBe(d.profile.facts.empty);
+    expect(listProfileFacts().map((f) => f.text)).toEqual(['Kitalalt teny.']);
   });
 });

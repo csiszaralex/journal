@@ -4,7 +4,7 @@ import { sql } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { applyNoteOps, listLiveNotes } from '@/db/queries/ai-notes';
 import { listAuditLogs } from '@/db/queries/audit';
-import { insertProfileQaItems, listProfileVersions } from '@/db/queries/profile';
+import { addProfileFact, insertProfileQaItems, listProfileVersions } from '@/db/queries/profile';
 import { aiCalls } from '@/db/schema';
 import { refToken } from '@/lib/ai-log/placeholders';
 import { dictionaryFor } from '@/i18n/dictionary';
@@ -116,5 +116,19 @@ describe('POST /api/ai/profile-questions and the profile version', () => {
     const [row] = db.select().from(aiCalls).orderBy(sql`rowid desc`).limit(1).all();
     expect(row.user_text).toContain(refToken('ne', situation.lastEventId, 'text'));
     expect(row.user_text).not.toContain('between two jobs');
+  });
+
+  it('sends the user\'s own facts as confirmed and logs each by its profile version reference', async () => {
+    const fact = addProfileFact('  Works as a baker in a small town.  ');
+    expect((await post()).status).toBe(200);
+    const sent = sentUserMessage();
+    expect(sent).toContain('## Confirmed by the user');
+    expect(sent).toContain('- Works as a baker in a small town.\n');
+    const [version] = listProfileVersions();
+    expect(version.locked_at).not.toBeNull();
+    expect(version.facts.map((f) => f.text)).toEqual(['Works as a baker in a small town.']);
+    const [row] = db.select().from(aiCalls).orderBy(sql`rowid desc`).limit(1).all();
+    expect(row.user_text).toContain(refToken('pv', version.id, `facts.${fact.position}`));
+    expect(row.user_text).not.toContain('baker');
   });
 });

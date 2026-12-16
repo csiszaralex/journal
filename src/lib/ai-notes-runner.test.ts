@@ -1,12 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { sql } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { db } from '@/db/client';
-import { listLiveNotes, listNoteEvents, userDeleteNote } from '@/db/queries/ai-notes';
-import { createEntry, type EntryWithVersion } from '@/db/queries/entries';
+import { listLiveNotes, userDeleteNote } from '@/db/queries/ai-notes';
+import { createEntry, softDeleteEntry, updateEntry, type EntryWithVersion } from '@/db/queries/entries';
 import { setBooleanSetting } from '@/db/queries/settings';
 import { aiCalls, aiProfileNoteEvents, aiProfileNotes } from '@/db/schema';
 import { refToken } from '@/lib/ai-log/placeholders';
-import { AI_NOTES_ENABLED, AI_NOTES_MAX_OPS, AI_NOTES_RECENT_DAYS } from '@/lib/ai-notes-config';
+import {
+  AI_NOTES_ENABLED,
+  AI_NOTES_MAX_OPS,
+  AI_NOTES_RECENT_DAYS,
+  AI_NOTES_REJECTED_SHOWN,
+  AI_NOTES_TIMEOUT_MS,
+} from '@/lib/ai-notes-config';
 import { shiftDaysISO } from '@/lib/date';
 
 // The runner works against this file's in-memory database; the Anthropic
@@ -35,6 +41,16 @@ const add = (text: string) => ({ op: 'add', id: '', kind: 'interest', text, reas
 
 function sentUserMessage(call = 0): string {
   return create.mock.calls[call][0].messages[0].content;
+}
+
+/** A note's events, oldest first, as stored. */
+function eventsOf(noteId: string) {
+  return db
+    .select()
+    .from(aiProfileNoteEvents)
+    .where(eq(aiProfileNoteEvents.note_id, noteId))
+    .orderBy(asc(aiProfileNoteEvents.at), asc(sql`rowid`))
+    .all();
 }
 
 function lastCallId(): string {
@@ -98,6 +114,76 @@ describe('updateProfileNotes', () => {
     expect(create).toHaveBeenCalledTimes(1);
   });
 
+  it('makes no call for a deleted entry or one dated after today, and one for today', async () => {
+    const deleted = nextEntry();
+    softDeleteEntry(deleted.id);
+    // As a replayed create returns it: the entry, with its deleted_at set.
+    await run({ ...deleted, deleted_at: Date.now() });
+    expect(create).not.toHaveBeenCalled();
+
+    // Saved on TODAY, dated the day after (a date no other test of this file uses).
+    const tomorrow = createEntry({ entry_date: shiftDaysISO(TODAY, 1), text: 'Kitalalt jovo.', kind: 'summary', period_start: TODAY });
+    await updateProfileNotes(tomorrow, 'en', NOW);
+    expect(create).not.toHaveBeenCalled();
+    await updateProfileNotes(entryOn(TODAY), 'en', NOW);
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes no call for an edit that changed neither the text nor an answer, and one when an answer changed', async () => {
+    cursor = shiftDaysISO(cursor, 1);
+    const first = createEntry({
+      entry_date: cursor,
+      text: 'Kitalalt nap.',
+      mood_score: 3,
+      qa_pairs: [{ position: 0, question: 'Kitalalt kerdes?', answer: 'Kitalalt valasz.' }],
+    });
+    await run(first);
+    expect(create).toHaveBeenCalledTimes(1);
+
+    const edit = (text: string, answer: string, mood_score: number) =>
+      updateEntry(first.id, {
+        text,
+        mood_score,
+        tag_ids: [],
+        emotion_ids: [],
+        qa_pairs: [{ position: 0, question: 'Kitalalt kerdes?', answer }],
+      })!;
+    // Only the mood changed, and the text only by its padding.
+    await run(edit(' Kitalalt nap. ', 'Kitalalt valasz.', 5));
+    expect(create).toHaveBeenCalledTimes(1);
+    await run(edit('Kitalalt nap.', 'Masik kitalalt valasz.', 5));
+    expect(create).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives the call a deadline and no retry, logs a timeout by its name and goes on with the next save', async () => {
+    // What the SDK throws when the request's signal fires.
+    create.mockRejectedValueOnce(Object.assign(new Error('Request was aborted.'), { name: 'APIUserAbortError' }));
+    const timeout = vi.spyOn(AbortSignal, 'timeout');
+    await expect(run(nextEntry())).resolves.toBeUndefined();
+    expect(timeout).toHaveBeenCalledWith(AI_NOTES_TIMEOUT_MS);
+    const options = create.mock.calls[0][1];
+    expect(options.maxRetries).toBe(0);
+    expect(options.signal).toBeInstanceOf(AbortSignal);
+    expect(console.error).toHaveBeenCalledWith('[ai/profile-notes]', 'APIUserAbortError');
+
+    await run(nextEntry());
+    expect(create).toHaveBeenCalledTimes(2);
+    timeout.mockRestore();
+  });
+
+  it(`never writes again a note the user deleted, even one older than the last ${AI_NOTES_REJECTED_SHOWN}`, async () => {
+    const texts = Array.from({ length: AI_NOTES_REJECTED_SHOWN + 1 }, (_, i) => `Kitalalt elutasitott jegyzet ${i}.`);
+    create.mockResolvedValueOnce(reply(texts.map(add)));
+    await run(nextEntry());
+    // Deleted in order, so the first is the oldest and not in the prompt.
+    for (const note of listLiveNotes()) userDeleteNote(note.id);
+
+    create.mockResolvedValueOnce(reply([add(`  ${texts[0].toUpperCase()}  `), add('Kitalalt uj jegyzet.')]));
+    await run(nextEntry());
+    expect(sentUserMessage(1)).not.toContain(texts[0]);
+    expect(listLiveNotes().map((n) => n.text)).toEqual(['Kitalalt uj jegyzet.']);
+  });
+
   it('applies the ops with the logged call and the saved version, and logs the prompt with references', async () => {
     create.mockResolvedValue(reply([add('Szeret a kertben dolgozni.')]));
     const saved = nextEntry();
@@ -105,7 +191,7 @@ describe('updateProfileNotes', () => {
 
     const [note] = listLiveNotes();
     expect(note).toMatchObject({ kind: 'interest', text: 'Szeret a kertben dolgozni.' });
-    const [event] = listNoteEvents(note.id);
+    const [event] = eventsOf(note.id);
     expect(event).toMatchObject({
       op: 'add',
       reason: 'Kitalalt indok.',
@@ -186,7 +272,7 @@ describe('updateProfileNotes', () => {
     await run(nextEntry());
     const [note] = listLiveNotes();
     userDeleteNote(note.id);
-    const deleted = listNoteEvents(note.id).at(-1)!;
+    const deleted = eventsOf(note.id).at(-1)!;
 
     await run(nextEntry());
     expect(sentUserMessage(1)).toContain('- (interest) Szeret hideg vizben uszni.');

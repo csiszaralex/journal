@@ -33,6 +33,7 @@ vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 vi.mock('@/lib/push', () => ({ dismissNotificationsForDate: vi.fn(async () => {}) }));
 
 const { POST } = await import('./route');
+const { after } = await import('next/server');
 const { revalidatePath } = await import('next/cache');
 const { dismissNotificationsForDate } = await import('@/lib/push');
 const { updateProfileNotes } = await import('@/lib/ai-notes-runner');
@@ -144,5 +145,19 @@ describe('POST /api/sync', () => {
     expect(body.ok).toBe(true);
     expect(runAfterTasks()).toHaveLength(1);
     expect(getEntry(body.id)?.version.entry_date).toBe('2026-05-20');
+  });
+
+  it('answers 200 with the entry saved even when registering the writer throws, and logs only the name', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(after).mockImplementationOnce(() => {
+      throw Object.assign(new Error('kitalalt titok'), { name: 'AfterError' });
+    });
+    const res = await sync({ action: 'createEntry', payload: payload({ entry_date: '2026-05-21' }) });
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    expect(body.ok).toBe(true);
+    expect(getEntry(body.id)?.version.entry_date).toBe('2026-05-21');
+    expect(error).toHaveBeenCalledWith('[sync/after]', 'AfterError');
+    error.mockRestore();
   });
 });

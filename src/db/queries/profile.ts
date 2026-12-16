@@ -149,10 +149,20 @@ export function deleteProfileQaItem(id: number): void {
 
 export type ProfileFact = typeof userProfileFacts.$inferSelect;
 
-/** The stored form of a fact: trimmed, and never empty. */
+/** Thrown for a fact that is empty once trimmed; the profile actions map it to
+ *  the localized message. */
+export class EmptyProfileFactError extends Error {
+  override name = 'EmptyProfileFactError';
+  constructor() {
+    super('A profile fact cannot be empty');
+  }
+}
+
+/** The stored form of a fact: trimmed, and never empty (the one home of this
+ *  rule). */
 function cleanFactText(text: string): string {
   const trimmed = text.trim();
-  if (trimmed === '') throw new Error('A profile fact cannot be empty');
+  if (trimmed === '') throw new EmptyProfileFactError();
   return trimmed;
 }
 

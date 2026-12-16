@@ -4,7 +4,7 @@
 import type { Locale } from '@/i18n/locales';
 import type { AiRequest } from '@/lib/ai/ask';
 import { PROMPT_LANGUAGE, type PromptLanguage } from '@/lib/ai/prompt-language';
-import { renderInferredNotes, type PromptNote } from '@/lib/ai/prompts/profile-context';
+import { renderInferredNotes, renderOwnFacts, type PromptNote } from '@/lib/ai/prompts/profile-context';
 import { PROFILE_QUESTION_MAX_LENGTH, PROFILE_QUESTIONS_PER_GENERATION as PER_GENERATION } from '@/lib/profile-config';
 import { z } from 'zod';
 
@@ -24,6 +24,7 @@ Hard rules:
 3. Questions must be open-ended (not yes/no).
 4. Generate between ${PER_GENERATION.min} and ${PER_GENERATION.max} questions.
 5. You may be given notes an AI inferred about the user. They are unconfirmed. Do NOT ask about what they already say; a question that would confirm or correct an uncertain note is welcome.
+6. You may be given facts the user confirmed about themselves. Do NOT ask about anything they already say.
 
 ${lang.profileQuestions.outputRule}`;
 }
@@ -40,15 +41,25 @@ const SYSTEM_PROMPT: Record<Locale, string> = {
 };
 
 /** The request in `locale`, the language the model must answer in, given
- *  every question the profile already has and the AI's notes about the user. */
-export function profileQuestionsRequest(locale: Locale, existingQuestions: string[], notes: PromptNote[]) {
+ *  every question the profile already has, the AI's notes about the user and
+ *  the facts the user wrote about themselves. */
+export function profileQuestionsRequest(
+  locale: Locale,
+  existingQuestions: string[],
+  notes: PromptNote[],
+  facts: { text: string }[],
+) {
   const lang = PROMPT_LANGUAGE[locale];
+  const confirmed = renderOwnFacts(facts);
   // Never the asking tips: they are about how to ask, not about the user.
   const inferred = renderInferredNotes(notes);
   const user = [
     '## Questions already in profile (do NOT duplicate or paraphrase any of these):',
     existingQuestions.length > 0 ? existingQuestions.map((q) => `- ${q}`).join('\n') : '(none yet)',
     '',
+    ...(confirmed.length > 0
+      ? ['## Confirmed by the user (facts they wrote about themselves; do not ask about these):', ...confirmed, '']
+      : []),
     ...(inferred.length > 0
       ? [
           '## What an AI inferred about the user (unconfirmed notes; do not ask what they already say):',

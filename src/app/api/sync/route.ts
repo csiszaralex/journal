@@ -67,7 +67,13 @@ function afterEntrySaved(
   if (version.kind === "daily") {
     dismissNotificationsForDate(version.entry_date).catch(() => {});
   }
-  after(() => updateProfileNotes(saved, locale));
+  // In its own try: the entry is stored by now, so a failure to register the
+  // writer must not answer the save with a 500 (and get it retried).
+  try {
+    after(() => updateProfileNotes(saved, locale));
+  } catch (err) {
+    console.error("[sync/after]", err instanceof Error ? err.name : "exception");
+  }
 }
 
 // Built per request rather than once at import: the payload schema carries the

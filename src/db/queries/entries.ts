@@ -546,6 +546,20 @@ export function searchEntries(
   return rows.map(toEntryWithVersion);
 }
 
+/** The text and Q&A pairs of one version of an entry, or null when the entry
+ *  has no version with that number. */
+export function getEntryVersionContent(
+  entryId: string,
+  versionNumber: number,
+): { text: string; qa_pairs: ReturnType<typeof getEntryQAPairs> } | null {
+  const row = db
+    .select({ id: entryVersions.id, text: entryVersions.text })
+    .from(entryVersions)
+    .where(and(eq(entryVersions.entry_id, entryId), eq(entryVersions.version_number, versionNumber)))
+    .get();
+  return row ? { text: row.text, qa_pairs: getEntryQAPairs(row.id) } : null;
+}
+
 export function getVersionHistory(entryId: string) {
   const rows = db
     .select()
