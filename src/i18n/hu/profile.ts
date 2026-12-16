@@ -29,6 +29,25 @@ export const profile: Profile = {
 
   aiNotes: {
     kinds: { value: 'Érték', situation: 'Élethelyzet', interest: 'Érdeklődés', asking: 'Kérdezési tipp' },
+    heading: 'Az AI jegyzetei',
+    intro:
+      'Amit az AI a bejegyzéseidet olvasva észrevett rólad. A kérdéseinél ezeket használja. Ha egyet a sajátodnak tartasz, told át a tényeid közé, ha nem tetszik, töröld, és az AI nem írja le újra.',
+    empty: 'Az AI itt írja a jegyzeteit, miután bejegyzéseket mentesz.',
+    offHint: 'Az AI most nem ír új jegyzeteket. Az alábbiak megmaradnak, és tovább használja őket.',
+    offHintLink: 'Beállítások',
+    createdAt: (when) => `Megírva: ${when}`,
+    modifiedAt: (when) => `Utoljára módosítva: ${when}`,
+    moveToFacts: 'Áttétel a tényeim közé',
+    delete: 'Jegyzet törlése',
+    history: (n) => `Előzmények (${n})`,
+    ops: { add: 'Felvéve', update: 'Módosítva', delete: 'Az AI törölte', user_delete: 'Te törölted', move: 'Áttéve a tényeid közé' },
+    reason: (text) => `Indok: ${text}`,
+    fromEntry: (date) => `A ${date} napi bejegyzésből`,
+    deletedEntry: (date) => `A ${date} napi bejegyzésből (törölve)`,
+    deleteTitle: 'Törlöd ezt a jegyzetet?',
+    deleteDescription: 'Az AI többé nem használja, és nem írja le újra.',
+    cannotMove: 'A kérdezési tippet nem lehet a tényeid közé tenni.',
+    gone: 'Ez a jegyzet már nincs meg. Töltsd újra az oldalt.',
   },
 
   historyLink: 'Verzióelőzmények',

@@ -2,7 +2,11 @@ export const dynamic = 'force-dynamic';
 
 import Link from 'next/link';
 import { requirePageSession } from '@/lib/auth';
+import { AiNotes } from '@/components/profile/AiNotes';
 import { ProfileForm } from '@/components/profile/ProfileForm';
+import { listNotesWithEvents } from '@/db/queries/ai-notes';
+import { getBooleanSetting } from '@/db/queries/settings';
+import { AI_NOTES_ENABLED } from '@/lib/ai-notes-config';
 import { getProfileBio, listProfileFacts, listProfileQa } from '@/db/queries/profile';
 import { getDict } from '@/i18n/request';
 
@@ -26,6 +30,7 @@ export default async function ProfilePage() {
         </Link>
       </div>
       <ProfileForm initialBio={bio} initialQaItems={qaItems} initialFacts={facts} />
+      <AiNotes notes={listNotesWithEvents()} enabled={getBooleanSetting(AI_NOTES_ENABLED)} />
     </div>
   );
 }

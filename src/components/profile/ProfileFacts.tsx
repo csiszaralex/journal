@@ -27,6 +27,23 @@ export function ProfileFacts({ initialFacts }: { initialFacts: ProfileFact[] }) 
   // nothing and a refused edit goes back to it.
   const saved = useRef(new Map(initialFacts.map((f) => [f.id, f.text])));
 
+  // A fact that appeared on the server without this component adding it (an AI
+  // note moved to the facts) arrives as a new `initialFacts` after the page is
+  // revalidated. Facts already shown, or in the previous list, are left alone:
+  // the first may hold an edit, the second may be one the user just deleted.
+  const [seenInitial, setSeenInitial] = useState(initialFacts);
+  if (initialFacts !== seenInitial) {
+    setSeenInitial(initialFacts);
+    const known = new Set([...facts, ...seenInitial].map((f) => f.id));
+    const arrived = initialFacts.filter((f) => !known.has(f.id));
+    if (arrived.length > 0) {
+      setFacts((prev) => {
+        const have = new Set(prev.map((f) => f.id));
+        return [...prev, ...arrived.filter((f) => !have.has(f.id))].sort((a, b) => a.position - b.position);
+      });
+    }
+  }
+
   function handleAdd() {
     const text = draft.trim();
     if (text === '' || isPending) return;
@@ -43,14 +60,14 @@ export function ProfileFacts({ initialFacts }: { initialFacts: ProfileFact[] }) 
       }
       const fact = added;
       saved.current.set(fact.id, fact.text);
-      setFacts((prev) => [...prev, fact]);
+      setFacts((prev) => (prev.some((f) => f.id === fact.id) ? prev : [...prev, fact]));
       setDraft('');
     });
   }
 
   async function handleSave(id: number, value: string) {
     const text = value.trim();
-    const last = saved.current.get(id) ?? '';
+    const last = saved.current.get(id) ?? initialFacts.find((f) => f.id === id)?.text ?? '';
     const show = (shown: string) => setFacts((prev) => prev.map((f) => (f.id === id ? { ...f, text: shown } : f)));
     if (text === last) {
       show(last);

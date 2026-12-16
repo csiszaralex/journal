@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/db/client';
-import { aiCalls, profileVersions, userProfileFacts } from '@/db/schema';
-import { getAiCallsForExport, getProfileFactsForExport, getProfileVersionsForExport } from './export';
+import { aiCalls, aiProfileNoteEvents, aiProfileNotes, profileVersions, userProfileFacts } from '@/db/schema';
+import { getAiCallsForExport, getAiNotesForExport, getProfileFactsForExport, getProfileVersionsForExport } from './export';
 
 beforeEach(() => {
+  db.delete(aiProfileNoteEvents).run();
+  db.delete(aiProfileNotes).run();
   db.delete(profileVersions).run();
   db.delete(aiCalls).run();
   db.delete(userProfileFacts).run();
@@ -65,5 +67,34 @@ describe('getAiCallsForExport', () => {
     ]);
     expect(exported[1]).toMatchObject({ input_tokens: 5, cost_usd: 0.5 });
     expect(exported[0]).toMatchObject({ audio_ms: 300, credits: 2 });
+  });
+});
+
+describe('getAiNotesForExport', () => {
+  it('exports notes of every status oldest first, each with its events oldest first', () => {
+    db.insert(aiProfileNotes)
+      .values([
+        { id: 'n2', kind: 'asking', text: 'asked', status: 'deleted', created_at: 20, updated_at: 30 },
+        { id: 'n1', kind: 'value', text: 'valued', status: 'live', created_at: 10, updated_at: 15 },
+      ])
+      .run();
+    // Inserted newest first: the order must come from `at`.
+    db.insert(aiProfileNoteEvents)
+      .values([
+        { id: 'e2', note_id: 'n1', op: 'update', text: 'valued', reason: 'r', at: 15 },
+        { id: 'e1', note_id: 'n1', op: 'add', text: 'valued first', reason: 'r', at: 10 },
+        { id: 'e3', note_id: 'n2', op: 'user_delete', text: 'asked', at: 30 },
+      ])
+      .run();
+
+    const exported = getAiNotesForExport();
+    expect(exported.map((n) => [n.id, n.status])).toEqual([
+      ['n1', 'live'],
+      ['n2', 'deleted'],
+    ]);
+    expect(exported[0].events.map((e) => e.id)).toEqual(['e1', 'e2']);
+    expect(exported[1].events).toEqual([
+      expect.objectContaining({ id: 'e3', op: 'user_delete', reason: null, entry_version_id: null, ai_call_id: null }),
+    ]);
   });
 });

@@ -4,6 +4,7 @@ import { logAudit } from '@/db/queries/audit';
 import { setBooleanSetting, setLocale, setNumericSetting } from '@/db/queries/settings';
 import { LOCALES } from '@/i18n/locales';
 import { AI_HISTORY_ENTRIES } from '@/lib/ai/history-config';
+import { AI_NOTES_ENABLED } from '@/lib/ai-notes-config';
 import { DICTATION_CORRECTION, DICTATION_PREVIEW } from '@/lib/dictation/config';
 import { numericSettingInput } from '@/lib/numeric-setting';
 import { authActionClient } from '@/lib/safe-action';
@@ -39,6 +40,16 @@ export const setSummaryGapDaysAction = authActionClient
   });
 
 const booleanSettingInput = z.object({ on: z.boolean() });
+
+export const setAiNotesEnabledAction = authActionClient
+  .inputSchema(booleanSettingInput)
+  .action(async ({ parsedInput: { on } }) => {
+    setBooleanSetting(AI_NOTES_ENABLED, on);
+    revalidatePath('/settings');
+    // The profile page shows a hint while the switch is off.
+    revalidatePath('/settings/profile');
+    logAudit('settings.ai_notes_enabled.set', { on });
+  });
 
 export const setDictationCorrectionAction = authActionClient
   .inputSchema(booleanSettingInput)

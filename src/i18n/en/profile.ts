@@ -54,6 +54,35 @@ export const profile = {
    *  place for these words (the profile page and the AI log both use it). */
   aiNotes: {
     kinds: { value: 'Value', situation: 'Situation', interest: 'Interest', asking: 'Asking tip' },
+    heading: 'Notes the AI keeps',
+    /** Under the heading: what these are and what the user can do with them. */
+    intro:
+      'What the AI has noticed about you while reading your entries. It uses these notes when it asks you questions. Move one to your own facts to keep it as yours, or delete it and the AI will not write it again.',
+    /** Shown when the AI has no notes yet. */
+    empty: 'The AI writes its notes here after you save entries.',
+    /** Shown when the switch in Settings is off: the notes stay and are still used. */
+    offHint: 'The AI is not writing new notes right now. The ones below are kept and still used.',
+    /** The link in that hint. */
+    offHintLink: 'Settings',
+    createdAt: (when: string): string => `Written: ${when}`,
+    modifiedAt: (when: string): string => `Last changed: ${when}`,
+    moveToFacts: 'Move to my facts',
+    delete: 'Delete note',
+    /** The text of the expander that shows a note's history. */
+    history: (n: number): string => `History (${n})`,
+    /** What each event in the history did. */
+    ops: { add: 'Added', update: 'Changed', delete: 'Removed by the AI', user_delete: 'Deleted by you', move: 'Moved to your facts' },
+    reason: (text: string): string => `Reason: ${text}`,
+    /** The link to the entry an event came from, e.g. "from the entry of Dec 1, 2026". */
+    fromEntry: (date: string): string => `From the entry of ${date}`,
+    /** In place of that link when the entry was deleted. */
+    deletedEntry: (date: string): string => `From an entry of ${date} (deleted)`,
+    deleteTitle: 'Delete this note?',
+    deleteDescription: 'The AI will not use it any more and will not write it again.',
+    /** An asking tip is a question tip, not a statement about the user, so it cannot become a fact. */
+    cannotMove: 'An asking tip cannot be moved to your facts.',
+    /** The note was already deleted since the page was drawn. */
+    gone: 'This note is no longer there. Reload the page.',
   },
 
   /** The link on the profile page into the read-only history. */

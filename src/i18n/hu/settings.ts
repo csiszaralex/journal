@@ -65,6 +65,12 @@ export const settings: Settings = {
     },
   },
 
+  aiNotes: {
+    label: 'AI jegyzetek rólad',
+    description:
+      'Mentés után az AI rövid jegyzeteket ír rólad a kérdéseihez. Kikapcsolva nem ír új jegyzetet, a meglévők megmaradnak, és tovább használja őket.',
+  },
+
   dictation: {
     correction: {
       label: 'Javítás Claude-dal',

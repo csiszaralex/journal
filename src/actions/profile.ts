@@ -1,5 +1,6 @@
 'use server';
 
+import { listLiveNotes, moveNoteToFacts, userDeleteNote } from '@/db/queries/ai-notes';
 import { logAudit } from '@/db/queries/audit';
 import {
   addProfileFact,
@@ -101,3 +102,29 @@ export const deleteProfileFactAction = authActionClient
     logAudit('profile.fact.delete', { id: parsedInput.id });
     revalidatePath('/settings/profile');
   });
+
+// A live note is looked up first so a note that is already gone (deleted in
+// another tab, or by the AI since the page was drawn) reads as a message in the
+// person's language instead of the generic failure.
+async function requireLiveNote(id: string) {
+  const note = listLiveNotes().find((n) => n.id === id);
+  if (!note) throw new ActionError((await getDict()).profile.aiNotes.gone);
+  return note;
+}
+
+const aiNoteInput = z.object({ id: z.string().min(1) });
+
+export const deleteAiNoteAction = authActionClient.inputSchema(aiNoteInput).action(async ({ parsedInput }) => {
+  await requireLiveNote(parsedInput.id);
+  userDeleteNote(parsedInput.id);
+  logAudit('profile.ai_note.delete', { id: parsedInput.id });
+  revalidatePath('/settings/profile');
+});
+
+export const moveAiNoteAction = authActionClient.inputSchema(aiNoteInput).action(async ({ parsedInput }) => {
+  const note = await requireLiveNote(parsedInput.id);
+  if (note.kind === 'asking') throw new ActionError((await getDict()).profile.aiNotes.cannotMove);
+  const fact = moveNoteToFacts(parsedInput.id);
+  logAudit('profile.ai_note.move', { id: parsedInput.id, fact_id: fact.id });
+  revalidatePath('/settings/profile');
+});

@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { refToken } from '@/lib/ai-log/placeholders';
 import { db } from '../client';
 import { aiProfileNoteEvents, aiProfileNotes, appSettings, profileVersions, userProfileFacts } from '../schema';
-import { createEntry } from './entries';
+import { createEntry, softDeleteEntry } from './entries';
 import { recordAiCall, resolvePromptRef } from './ai-calls';
 import {
   applyNoteOps,
   listLiveNotes,
   listNoteEvents,
+  listNotesWithEvents,
   listRecentlyRejected,
   moveNoteToFacts,
   userDeleteNote,
@@ -221,5 +222,37 @@ describe('resolvePromptRef for a note event', () => {
     });
     expect(resolvePromptRef(refToken('ne', 'missing', 'text'))).toBeNull();
     expect(resolvePromptRef(refToken('ne', eventId, 'reason'))).toBeNull();
+  });
+});
+
+describe('listNotesWithEvents', () => {
+  it('returns live notes with their events newest first and the source entry', () => {
+    const entry = createEntry({ entry_date: '2026-11-20', text: 'A quiet day.', qa_pairs: [] });
+    const gone = createEntry({ entry_date: '2026-11-21', text: 'Another day.', qa_pairs: [] });
+    applyNoteOps([{ op: 'add', kind: 'value', text: 'likes tea', reason: 'r1' }], { ...ctx, entryVersionId: entry.version.id });
+    const [a] = listLiveNotes();
+    applyNoteOps([{ op: 'update', id: a.id, text: 'likes green tea', reason: 'r2' }], {
+      ...ctx,
+      entryVersionId: gone.version.id,
+      now: ctx.now + 1,
+    });
+    softDeleteEntry(gone.id);
+    addNotes({ text: 'second' });
+    applyNoteOps([{ op: 'delete', id: listLiveNotes()[1].id, reason: 'r' }], { ...ctx, now: ctx.now + 2 });
+
+    const views = listNotesWithEvents();
+    expect(views).toHaveLength(1);
+    expect(views[0]).toMatchObject({ id: a.id, text: 'likes green tea', createdAt: ctx.now, updatedAt: ctx.now + 1 });
+    expect(views[0].events.map((e) => e.op)).toEqual(['update', 'add']);
+    expect(views[0].events[0].source).toEqual({ entryId: gone.id, entryDate: '2026-11-21', deleted: true });
+    expect(views[0].events[1].source).toEqual({ entryId: entry.id, entryDate: '2026-11-20', deleted: false });
+  });
+
+  it('gives an event without an entry version no source, and no notes gives an empty list', () => {
+    expect(listNotesWithEvents()).toEqual([]);
+    const [a] = addNotes({ text: 'x' });
+    userDeleteNote(addNotes({ text: 'y' })[1].id);
+    expect(listNotesWithEvents()[0].events[0]).toMatchObject({ op: 'add', source: null });
+    expect(listNotesWithEvents().map((n) => n.id)).toEqual([a.id]);
   });
 });

@@ -12,12 +12,14 @@ import { NumericSettingCard } from '@/components/settings/NumericSettingCard';
 import { ThemeCard } from '@/components/settings/ThemeCard';
 import {
   setAiHistoryEntriesAction,
+  setAiNotesEnabledAction,
   setDictationCorrectionAction,
   setDictationPreviewAction,
   setSummaryGapDaysAction,
 } from '@/actions/settings';
 import { getBooleanSetting, getNumericSetting } from '@/db/queries/settings';
 import { AI_HISTORY_ENTRIES } from '@/lib/ai/history-config';
+import { AI_NOTES_ENABLED } from '@/lib/ai-notes-config';
 import { DICTATION_CORRECTION, DICTATION_PREVIEW } from '@/lib/dictation/config';
 import { SUMMARY_GAP_DAYS } from '@/lib/summary-config';
 import { listTemplates } from '@/db/queries/templates';
@@ -64,18 +66,23 @@ export default async function SettingsPage() {
           text='summaryGap'
           save={setSummaryGapDaysAction}
         />
+        <BooleanSettingCard
+          value={getBooleanSetting(AI_NOTES_ENABLED)}
+          text={d.settings.aiNotes}
+          save={setAiNotesEnabledAction}
+        />
       </section>
 
       <section className='space-y-3'>
         <h2 className='text-sm font-medium'>{d.settings.sections.dictation}</h2>
         <BooleanSettingCard
           value={getBooleanSetting(DICTATION_CORRECTION)}
-          text='correction'
+          text={d.settings.dictation.correction}
           save={setDictationCorrectionAction}
         />
         <BooleanSettingCard
           value={getBooleanSetting(DICTATION_PREVIEW)}
-          text='preview'
+          text={d.settings.dictation.preview}
           save={setDictationPreviewAction}
         />
       </section>

@@ -1,9 +1,9 @@
 import { createId } from '@paralleldrive/cuid2';
-import { and, asc, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import type { LiveNote, PlannedOp } from '@/lib/ai-notes';
 import type { AiNoteKind } from '@/lib/ai-notes-config';
 import { db, type Tx } from '../client';
-import { aiProfileNoteEvents, aiProfileNotes } from '../schema';
+import { aiProfileNoteEvents, aiProfileNotes, entries, entryVersions } from '../schema';
 import { addProfileFact, type ProfileFact } from './profile';
 
 export type AiNoteEvent = typeof aiProfileNoteEvents.$inferSelect;
@@ -88,6 +88,88 @@ export function listNoteEvents(noteId: string): AiNoteEvent[] {
     .where(eq(aiProfileNoteEvents.note_id, noteId))
     .orderBy(asc(aiProfileNoteEvents.at), asc(sql`rowid`))
     .all();
+}
+
+export type NoteEventView = {
+  id: string;
+  op: EventOp;
+  text: string;
+  reason: string | null;
+  at: number;
+  /** The entry the event came from; null for events with no entry version
+   *  (the user's own delete and move). `deleted` is true for a soft-deleted entry. */
+  source: { entryId: string; entryDate: string; deleted: boolean } | null;
+};
+
+export type NoteView = {
+  id: string;
+  kind: AiNoteKind;
+  text: string;
+  createdAt: number;
+  updatedAt: number;
+  /** Newest first. */
+  events: NoteEventView[];
+};
+
+/**
+ * The live notes, oldest first, each with its events newest first and the
+ * entry each event came from. Two queries in all, however many notes or events.
+ */
+export function listNotesWithEvents(): NoteView[] {
+  const notes = db
+    .select()
+    .from(aiProfileNotes)
+    .where(eq(aiProfileNotes.status, 'live'))
+    .orderBy(asc(aiProfileNotes.created_at), asc(sql`rowid`))
+    .all();
+  if (notes.length === 0) return [];
+  const rows = db
+    .select({
+      noteId: aiProfileNoteEvents.note_id,
+      id: aiProfileNoteEvents.id,
+      op: aiProfileNoteEvents.op,
+      text: aiProfileNoteEvents.text,
+      reason: aiProfileNoteEvents.reason,
+      at: aiProfileNoteEvents.at,
+      entryId: entries.id,
+      entryDate: entryVersions.entry_date,
+      entryDeletedAt: entries.deleted_at,
+    })
+    .from(aiProfileNoteEvents)
+    .leftJoin(entryVersions, eq(entryVersions.id, aiProfileNoteEvents.entry_version_id))
+    .leftJoin(entries, eq(entries.id, entryVersions.entry_id))
+    .where(
+      inArray(
+        aiProfileNoteEvents.note_id,
+        notes.map((n) => n.id),
+      ),
+    )
+    .orderBy(desc(aiProfileNoteEvents.at), desc(sql`${aiProfileNoteEvents}.rowid`))
+    .all();
+  const byNote = new Map<string, NoteEventView[]>();
+  for (const row of rows) {
+    const list = byNote.get(row.noteId) ?? [];
+    list.push({
+      id: row.id,
+      op: row.op,
+      text: row.text,
+      reason: row.reason,
+      at: row.at,
+      source:
+        row.entryId && row.entryDate
+          ? { entryId: row.entryId, entryDate: row.entryDate, deleted: row.entryDeletedAt !== null }
+          : null,
+    });
+    byNote.set(row.noteId, list);
+  }
+  return notes.map((n) => ({
+    id: n.id,
+    kind: n.kind,
+    text: n.text,
+    createdAt: n.created_at,
+    updatedAt: n.updated_at,
+    events: byNote.get(n.id) ?? [],
+  }));
 }
 
 /**

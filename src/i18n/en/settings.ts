@@ -116,6 +116,13 @@ export const settings = {
     },
   },
 
+  /** The switch under the AI heading: the notes the AI keeps about the user. */
+  aiNotes: {
+    label: 'AI notes about you',
+    description:
+      'After a save the AI writes short notes about you for its questions. Off, it writes no new notes; the existing ones stay and are still used.',
+  },
+
   /** The two switches under the Dictation heading. */
   dictation: {
     correction: {

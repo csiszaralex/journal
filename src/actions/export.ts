@@ -2,6 +2,7 @@
 
 import {
   getAiCallsForExport,
+  getAiNotesForExport,
   getAllEmotionsForExport,
   getAllEntriesForExport,
   getAllTagsForExport,
@@ -26,6 +27,7 @@ import { authActionClient } from "@/lib/safe-action";
 // 3 added the profile versions.
 // 4 added the AI calls, numbers only (no prompt or reply text).
 // 5 added the user's own profile facts (and `facts` on every profile version).
+// 6 added the AI's notes about the user, every status, each with its events.
 //
 // Still out, on purpose: the push subscriptions' p256dh/auth keys (device
 // secrets, unusable from a file), the Auth.js user/session/passkey tables
@@ -35,7 +37,7 @@ import { authActionClient } from "@/lib/safe-action";
 // the service worker's state about the reminders, not anything the user wrote),
 // and the AI log's texts (prompts, replies, transcripts: what the user kept of
 // them is in the entries already).
-const SCHEMA_VERSION = 5;
+const SCHEMA_VERSION = 6;
 
 export const exportJsonAction = authActionClient.action(async () => {
   const data = {
@@ -50,6 +52,7 @@ export const exportJsonAction = authActionClient.action(async () => {
     profile_qa: getProfileQaForExport(),
     profile_facts: getProfileFactsForExport(),
     profile_versions: getProfileVersionsForExport(),
+    ai_notes: getAiNotesForExport(),
     settings: getSettingsForExport(),
     push_subscriptions: getPushSubscriptionsForExport(),
     audit_log: getAuditLogForExport(),

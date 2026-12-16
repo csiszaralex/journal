@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { db } from "../client";
 import {
   appSettings,
@@ -9,6 +9,8 @@ import {
   intentionCategoryColors,
   pushSubscriptions,
   aiCalls,
+  aiProfileNoteEvents,
+  aiProfileNotes,
   auditLog,
   profileVersions,
   userProfileFacts,
@@ -183,4 +185,25 @@ export function getAiCallsForExport() {
     .from(aiCalls)
     .orderBy(asc(aiCalls.started_at))
     .all();
+}
+
+/**
+ * Every AI note whatever its status (live, deleted by the user or the AI,
+ * moved to the facts), oldest first, each with its events oldest first: the
+ * history is what shows why a note is the way it is.
+ */
+export function getAiNotesForExport() {
+  const notes = db.select().from(aiProfileNotes).orderBy(asc(aiProfileNotes.created_at), asc(sql`rowid`)).all();
+  const events = db
+    .select()
+    .from(aiProfileNoteEvents)
+    .orderBy(asc(aiProfileNoteEvents.at), asc(sql`rowid`))
+    .all();
+  const byNote = new Map<string, typeof events>();
+  for (const event of events) {
+    const list = byNote.get(event.note_id) ?? [];
+    list.push(event);
+    byNote.set(event.note_id, list);
+  }
+  return notes.map((note) => ({ ...note, events: byNote.get(note.id) ?? [] }));
 }
