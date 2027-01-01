@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import cron from "node-cron";
 import { listSubscriptions } from "../db/queries/subscriptions";
+import { purgeRecordings } from "../lib/recordings/store";
 import { getPromptCount } from "../lib/daily-prompt";
 import { storedLocale } from "@/i18n/stored";
 import { env } from "../env";
@@ -50,3 +51,20 @@ console.log(JSON.stringify({
 cron.schedule("* * * * *", () => {
   runTick().catch((err) => console.error(JSON.stringify({ evt: "tick.fatal", message: err instanceof Error ? err.message : String(err) })));
 });
+
+/**
+ * Deletes the recordings past RECORDING_RETENTION_DAYS and their audio (see
+ * purgeRecordings). A failure is logged and the worker keeps running, so the
+ * reminders never depend on it; the next run tries again.
+ */
+function runPurge() {
+  try {
+    const { rows, files } = purgeRecordings(new Date());
+    console.log(JSON.stringify({ evt: "recordings.purge", rows, files }));
+  } catch (err) {
+    console.error(JSON.stringify({ evt: "recordings.purge.error", message: err instanceof Error ? err.message : String(err) }));
+  }
+}
+
+runPurge();
+cron.schedule("0 3 * * *", runPurge, { timezone: "Europe/Budapest" });
