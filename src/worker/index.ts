@@ -59,8 +59,8 @@ cron.schedule("* * * * *", () => {
  */
 function runPurge() {
   try {
-    const { rows, files } = purgeRecordings(new Date());
-    console.log(JSON.stringify({ evt: "recordings.purge", rows, files }));
+    const { rows, files, failed } = purgeRecordings(new Date());
+    console.log(JSON.stringify({ evt: "recordings.purge", rows, files, failed }));
   } catch (err) {
     console.error(JSON.stringify({ evt: "recordings.purge.error", message: err instanceof Error ? err.message : String(err) }));
   }

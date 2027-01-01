@@ -55,27 +55,57 @@ export function removeAudio(dir: string, id: string, ext: string): void {
   rmSync(audioPath(dir, id, ext), { force: true });
 }
 
+/** The file operations purgeRecordings uses; the tests replace them to make
+ *  one fail. */
+export interface PurgeIo {
+  /** Deletes a file; a missing file is not an error. */
+  remove(path: string): void;
+  /** A file's last write time in ms; throws ENOENT when the file is gone. */
+  mtimeMs(path: string): number;
+}
+
+const fsIo: PurgeIo = {
+  remove: (path) => rmSync(path, { force: true }),
+  mtimeMs: (path) => statSync(path).mtimeMs,
+};
+
+function isEnoent(err: unknown): boolean {
+  return err instanceof Error && (err as NodeJS.ErrnoException).code === 'ENOENT';
+}
+
 /**
  * Deletes the recordings older than RECORDING_RETENTION_DAYS with their files,
  * then the files in `dir` that no row names (older than ORPHAN_GRACE_MS). Only
  * files named like a recording (<UUID>.<known ext>) are touched. `rows` counts
  * deleted rows, `files` deleted files (an old row whose file was already gone
- * counts in `rows` only).
+ * counts in `rows` only). A row or file that cannot be deleted is counted in
+ * `failed` and skipped, so one error does not stop the rest; a row whose file
+ * could not be removed is kept, so the next run tries it again. A file that
+ * disappears before it is looked at is skipped without counting.
  */
-export function purgeRecordings(now: Date, dir: string = AUDIO_DIR): { rows: number; files: number } {
+export function purgeRecordings(
+  now: Date,
+  dir: string = AUDIO_DIR,
+  io: PurgeIo = fsIo,
+): { rows: number; files: number; failed: number } {
   const cutoff = now.getTime() - RECORDING_RETENTION_DAYS * DAY_MS;
   let rows = 0;
   let files = 0;
+  let failed = 0;
   for (const rec of listRecordingsBefore(cutoff)) {
-    if (audioExists(dir, rec.id, rec.ext)) {
-      removeAudio(dir, rec.id, rec.ext);
-      files++;
+    try {
+      if (audioExists(dir, rec.id, rec.ext)) {
+        io.remove(audioPath(dir, rec.id, rec.ext));
+        files++;
+      }
+      deleteRecording(rec.id);
+      rows++;
+    } catch {
+      failed++;
     }
-    deleteRecording(rec.id);
-    rows++;
   }
 
-  if (!existsSync(dir)) return { rows, files };
+  if (!existsSync(dir)) return { rows, files, failed };
   const kept = new Set(listRecordings().map((r) => `${r.id}.${r.ext}`));
   for (const name of readdirSync(dir)) {
     if (kept.has(name)) continue;
@@ -84,9 +114,13 @@ export function purgeRecordings(now: Date, dir: string = AUDIO_DIR): { rows: num
     const ext = name.slice(dot + 1);
     if (dot < 0 || !UUID.test(id) || !isRecordingExt(ext)) continue;
     const path = audioPath(dir, id, ext);
-    if (now.getTime() - statSync(path).mtimeMs < ORPHAN_GRACE_MS) continue;
-    rmSync(path, { force: true });
-    files++;
+    try {
+      if (now.getTime() - io.mtimeMs(path) < ORPHAN_GRACE_MS) continue;
+      io.remove(path);
+      files++;
+    } catch (err) {
+      if (!isEnoent(err)) failed++;
+    }
   }
-  return { rows, files };
+  return { rows, files, failed };
 }

@@ -83,7 +83,7 @@ describe('purgeRecordings', () => {
     const past = (NOW.getTime() - DAY_MS) / 1000;
     utimesSync(orphanPath, past, past);
 
-    expect(purgeRecordings(NOW, dir)).toEqual({ rows: 1, files: 2 });
+    expect(purgeRecordings(NOW, dir)).toEqual({ rows: 1, files: 2, failed: 0 });
 
     expect(getRecording(old)).toBeUndefined();
     expect(audioExists(dir, old, 'webm')).toBe(false);
@@ -95,7 +95,7 @@ describe('purgeRecordings', () => {
 
   it('deletes an old row whose file is missing, counting it in rows only', () => {
     const old = addRow(31, false);
-    expect(purgeRecordings(NOW, dir)).toEqual({ rows: 1, files: 0 });
+    expect(purgeRecordings(NOW, dir)).toEqual({ rows: 1, files: 0, failed: 0 });
     expect(getRecording(old)).toBeUndefined();
   });
 
@@ -107,12 +107,45 @@ describe('purgeRecordings', () => {
     const past = (NOW.getTime() - DAY_MS) / 1000;
     utimesSync(stranger, past, past);
     // `now` a minute after the file's real mtime.
-    expect(purgeRecordings(new Date(Date.now() + 60_000), dir)).toEqual({ rows: 0, files: 0 });
+    expect(purgeRecordings(new Date(Date.now() + 60_000), dir)).toEqual({ rows: 0, files: 0, failed: 0 });
     expect(audioExists(dir, fresh, 'webm')).toBe(true);
     expect(existsSync(stranger)).toBe(true);
   });
 
   it('is a no-op when the dir does not exist', () => {
-    expect(purgeRecordings(NOW, join(dir, 'missing'))).toEqual({ rows: 0, files: 0 });
+    expect(purgeRecordings(NOW, join(dir, 'missing'))).toEqual({ rows: 0, files: 0, failed: 0 });
+  });
+
+  it('skips a file it cannot remove and one that vanishes, and purges the rest', () => {
+    const stuck = addRow(31, true);
+    const old = addRow(31, true);
+    const past = (NOW.getTime() - DAY_MS) / 1000;
+    const orphanPaths = [randomUUID(), randomUUID()].map((id) => audioPath(dir, id, 'mp4'));
+    for (const path of orphanPaths) {
+      writeFileSync(path, new Uint8Array([7]));
+      utimesSync(path, past, past);
+    }
+    const [vanished, orphan] = orphanPaths;
+    const stuckPath = audioPath(dir, stuck, 'webm');
+
+    const result = purgeRecordings(NOW, dir, {
+      remove: (path) => {
+        if (path === stuckPath) throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+        rmSync(path, { force: true });
+      },
+      mtimeMs: (path) => {
+        // Gone between readdir and stat.
+        if (path === vanished) throw Object.assign(new Error('gone'), { code: 'ENOENT' });
+        return past * 1000;
+      },
+    });
+
+    expect(result).toEqual({ rows: 1, files: 2, failed: 1 });
+    // The stuck row stays with its file, so the next run tries it again.
+    expect(getRecording(stuck)).toBeDefined();
+    expect(audioExists(dir, stuck, 'webm')).toBe(true);
+    expect(getRecording(old)).toBeUndefined();
+    expect(audioExists(dir, old, 'webm')).toBe(false);
+    expect(existsSync(orphan)).toBe(false);
   });
 });
