@@ -5,7 +5,7 @@ import { KeyboardShortcuts } from '@/components/journal/KeyboardShortcuts';
 import { OfflineIndicator } from '@/components/journal/OfflineIndicator';
 import { QueryProvider } from '@/components/query-provider';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { getBooleanSetting } from '@/db/queries/settings';
+import { getBooleanSetting, getChoiceSetting } from '@/db/queries/settings';
 import { env } from '@/env';
 import { I18nProvider } from '@/i18n/provider';
 import { getLocale } from '@/i18n/request';
@@ -23,7 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         {/* Only the boolean crosses to the browser, never the key itself. */}
         <DictationProvider
           enabled={Boolean(env.ELEVENLABS_API_KEY)}
-          preview={getBooleanSetting(DICTATION_PREVIEW)}
+          preview={getChoiceSetting(DICTATION_PREVIEW)}
           correction={getBooleanSetting(DICTATION_CORRECTION)}
         >
           <TooltipProvider>

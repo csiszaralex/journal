@@ -2,12 +2,29 @@
 // imports so the browser recorder and the settings UI can import it.
 
 import type { BooleanSetting } from '@/lib/boolean-setting';
+import type { ChoiceSetting } from '@/lib/choice-setting';
 
 /** Run the transcript through Claude to fix punctuation, misheard words and so on. */
 export const DICTATION_CORRECTION: BooleanSetting = { key: 'dictation_correction', default: true };
 
-/** Show the raw transcript of each chunk while dictating. */
-export const DICTATION_PREVIEW: BooleanSetting = { key: 'dictation_preview', default: true };
+export type PreviewMode = 'always' | 'computers' | 'never';
+
+/**
+ * Where the raw transcript of each chunk is shown while dictating. The chunks
+ * are transcribed on top of the full recording, so the default leaves them off
+ * on touch devices. The key used to hold an on/off value ('1' or '0').
+ */
+export const DICTATION_PREVIEW: ChoiceSetting<PreviewMode> = {
+  key: 'dictation_preview',
+  default: 'computers',
+  values: ['always', 'computers', 'never'],
+  legacy: { '1': 'computers', '0': 'never' },
+};
+
+/** Whether this device gets the preview; a coarse pointer counts as not a computer. */
+export function previewOn(mode: PreviewMode, coarsePointer: boolean): boolean {
+  return mode === 'always' || (mode === 'computers' && !coarsePointer);
+}
 
 /**
  * The language Scribe is told the speech is in, whatever the UI language. The

@@ -1,5 +1,5 @@
 // An on/off setting the person picks in Settings. Each one is described once
-// (see DICTATION_CORRECTION, DICTATION_PREVIEW) and every layer reads that
+// (see DICTATION_CORRECTION, AI_NOTES_ENABLED) and every layer reads that
 // description: the stored row and the card's switch.
 // Free of server imports, so the settings cards can use it.
 

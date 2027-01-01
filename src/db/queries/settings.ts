@@ -1,4 +1,5 @@
 import type { BooleanSetting } from '@/lib/boolean-setting';
+import type { ChoiceSetting } from '@/lib/choice-setting';
 import { isLocale, type Locale } from '@/i18n/locales';
 import { clampSetting, type NumericSetting } from '@/lib/numeric-setting';
 import { eq } from 'drizzle-orm';
@@ -87,4 +88,20 @@ export function getBooleanSetting(setting: BooleanSetting): boolean {
 
 export function setBooleanSetting(setting: BooleanSetting, value: boolean): void {
   setSetting(setting.key, value ? '1' : '0');
+}
+
+/**
+ * A choice setting's stored value. A value that is not a choice is read through
+ * the setting's `legacy` map, and failing that as the default.
+ */
+export function getChoiceSetting<V extends string>(setting: ChoiceSetting<V>): V {
+  const value = getSetting(setting.key, setting.default);
+  const choice = setting.values.find((v) => v === value);
+  if (choice !== undefined) return choice;
+  const { legacy } = setting;
+  return legacy && Object.hasOwn(legacy, value) ? legacy[value] : setting.default;
+}
+
+export function setChoiceSetting<V extends string>(setting: ChoiceSetting<V>, value: V): void {
+  setSetting(setting.key, value);
 }

@@ -79,7 +79,9 @@ export const settings: Settings = {
     },
     preview: {
       label: 'Előnézet beszéd közben',
-      description: 'Beszéd közben mutatja, mit ért. Kétszer annyi keretet használ.',
+      description:
+        'Beszéd közben mutatja, mit ért, kétszer annyi keretért. Választhatod minden eszközön, csak számítógépen (telefonon és táblagépen nem), vagy soha.',
+      options: { always: 'Mindig', computers: 'Csak számítógépen', never: 'Soha' },
     },
   },
 

@@ -125,7 +125,7 @@ export const settings = {
       'After a save the AI writes short notes about you for its questions. Off, it writes no new notes; the existing ones stay and are still used.',
   },
 
-  /** The two switches under the Dictation heading. */
+  /** The two settings under the Dictation heading: a switch and a choice. */
   dictation: {
     correction: {
       label: 'Correct with Claude',
@@ -133,7 +133,10 @@ export const settings = {
     },
     preview: {
       label: 'Preview while speaking',
-      description: 'Shows what is being understood while you speak. Uses twice the allowance.',
+      description:
+        'Shows what is being understood while you speak, at twice the allowance. Choose every device, only computers (not phones or tablets), or never.',
+      /** One name per PreviewMode: the closed select and the list. */
+      options: { always: 'Always', computers: 'Only on computers', never: 'Never' },
     },
   },
 

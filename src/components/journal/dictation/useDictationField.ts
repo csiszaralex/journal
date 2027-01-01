@@ -7,8 +7,10 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { toast } from 'sonner';
+import { useCoarsePointer } from '@/hooks/use-coarse-pointer';
 import { useI18n } from '@/i18n/provider';
 import { journalToday } from '@/lib/date';
+import { previewOn } from '@/lib/dictation/config';
 import { captureAt, isFieldBusy, isFieldLocked, splitPreview, type FieldSelection, type PreviewParts } from '@/lib/dictation/field';
 import { recordingFieldLabel } from '@/lib/dictation/final-post';
 import { insertDictation } from '@/lib/dictation/insert';
@@ -73,6 +75,7 @@ export function useDictationField({
 }: UseDictationFieldOptions): UseDictationField {
   const d = useI18n();
   const { enabled, preview, correction } = useDictationAvailability();
+  const coarsePointer = useCoarsePointer();
   // Outside a RecordingDayProvider the recording belongs to today's journal day.
   const journalDate = useRecordingDay() ?? journalToday();
   const recording = useMemo(
@@ -162,7 +165,7 @@ export function useDictationField({
   }, []);
 
   const { state, elapsedMs, previewText, error, start, stop, retry, dismiss, upload, supported } = useDictation({
-    preview,
+    preview: previewOn(preview, coarsePointer),
     onFinal,
     onLevel,
     recording,

@@ -8,6 +8,7 @@ import { KeyboardShortcutsCollapsible } from '@/components/settings/KeyboardShor
 import { LocaleCard } from '@/components/settings/LocaleCard';
 import { SettingsCard } from '@/components/settings/SettingsCard';
 import { BooleanSettingCard } from '@/components/settings/BooleanSettingCard';
+import { ChoiceSettingCard } from '@/components/settings/ChoiceSettingCard';
 import { NumericSettingCard } from '@/components/settings/NumericSettingCard';
 import { ThemeCard } from '@/components/settings/ThemeCard';
 import {
@@ -17,7 +18,7 @@ import {
   setDictationPreviewAction,
   setSummaryGapDaysAction,
 } from '@/actions/settings';
-import { getBooleanSetting, getNumericSetting } from '@/db/queries/settings';
+import { getBooleanSetting, getChoiceSetting, getNumericSetting } from '@/db/queries/settings';
 import { AI_HISTORY_ENTRIES } from '@/lib/ai/history-config';
 import { AI_NOTES_ENABLED } from '@/lib/ai-notes-config';
 import { DICTATION_CORRECTION, DICTATION_PREVIEW } from '@/lib/dictation/config';
@@ -81,8 +82,9 @@ export default async function SettingsPage() {
           text={d.settings.dictation.correction}
           save={setDictationCorrectionAction}
         />
-        <BooleanSettingCard
-          value={getBooleanSetting(DICTATION_PREVIEW)}
+        <ChoiceSettingCard
+          setting={DICTATION_PREVIEW}
+          value={getChoiceSetting(DICTATION_PREVIEW)}
           text={d.settings.dictation.preview}
           save={setDictationPreviewAction}
         />

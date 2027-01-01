@@ -1,19 +1,20 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import type { PreviewMode } from '@/lib/dictation/config';
 
 export interface DictationAvailability {
   /** The server has a speech-to-text key. Only this boolean crosses to the browser, never the key. */
   enabled: boolean;
-  /** Show the raw transcript of each chunk while dictating. */
-  preview: boolean;
+  /** Where the raw transcript of each chunk is shown while dictating (see previewOn). */
+  preview: PreviewMode;
   /** The final transcript is sent for correction, so an uncorrected answer is worth a notice. */
   correction: boolean;
 }
 
 const DictationContext = createContext<DictationAvailability>({
   enabled: false,
-  preview: false,
+  preview: 'never',
   correction: false,
 });
 
