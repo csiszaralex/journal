@@ -38,7 +38,8 @@ function addRecording(withFile = true) {
     journal_date: '2027-01-01',
     field: 'text',
     source: 'dictation',
-    mime: 'audio/webm',
+    // A browser-supplied type the route must not serve: it serves the ext's.
+    mime: 'text/html',
     ext: 'webm',
     bytes: AUDIO.length,
   });

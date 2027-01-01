@@ -5,6 +5,7 @@ import type { NextRequest } from 'next/server';
 import { getRecording } from '@/db/queries/recordings';
 import { withSession } from '@/lib/api-route';
 import { parseRange } from '@/lib/http-range';
+import { RECORDING_MIME } from '@/lib/recordings/config';
 import { audioExists, audioPath, AUDIO_DIR, isRecordingId } from '@/lib/recordings/store';
 
 /** The headers every answer carries: the audio is private and changes only by
@@ -44,7 +45,7 @@ const serve = (id: string) =>
 
     const path = audioPath(AUDIO_DIR, rec.id, rec.ext);
     const size = statSync(path).size;
-    const base = { ...PRIVATE, 'Content-Type': rec.mime, 'Accept-Ranges': 'bytes' };
+    const base = { ...PRIVATE, 'Content-Type': RECORDING_MIME[rec.ext], 'Accept-Ranges': 'bytes' };
 
     const range = parseRange(req.headers.get('range'), size);
     if (range === 'unsatisfiable') {

@@ -12,6 +12,19 @@ export const RECORDING_RETENTION_DAYS = 30;
 export const RECORDING_EXTENSIONS = ['webm', 'mp4', 'm4a', 'ogg', 'mp3', 'wav', 'aac', 'flac'] as const;
 export type RecordingExt = (typeof RECORDING_EXTENSIONS)[number];
 
+/** The Content-Type a stored file is served with, by its extension: the
+ *  browser-supplied `mime` of the upload is kept on the row but never served. */
+export const RECORDING_MIME: Record<RecordingExt, string> = {
+  webm: 'audio/webm',
+  mp4: 'audio/mp4',
+  m4a: 'audio/mp4',
+  ogg: 'audio/ogg',
+  mp3: 'audio/mpeg',
+  wav: 'audio/wav',
+  aac: 'audio/aac',
+  flac: 'audio/flac',
+};
+
 /** A file name's extension, lower-cased, if it is one of RECORDING_EXTENSIONS; otherwise null. */
 export function recordingExtension(name: string): RecordingExt | null {
   const dot = name.lastIndexOf('.');
