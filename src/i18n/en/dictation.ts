@@ -1,7 +1,7 @@
 /**
- * Dictation: the mic inside a journal text field, its states and the
- * messages it shows. The network failure message is not here; it is
- * `common.networkError`.
+ * Dictation: the mic and the audio upload inside a journal text field,
+ * their states and the messages they show. The network failure message is
+ * not here; it is `common.networkError`.
  */
 export const dictation = {
   start: 'Dictate',
@@ -17,6 +17,10 @@ export const dictation = {
   truncated: 'The text did not fit in the field.',
   signInAgain: 'Your session has expired. Sign in again.',
   uncorrected: 'Not corrected.',
+  upload: 'Upload an audio file',
+  uploadTooLong: (minutes: number) => `Audio files up to ${minutes} minutes long can be uploaded.`,
+  uploadTooLarge: (megabytes: number) => `Audio files up to ${megabytes} MB can be uploaded.`,
+  uploadBadType: (extensions: string) => `This file type can't be uploaded. Accepted: ${extensions}.`,
 };
 
 export type Dictation = typeof dictation;

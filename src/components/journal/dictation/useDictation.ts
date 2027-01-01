@@ -1,12 +1,13 @@
 'use client';
 
-// Records from the microphone in the browser and turns it into text through
-// POST /api/transcribe. One getUserMedia stream feeds a full-length recorder
-// (the final text) and, when the preview is on, a chunk recorder that is
-// restarted at every pause the detector finds (the faint text shown while
-// speaking).
+// Records from the microphone in the browser, or takes an uploaded audio
+// file, and turns it into text through POST /api/transcribe. One getUserMedia
+// stream feeds a full-length recorder (the final text) and, when the preview
+// is on, a chunk recorder that is restarted at every pause the detector finds
+// (the faint text shown while speaking).
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import type { Dictionary } from '@/i18n/dictionary';
 import { useI18n } from '@/i18n/provider';
 import {
   AUDIO_BITS_PER_SECOND,
@@ -18,7 +19,8 @@ import { finalPostBody } from '@/lib/dictation/final-post';
 import { normalizeLevel, smoothLevel } from '@/lib/dictation/level';
 import { createPauseDetector, type PauseDetector } from '@/lib/dictation/pauses';
 import { recordingLimitMs } from '@/lib/dictation/recording-limit';
-import type { RecordingSource } from '@/lib/recordings/config';
+import { readDurationMs, UPLOAD_LIMITS, uploadRefusal, type UploadRefusal } from '@/lib/dictation/upload';
+import { recordingExtension, type RecordingSource } from '@/lib/recordings/config';
 
 export type DictationState = 'idle' | 'recording' | 'transcribing' | 'failed';
 
@@ -49,6 +51,15 @@ export interface UseDictation {
   retry(): void;
   /** Drops a recording kept after a failed post, so a new one can start. */
   dismiss(): void;
+  /**
+   * Transcribes an audio file like a finished recording (source 'upload').
+   * Resolves once the post has started (state transcribing) or the file was
+   * ignored (another dictation runs) with null, or with the message naming
+   * the limit when uploadRefusal refuses it. The refusal is returned rather
+   * than set as `error`: the same refusal twice would leave `error` unchanged,
+   * and the caller would not show it again.
+   */
+  upload(file: File): Promise<string | null>;
   supported: boolean;
 }
 
@@ -101,10 +112,22 @@ function recorderOptions(format: Format): MediaRecorderOptions {
 
 const noSubscription = () => () => {};
 
+function refusalMessage(refusal: UploadRefusal, dict: Dictionary['dictation']): string {
+  switch (refusal) {
+    case 'too-long':
+      return dict.uploadTooLong(UPLOAD_LIMITS.minutes);
+    case 'too-large':
+      return dict.uploadTooLarge(UPLOAD_LIMITS.megabytes);
+    case 'bad-type':
+      return dict.uploadBadType(UPLOAD_LIMITS.extensions);
+  }
+}
+
 /**
- * The hook instance that is recording (or asking for the microphone), across
- * every dictated field on the page. One recording at a time: another field's
- * start() is a no-op until this one has released the microphone.
+ * The hook instance that is recording (or asking for the microphone, or
+ * reading a picked file's length), across every dictated field on the page.
+ * One recording at a time: another field's start() or upload() is a no-op
+ * until this one has released it.
  */
 let activeOwner: object | null = null;
 
@@ -297,7 +320,7 @@ export function useDictation({ preview, onFinal, onLevel, recording }: UseDictat
    * far) and once more with it when the route answers that it keeps none.
    */
   const sendFinal = useCallback(async (pending: PendingRecording, retrying: boolean) => {
-    const { blob, ext } = pending;
+    const { blob, ext, source } = pending;
     setError(null);
     // A recording the route would refuse every time (413 over the limit, an
     // empty one Scribe cannot read) is not kept for a retry that cannot work:
@@ -326,7 +349,7 @@ export function useDictation({ preview, onFinal, onLevel, recording }: UseDictat
           id: pending.id,
           ...recordingRef.current,
           source: pending.source,
-          file: withFile ? { blob, name: `recording.${ext}` } : undefined,
+          file: withFile ? { blob, name: `${source === 'upload' ? 'upload' : 'recording'}.${ext}` } : undefined,
         }),
         'final',
       );
@@ -639,6 +662,33 @@ export function useDictation({ preview, onFinal, onLevel, recording }: UseDictat
     void sendFinal(pending, true);
   }, [sendFinal]);
 
+  const upload = useCallback(
+    async (file: File): Promise<string | null> => {
+      // The same guards as start(): one dictation or upload at a time per page.
+      if (startingRef.current || sendingRef.current || sessionRef.current || pendingRef.current) return null;
+      if (activeOwner !== null && activeOwner !== ownerRef.current) return null;
+      setError(null);
+      // The name and size first: a file refused by them is not read at all.
+      const quick = uploadRefusal(file, null);
+      const ext = recordingExtension(file.name);
+      if (quick || !ext) return refusalMessage(quick ?? 'bad-type', dRef.current.dictation);
+      // Held while the length is read, so no recording starts meanwhile.
+      activeOwner = ownerRef.current;
+      startingRef.current = true;
+      const refusal = uploadRefusal(file, await readDurationMs(file));
+      startingRef.current = false;
+      releaseOwner();
+      if (!mountedRef.current) return null;
+      if (refusal) return refusalMessage(refusal, dRef.current.dictation);
+      generationRef.current += 1;
+      chunkTextsRef.current = [];
+      setPreviewText('');
+      void sendFinal({ blob: file, ext, id: crypto.randomUUID(), source: 'upload' }, false);
+      return null;
+    },
+    [releaseOwner, sendFinal],
+  );
+
   const dismiss = useCallback(() => {
     if (!pendingRef.current || sendingRef.current) return;
     pendingRef.current = null;
@@ -663,5 +713,5 @@ export function useDictation({ preview, onFinal, onLevel, recording }: UseDictat
     };
   }, [release]);
 
-  return { state, elapsedMs, previewText, error, start, stop, retry, dismiss, supported };
+  return { state, elapsedMs, previewText, error, start, stop, retry, dismiss, upload, supported };
 }

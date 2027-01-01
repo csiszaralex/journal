@@ -28,13 +28,20 @@ export interface UseDictationFieldOptions {
 
 export interface DictationControls {
   state: DictationState;
-  /** Between the tap on the mic and the recording (session check, microphone prompt). */
+  /**
+   * Between the tap on the mic and the recording (session check, microphone
+   * prompt), or between picking a file and its post (reading its length).
+   */
   starting: boolean;
+  /** `starting` because of a picked file, not the mic. */
+  uploading: boolean;
   elapsedMs: number;
   onStart(): void;
   onStop(): void;
   onRetry(): void;
   onDismiss(): void;
+  /** Transcribes a picked audio file into the field, like a dictation. */
+  onUpload(file: File): void;
   /**
    * Listens to the smoothed input level (0..1, about every 50 ms while
    * recording, then a final 0). Outside React state so a level update does not
@@ -46,7 +53,7 @@ export interface DictationControls {
 export interface UseDictationField {
   /** The server has a key and the browser can record; otherwise the field is a plain one. */
   available: boolean;
-  /** Read-only from the tap on the mic until the final text is in (or the post fails). */
+  /** Read-only from the tap on the mic (or the file pick) until the final text is in (or the post fails). */
   locked: boolean;
   /** What the field shows while locked; null when it shows its plain value. */
   display: PreviewParts | null;
@@ -80,7 +87,7 @@ export function useDictationField({
   });
 
   /**
-   * The selection when the mic (or retry) was tapped. The field is read-only
+   * The selection when the mic (or retry) was tapped or a file was picked. The field is read-only
    * from then on, but a read-only field still lets the caret be moved by a
    * click, so the live selection is not where the text goes.
    */
@@ -154,7 +161,7 @@ export function useDictationField({
     for (const listener of levelListeners.current) listener(level);
   }, []);
 
-  const { state, elapsedMs, previewText, error, start, stop, retry, dismiss, supported } = useDictation({
+  const { state, elapsedMs, previewText, error, start, stop, retry, dismiss, upload, supported } = useDictation({
     preview,
     onFinal,
     onLevel,
@@ -176,6 +183,27 @@ export function useDictationField({
     void start().finally(() => setStarting(false));
   }, [captureSelection, start]);
 
+  const [uploading, setUploading] = useState(false);
+
+  const onUpload = useCallback(
+    (file: File) => {
+      captureSelection();
+      setStarting(true);
+      setUploading(true);
+      // upload() resolves once the post runs (transcribing) or the file was refused.
+      void upload(file)
+        .then((refusal) => {
+          // Shown where the dictation errors are (the error toast above).
+          if (refusal) toast.error(refusal);
+        })
+        .finally(() => {
+          setStarting(false);
+          setUploading(false);
+        });
+    },
+    [captureSelection, upload],
+  );
+
   const onRetry = useCallback(() => {
     // The field was editable while the post had failed: the text goes where the caret is now.
     captureSelection();
@@ -192,7 +220,18 @@ export function useDictationField({
     locked,
     display,
     previewText,
-    controls: { state, starting, elapsedMs, onStart, onStop: stop, onRetry, onDismiss: dismiss, subscribeLevel },
+    controls: {
+      state,
+      starting,
+      uploading,
+      elapsedMs,
+      onStart,
+      onStop: stop,
+      onRetry,
+      onDismiss: dismiss,
+      onUpload,
+      subscribeLevel,
+    },
     onFocus,
   };
 }

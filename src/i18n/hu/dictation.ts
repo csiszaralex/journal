@@ -14,4 +14,8 @@ export const dictation: Dictation = {
   truncated: 'A szöveg nem fért el teljesen a mezőben.',
   signInAgain: 'Lejárt a munkamenet. Jelentkezz be újra.',
   uncorrected: 'Javítás nélkül.',
+  upload: 'Hangfájl feltöltése',
+  uploadTooLong: (minutes: number) => `Legfeljebb ${minutes} perces hangfájl tölthető fel.`,
+  uploadTooLarge: (megabytes: number) => `Legfeljebb ${megabytes} MB méretű hangfájl tölthető fel.`,
+  uploadBadType: (extensions: string) => `Ez a fájltípus nem tölthető fel. Elfogadott kiterjesztések: ${extensions}.`,
 };

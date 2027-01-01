@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { LoaderIcon, Mic, RotateCcw, Square, X } from 'lucide-react';
+import { LoaderIcon, Mic, RotateCcw, Square, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useI18n } from '@/i18n/provider';
 import { cn } from '@/lib/utils';
@@ -122,27 +122,31 @@ function Waveform({ subscribe }: { subscribe: DictationControls['subscribeLevel'
 }
 
 /**
- * The in-field dictation controls. Idle: the mic alone, in the field's bottom
- * right corner. Recording: a strip along the whole bottom (h-16, see
+ * The in-field dictation controls. Idle: the audio upload and the mic, in the
+ * field's bottom right corner. Recording: a strip along the whole bottom (h-16, see
  * STRIP_PAD) with the waveform filling it and, in a column at its right end,
  * the elapsed time over the stop button. Transcribing: nothing here; the
  * field shows a spinner over itself. Failed: retry and discard in a pill next
  * to the (disabled) mic, with its own background because it floats over the
  * field's text. Starting (the session check and the microphone prompt): the
- * mic is disabled and spins. Only presents useDictationField's controls; the field owns the
+ * mic is disabled and spins; after a file pick (its length is read) the upload
+ * button spins instead. Only presents useDictationField's controls; the field owns the
  * logic and the preview, and places this (see showsStrip).
  */
 export function DictationButton({
   state,
   starting,
+  uploading,
   elapsedMs,
   onStart,
   onStop,
   onRetry,
   onDismiss,
+  onUpload,
   subscribeLevel,
 }: DictationControls) {
   const d = useI18n();
+  const fileRef = useRef<HTMLInputElement>(null);
   if (state === 'transcribing') return null;
 
   if (state === 'recording') {
@@ -204,6 +208,37 @@ export function DictationButton({
           </Button>
         </>
       )}
+      {!failed && (
+        <>
+          <input
+            ref={fileRef}
+            type='file'
+            accept='audio/*'
+            tabIndex={-1}
+            aria-hidden='true'
+            className='hidden'
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              // Reset, so picking the same file again fires onChange again.
+              e.target.value = '';
+              if (file) onUpload(file);
+            }}
+          />
+          {/* In the Tab order, unlike the mic: no key stands in for it. */}
+          <Button
+            type='button'
+            variant='ghost'
+            size='icon-sm'
+            onClick={() => fileRef.current?.click()}
+            disabled={starting}
+            title={d.dictation.upload}
+            aria-label={d.dictation.upload}
+            className='touch-target rounded-full text-muted-foreground'
+          >
+            {uploading ? <LoaderIcon aria-hidden='true' className='size-4 animate-spin' /> : <Upload className='size-4' />}
+          </Button>
+        </>
+      )}
       <Button
         type='button'
         tabIndex={-1}
@@ -216,7 +251,7 @@ export function DictationButton({
         aria-pressed={false}
         className='touch-target rounded-full text-muted-foreground'
       >
-        {starting ? <LoaderIcon aria-hidden='true' className='size-4 animate-spin' /> : <Mic className='size-4' />}
+        {starting && !uploading ? <LoaderIcon aria-hidden='true' className='size-4 animate-spin' /> : <Mic className='size-4' />}
       </Button>
     </div>
   );

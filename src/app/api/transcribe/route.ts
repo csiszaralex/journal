@@ -8,7 +8,7 @@ import { withSession } from '@/lib/api-route';
 import { isISODay } from '@/lib/date';
 import { DICTATION_LANGUAGE, MAX_UPLOAD_BYTES } from '@/lib/dictation/config';
 import { limitDictation } from '@/lib/rate-limit';
-import { RECORDING_EXTENSIONS, RECORDING_FIELD_MAX_LENGTH, RECORDING_SOURCES } from '@/lib/recordings/config';
+import { RECORDING_FIELD_MAX_LENGTH, RECORDING_SOURCES, recordingExtension } from '@/lib/recordings/config';
 import { AUDIO_DIR, writeAudio } from '@/lib/recordings/store';
 import { transcribeRecording } from '@/lib/recordings/transcribe-recording';
 import { NextResponse } from 'next/server';
@@ -28,15 +28,6 @@ const finalFieldsSchema = z.object({
   field: z.string().min(1).max(RECORDING_FIELD_MAX_LENGTH),
   source: z.enum(RECORDING_SOURCES),
 });
-
-/** The stored extension: the uploaded file name's, lower-cased, if it is one
- *  of RECORDING_EXTENSIONS; otherwise null. */
-function extensionOf(name: string): (typeof RECORDING_EXTENSIONS)[number] | null {
-  const dot = name.lastIndexOf('.');
-  if (dot < 0) return null;
-  const ext = name.slice(dot + 1).toLowerCase();
-  return RECORDING_EXTENSIONS.find((e) => e === ext) ?? null;
-}
 
 /** A failed transcription's answer: the status and message each reason has
  *  always had, plus `extra` in the body. */
@@ -109,7 +100,7 @@ export const POST = withSession(
     // purgeRecordings removes).
     if (!getRecording(recordingId) && file) {
       if (file.size > MAX_UPLOAD_BYTES) return tooLarge();
-      const ext = extensionOf(file.name);
+      const ext = recordingExtension(file.name);
       if (!ext) return invalid();
       writeAudio(AUDIO_DIR, recordingId, ext, new Uint8Array(await file.arrayBuffer()));
       insertRecording({

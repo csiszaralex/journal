@@ -12,6 +12,14 @@ export const RECORDING_RETENTION_DAYS = 30;
 export const RECORDING_EXTENSIONS = ['webm', 'mp4', 'm4a', 'ogg', 'mp3', 'wav', 'aac', 'flac'] as const;
 export type RecordingExt = (typeof RECORDING_EXTENSIONS)[number];
 
+/** A file name's extension, lower-cased, if it is one of RECORDING_EXTENSIONS; otherwise null. */
+export function recordingExtension(name: string): RecordingExt | null {
+  const dot = name.lastIndexOf('.');
+  if (dot < 0) return null;
+  const ext = name.slice(dot + 1).toLowerCase();
+  return RECORDING_EXTENSIONS.find((e) => e === ext) ?? null;
+}
+
 /** Where the audio came from: dictated in the app or an uploaded file. */
 export const RECORDING_SOURCES = ['dictation', 'upload'] as const;
 export type RecordingSource = (typeof RECORDING_SOURCES)[number];
