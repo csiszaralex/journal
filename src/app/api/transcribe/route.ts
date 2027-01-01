@@ -9,7 +9,7 @@ import { isISODay } from '@/lib/date';
 import { DICTATION_LANGUAGE, MAX_UPLOAD_BYTES } from '@/lib/dictation/config';
 import { limitDictation } from '@/lib/rate-limit';
 import { RECORDING_FIELD_MAX_LENGTH, RECORDING_SOURCES, recordingExtension } from '@/lib/recordings/config';
-import { AUDIO_DIR, writeAudio } from '@/lib/recordings/store';
+import { audioExists, AUDIO_DIR, writeAudio } from '@/lib/recordings/store';
 import { transcribeFailureMessage } from '@/lib/recordings/transcribe-failure';
 import { transcribeRecording } from '@/lib/recordings/transcribe-recording';
 import { NextResponse } from 'next/server';
@@ -90,17 +90,27 @@ export const POST = withSession(
     if (file !== null && !(file instanceof File)) return invalid();
     const { recordingId, journalDate, field, source } = fields.data;
 
+    // A row that already has its transcript answers with it, as a fresh
+    // success would: a retry after a lost answer inserts the same text the row
+    // keeps, and Scribe and Claude are not paid for twice.
+    const rec = getRecording(recordingId);
+    if (rec && rec.transcript !== null) {
+      return NextResponse.json({ text: rec.transcript, corrected: rec.corrected, recordingId });
+    }
+
     // The audio is kept before it is sent anywhere, so a failed transcription
-    // can be retried from it. A row that already exists keeps its file: a
-    // file in this body is then ignored. The file is written before the row,
-    // since a row without a file is worse than a file without a row (which
+    // can be retried from it. A row whose file is there keeps it: a file in
+    // this body is then ignored. A row whose file is gone takes the one in
+    // this body, under the row's extension only, since the row's ext names
+    // the file. For a new id the file is written before the row, since a row
+    // without a file is worse than a file without a row (which
     // purgeRecordings removes).
-    if (!getRecording(recordingId) && file) {
+    if (file && (!rec || !audioExists(AUDIO_DIR, rec.id, rec.ext))) {
       if (file.size > MAX_UPLOAD_BYTES) return tooLarge();
       const ext = recordingExtension(file.name);
-      if (!ext) return invalid();
+      if (!ext || (rec && ext !== rec.ext)) return invalid();
       writeAudio(AUDIO_DIR, recordingId, ext, new Uint8Array(await file.arrayBuffer()));
-      insertRecording({
+      if (!rec) insertRecording({
         id: recordingId,
         created_at: Date.now(),
         journal_date: journalDate,

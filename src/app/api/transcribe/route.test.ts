@@ -346,20 +346,57 @@ describe('POST /api/transcribe, the kept recording', () => {
     expect(new Uint8Array(await sent.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3, 4]));
   });
 
-  it('the same post again: one row and one file, Scribe gets the stored file, the first transcript stays', async () => {
-    setBooleanSetting(DICTATION_CORRECTION, false);
-    transcribe.mockResolvedValueOnce({ ok: true, text: 'first', audioMs: null });
+  it('the same post again after a transcript: returns the stored text without calling Scribe or Claude', async () => {
+    transcribe.mockResolvedValueOnce({ ok: true, text: 'raw', audioMs: null });
+    create.mockResolvedValueOnce(jsonAnswer({ text: 'first' }));
     await upload({ recordingId: ID, file: bytes() });
-    transcribe.mockResolvedValueOnce({ ok: true, text: 'second', audioMs: null });
     const res = await upload({ recordingId: ID, file: new Blob([new Uint8Array([9, 9])]), name: 'other.ogg' });
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ text: 'second', corrected: false, recordingId: ID });
+    expect(await res.json()).toEqual({ text: 'first', corrected: true, recordingId: ID });
+    expect(transcribe).toHaveBeenCalledTimes(1);
+    expect(create).toHaveBeenCalledTimes(1);
     expect(rows()).toHaveLength(1);
     expect(rows()[0]).toMatchObject({ ext: 'webm', bytes: 4, transcript: 'first' });
     expect(files()).toEqual([`${ID}.webm`]);
+  });
+
+  it('an existing id with its file and no transcript: a file in the body is ignored, Scribe gets the stored one', async () => {
+    setBooleanSetting(DICTATION_CORRECTION, false);
+    transcribe.mockResolvedValueOnce({ ok: false, reason: 'failed', status: 500 });
+    await upload({ recordingId: ID, file: bytes() });
+    transcribe.mockResolvedValueOnce({ ok: true, text: 'raw', audioMs: null });
+    const res = await upload({ recordingId: ID, file: new Blob([new Uint8Array([9, 9])]), name: 'other.ogg' });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ text: 'raw', corrected: false, recordingId: ID });
+    expect(files()).toEqual([`${ID}.webm`]);
     const sent: Blob = transcribe.mock.calls[1][0];
     expect(new Uint8Array(await sent.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3, 4]));
-    expect(transcribe.mock.calls[1][1]).toBe(`${ID}.webm`);
+  });
+
+  it('row exists, file gone, post with file: writes the file and transcribes', async () => {
+    setBooleanSetting(DICTATION_CORRECTION, false);
+    transcribe.mockResolvedValueOnce({ ok: false, reason: 'failed', status: 500 });
+    await upload({ recordingId: ID, file: bytes() });
+    rmSync(join(AUDIO_DIR, `${ID}.webm`));
+    transcribe.mockResolvedValueOnce({ ok: true, text: 'raw', audioMs: null });
+    const res = await upload({ recordingId: ID, file: new Blob([new Uint8Array([5, 6])]) });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ text: 'raw', corrected: false, recordingId: ID });
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0].transcript).toBe('raw');
+    expect(files()).toEqual([`${ID}.webm`]);
+    const sent: Blob = transcribe.mock.calls[1][0];
+    expect(new Uint8Array(await sent.arrayBuffer())).toEqual(new Uint8Array([5, 6]));
+  });
+
+  it('row exists, file gone, post with a file of another extension: 400 with nothing written', async () => {
+    transcribe.mockResolvedValueOnce({ ok: false, reason: 'failed', status: 500 });
+    await upload({ recordingId: ID, file: bytes() });
+    rmSync(join(AUDIO_DIR, `${ID}.webm`));
+    const res = await upload({ recordingId: ID, file: bytes(), name: 'other.ogg' });
+    expect(res.status).toBe(400);
+    expect(files()).toEqual([]);
+    expect(transcribe).toHaveBeenCalledTimes(1);
   });
 
   it('an existing id with no file: transcribes the stored file', async () => {
