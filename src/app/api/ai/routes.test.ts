@@ -156,6 +156,7 @@ describe.each(routes)('POST /api/ai/$name', (r) => {
     ['the text is not JSON', { content: [{ type: 'text', text: 'no' }], stop_reason: 'end_turn' }, 'validation_failed'],
     ['the model declines', { content: [], stop_reason: 'refusal', stop_details: { category: 'general_harms' } }, 'refused'],
     ['max_tokens cuts the answer off', { content: [{ type: 'text', text: '{"a' }], stop_reason: 'max_tokens' }, 'truncated'],
+    ['the reply breaks the schema', { content: [{ type: 'text', text: '{"a' }], stop_reason: 'schema_enforcement_failed' }, 'schema_failed'],
   ])('answers 502 when %s', async (_, reply, error) => {
     create.mockResolvedValue({ ...reply, usage: { input_tokens: 1, output_tokens: 1 } });
     const res = await post(r.handler, r.body);

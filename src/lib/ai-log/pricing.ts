@@ -11,6 +11,8 @@ import type { AiUsage } from '@/lib/ai/ask';
 export const CLAUDE_PRICES: Record<string, { input: number; output: number; cacheRead: number; cacheWrite: number }> = {
   // Source: Anthropic model docs as of 2026-12-13.
   'claude-opus-5-5': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
+  // Source: Anthropic model docs as of 2026-12-10 (same prices as Opus 5.5).
+  'claude-opus-5-6': { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 },
   // Source: the published prices on 2026-12-11 (from scripts/ai-compare).
   'claude-sonnet-4-6': { input: 3, output: 15, cacheRead: 0.3, cacheWrite: 3.75 },
   'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 },

@@ -1,0 +1,2823 @@
+{
+  "judge": "sonnet-4.6",
+  "model": "claude-sonnet-4-6",
+  "startedAt": "2026-12-11T20:21:26.081Z",
+  "records": [
+    {
+      "fixture": "q1-plain",
+      "sets": [
+        {
+          "label": "S1",
+          "config": "sonnet-5.5-medium",
+          "repeat": 1,
+          "questions": [
+            "Hogy áll most a negyedéves riport összefoglalója, és mi maradt még hátra a pénteki határidőig?",
+            "Mi lett a végén a szombati ebéddel Julival, és hogyan tervezed összehozni a riporttal?",
+            "Hogyan folytatódott a Mester és Margarita újraolvasása, és mi fogott meg benne most, amit korábban nem vettél észre?"
+          ]
+        },
+        {
+          "label": "S2",
+          "config": "sonnet-4.6-json",
+          "repeat": 1,
+          "questions": [
+            "Végül megírta az összefoglalót a riporthoz, és sikerül pénteki határidőre teljesíteni?",
+            "Sikerül ráérned szombatra Juliék ebédjére, vagy még mindig bizonytalanabb a helyzet a riport miatt?",
+            "Hol tartasz a Mester és Margaritában, és ma este folytatod?"
+          ]
+        },
+        {
+          "label": "S3",
+          "config": "sonnet-4.6-tool",
+          "repeat": 2,
+          "questions": [
+            "Mi lett végül a riport összefoglalójával – sikerült ma befejezni pénteki határidő előtt?",
+            "Hogy állsz a szombati Juli-ebéddel – ráérsz, vagy még mindig ott van a riport árnyéka?",
+            "Hol tartasz a Mester és Margaritában, és mi fogott meg benne az első pár oldal után?"
+          ]
+        },
+        {
+          "label": "S4",
+          "config": "opus-5.5",
+          "repeat": 1,
+          "questions": [
+            "Hogyan haladtál ma a riport összefoglalójával, és mi maradt még belőle a pénteki határidőig?",
+            "Mire jutottál a szombati ebéddel kapcsolatban Julival és anyukáddal, most hogy a riport a végéhez közeledik?",
+            "Hol tartasz most a Mester és Margaritában, és mi ragadott meg benne ezúttal másképp, mint először?"
+          ]
+        },
+        {
+          "label": "S5",
+          "config": "sonnet-5.5-medium",
+          "repeat": 2,
+          "questions": [
+            "Mi lett a negyedéves riport összefoglalójával, és mennyire áll közel a pénteki határidőhöz?",
+            "Hogyan alakul a szombati ebéd Julival, és mit gondolsz, hogyan fér majd bele a riport mellett?",
+            "Meddig jutottál ma a Mester és Margaritával, és mi ragadott meg benne az újraolvasásnál?"
+          ]
+        },
+        {
+          "label": "S6",
+          "config": "opus-5.5",
+          "repeat": 2,
+          "questions": [
+            "Hol tart most a negyedéves riport összefoglalója, és mennyire érzed reálisnak, hogy Bence péntekig tartott határideje meglesz?",
+            "Hogyan alakul a szombati ebéd anyáéknál Julival, és mit döntöttél arról, hogy a riport mellett oda tudsz-e menni?",
+            "Mi ragadott meg eddig a Mester és Margarita újraolvasásában, amit az első olvasáskor talán másképp láttál?"
+          ]
+        },
+        {
+          "label": "S7",
+          "config": "app",
+          "repeat": 2,
+          "questions": [
+            "Mi lett ma a negyedéves riport összefoglalójával, ami tegnap még hiányzott?",
+            "Mi alakult a szombati ebéd körül, amit anyukád szervez Juli hazajövetelére?",
+            "Hol tartasz most a Mester és Margaritában, és mi ragadott meg belőle újraolvasva?"
+          ]
+        },
+        {
+          "label": "S8",
+          "config": "sonnet-5.5-low",
+          "repeat": 1,
+          "questions": [
+            "Hogy áll most a negyedéves riport összefoglalója, és mennyire reális még a pénteki határidő?",
+            "Mi lett a végén a szombati ebéddel Julival, tudsz majd rá időt szakítani a riport mellett?",
+            "Mi van a futással a tegnapi 31 perces idő után, és hogyan alakultak az esti olvasások a Mester és Margaritával?"
+          ]
+        },
+        {
+          "label": "S9",
+          "config": "sonnet-4.6-json",
+          "repeat": 2,
+          "questions": [
+            "Végül meglesz a riport összefoglalója péntekig, vagy már csúszik a határidő?",
+            "Sikerült megerősíteni Anyánál, hogy ott leszel szombaton az ebéden Julival?",
+            "Hol tartasz a Mesterben és Margaritában, és milyen érzés újraolvasni?"
+          ]
+        },
+        {
+          "label": "S10",
+          "config": "sonnet-5.5-low",
+          "repeat": 2,
+          "questions": [
+            "Mi lett a negyedéves riport összefoglalójával, és mennyire áll közelebb a pénteki határidőhöz?",
+            "Hogyan alakult a szombati ebéd terve Julival és a családdal, és mit gondolsz most arról, hogy lesz-e rá időd?",
+            "Meddig jutottál ma este A Mester és Margaritával, és mi ragadott meg benne az újraolvasásnál?"
+          ]
+        },
+        {
+          "label": "S11",
+          "config": "app",
+          "repeat": 1,
+          "questions": [
+            "Hol tart most a negyedéves riport összefoglalója, ami tegnap még hiányzott?",
+            "Mit gondolsz most arról, hogyan fér bele a szombati családi ebéd Julival a riport mellé?",
+            "Mi ragadott meg eddig a Mester és Margarita újraolvasásában, ami elsőre talán elkerülte a figyelmedet?"
+          ]
+        },
+        {
+          "label": "S12",
+          "config": "sonnet-4.6-tool",
+          "repeat": 1,
+          "questions": [
+            "Végül elkészült a riport összefoglalója péntekre, vagy még mindig csúszik?",
+            "Sikerült összeegyeztetni a szombati ebédet Juliékkal a munkával, vagy valamelyiket fel kellett áldozni?",
+            "Hol tartasz a Mester és Margaritában, és mit hoz fel benned az újraolvasás?"
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 2461,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "output_tokens": 522,
+        "thinking_tokens": null
+      },
+      "costUsd": 0.015213,
+      "ms": 10866,
+      "ratings": [
+        {
+          "specific": 5,
+          "open": 3,
+          "focused": 2,
+          "language": 4,
+          "helpful": 3,
+          "note": "Each question doubles up two separate threads, scoring low on focus."
+        },
+        {
+          "specific": 4,
+          "open": 2,
+          "focused": 3,
+          "language": 4,
+          "helpful": 2,
+          "note": "Most questions can be answered with yes/no or a single word."
+        },
+        {
+          "specific": 4,
+          "open": 2,
+          "focused": 3,
+          "language": 4,
+          "helpful": 2,
+          "note": "Questions are mostly closed and invite yes/no answers."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 3,
+          "language": 4,
+          "helpful": 4,
+          "note": "First and third questions each smuggle in a second sub-question."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 3,
+          "language": 4,
+          "helpful": 3,
+          "note": "First question is awkwardly phrased and some questions lean toward closed answers."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 3,
+          "language": 4,
+          "helpful": 4,
+          "note": "Second question bundles decision and logistics into one sentence."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 4,
+          "language": 4,
+          "helpful": 4,
+          "note": "Third question is slightly open but could push for more specific reflection."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 2,
+          "language": 4,
+          "helpful": 3,
+          "note": "Last question mashes two separate topics into one, badly hurting focus."
+        },
+        {
+          "specific": 4,
+          "open": 2,
+          "focused": 4,
+          "language": 4,
+          "helpful": 2,
+          "note": "All three questions can effectively be answered with yes or no."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 3,
+          "language": 4,
+          "helpful": 3,
+          "note": "First and second questions each contain a redundant double structure."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 4,
+          "language": 4,
+          "helpful": 5,
+          "note": "Solid set with no major flaw; minor point: second question is slightly compound."
+        },
+        {
+          "specific": 4,
+          "open": 2,
+          "focused": 4,
+          "language": 4,
+          "helpful": 2,
+          "note": "All questions are essentially closed and invite one-word or yes/no answers."
+        }
+      ]
+    },
+    {
+      "fixture": "q2-draft",
+      "sets": [
+        {
+          "label": "S1",
+          "config": "sonnet-4.6-json",
+          "repeat": 2,
+          "questions": [
+            "Hogy sikerült végül megírni a hiányzó összefoglalót – mennyire vagy elégedett azzal, ahogy a riport összeállt?",
+            "Sikerült megerősíteni, hogy ott leszel Juliék szombati ebédjén, most hogy leadtad a riportot?",
+            "A fejfájás mellé hogyan alakult a délutánod – belefértél még a Mester és Margarita olvasásába?"
+          ]
+        },
+        {
+          "label": "S2",
+          "config": "sonnet-4.6-tool",
+          "repeat": 2,
+          "questions": [
+            "Mi lett a szombati ebéddel Julinál – végül sikerült ráérned a riport után?",
+            "Hogyan alakult az összefoglaló megírása, amit tegnap még kihagytál a riportból?",
+            "Hol tartasz most a Mester és Margaritával, és mi fogott meg benne leginkább az újraolvasás elején?"
+          ]
+        },
+        {
+          "label": "S3",
+          "config": "opus-5.5",
+          "repeat": 1,
+          "questions": [
+            "Most, hogy leadtad a riportot, hogyan alakulnak a szombati tervek az anyukád ebédjével és Juli hazajövetelével?",
+            "Mi lett ma a futással a tegnapi 31 perces csúcsod után, és mit hozott ehhez képest a mai nap?",
+            "Hol tartasz most a Mester és Margaritában, és milyen érzés újra belemerülni?"
+          ]
+        },
+        {
+          "label": "S4",
+          "config": "opus-5.5",
+          "repeat": 2,
+          "questions": [
+            "Most, hogy a riport leadva, mi a terved a szombati ebéddel, amit anyád szervez Juli hazajövetelére?",
+            "Hogyan illeszkedett ma a futás a napodba a tegnapi 31 perces csúcs után, és mit szeretnél kihozni belőle a héten?",
+            "Hol tartasz most a Mester és Margaritában, és mi ragadt meg benned eddig az újraolvasás során?"
+          ]
+        },
+        {
+          "label": "S5",
+          "config": "sonnet-5.5-medium",
+          "repeat": 2,
+          "questions": [
+            "Hogyan alakult a szombati ebéd Julival, és mi lett végül azzal, hogy ráérsz-e a riport mellett?",
+            "Hogy haladsz a Mester és Margaritával, és mennyire jutott időd az olvasásra a riport lezárása után?",
+            "Mi változott a futásaidban a tegnapi 31 perces 5 kilométer óta, jutott ma vagy a héten újabb alkalom?"
+          ]
+        },
+        {
+          "label": "S6",
+          "config": "sonnet-4.6-json",
+          "repeat": 1,
+          "questions": [
+            "Hogyan sült el a szombati ebéd Julival – sikerült végül ráérned a riport után?",
+            "A fejfájás befolyásolta a Mester és Margarita olvasását, vagy este már jobban voltál?",
+            "Most hogy leadtad a riportot, maradt valami lezáratlan Bencéékkel, vagy tényleg teljesen le van zárva a negyedév?"
+          ]
+        },
+        {
+          "label": "S7",
+          "config": "sonnet-5.5-medium",
+          "repeat": 1,
+          "questions": [
+            "Hogy alakult végül a szombati ebéd Julival és a családdal, és mennyire befolyásolta a döntésedet, hogy a riport még nyitva volt?",
+            "Mi történt a futással, amit hétfőn az eső miatt kihagytál, és tegnap a 31 perces idő után hogyan tervezed a következő edzéseket?",
+            "Hol tartasz most a Mester és Margaritával, és mennyire jutott időd az olvasásra a riport körüli hajrában?"
+          ]
+        },
+        {
+          "label": "S8",
+          "config": "sonnet-4.6-tool",
+          "repeat": 1,
+          "questions": [
+            "Hogyan sikerült megírni az összefoglalót, és mi volt a legnehezebbje?",
+            "Mi lett a szombati ebéddel Julival – sikerült megerősíteni Anyánál, hogy ott leszel?",
+            "Mire jutottál ma este a Mester és Margaritával, vagy a fejfájás miatt elmaradt az olvasás?"
+          ]
+        },
+        {
+          "label": "S9",
+          "config": "app",
+          "repeat": 1,
+          "questions": [
+            "Most, hogy leadtad a riportot, hogyan alakulnak a terveid a szombati ebédre, amikor Juli hazajön Bécsből?",
+            "Mit tervezel a következő futásodra a tegnapi 31 perces 5 kilométer után?",
+            "Mi ragadt meg benned eddig a Mester és Margarita újraolvasása közben?"
+          ]
+        },
+        {
+          "label": "S10",
+          "config": "sonnet-5.5-low",
+          "repeat": 1,
+          "questions": [
+            "Hogy alakult a szombati ebéd Julival és a családdal, sikerült végül beleférnie a tervedbe a riport mellett?",
+            "Mi történt az elmúlt napokban az esti futásokkal és a nyújtással, hogyan illeszkedik most a mozgás a napjaidba a 31 perces 5 km után?",
+            "Meddig jutottál a Mester és Margaritával, és mikor jut rá időd mostanában olvasni?"
+          ]
+        },
+        {
+          "label": "S11",
+          "config": "app",
+          "repeat": 2,
+          "questions": [
+            "Most, hogy a riport leadva, hogyan alakulnak a terveid a szombati ebédre, amire Juli hazajön Bécsből?",
+            "Mit terveztél a futással a tegnapi 31 perces, ősz óta legjobb 5 kilométered után?",
+            "Mi ragadott meg eddig a Mester és Margarita újraolvasásában?"
+          ]
+        },
+        {
+          "label": "S12",
+          "config": "sonnet-5.5-low",
+          "repeat": 2,
+          "questions": [
+            "Mi lett a szombati ebéddel, amit Juli hazajövetele miatt szerveznek, és hogyan döntöttél, hogy ráérsz-e?",
+            "Hogyan alakult ma a futás vagy mozgás, miután tegnap 31 perc alatt lefutottad az 5 kilométert?",
+            "Hol tartasz ma este a Mester és Margaritával, és mennyire jutott rá idő a nap végén?"
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 2531,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "output_tokens": 644,
+        "thinking_tokens": null
+      },
+      "costUsd": 0.017253,
+      "ms": 12728,
+      "ratings": [
+        {
+          "specific": 5,
+          "open": 3,
+          "focused": 3,
+          "language": 4,
+          "helpful": 3,
+          "note": "The first question fuses two things (writing the summary and satisfaction with the report), and the second can be answered with a simple yes/no."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 3,
+          "language": 5,
+          "helpful": 4,
+          "note": "The third question asks two things in one sentence (where are you in the book and what caught you)."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 2,
+          "language": 5,
+          "helpful": 3,
+          "note": "Multiple questions are double-barrelled, and the second question asks about today's run when the draft doesn't mention running."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 2,
+          "language": 5,
+          "helpful": 3,
+          "note": "The second question is clearly double-barrelled, asking both how running fit into the day and what the weekly plan is."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 2,
+          "language": 5,
+          "helpful": 3,
+          "note": "All three questions are double-barrelled, each asking two things at once."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 4,
+          "language": 5,
+          "helpful": 4,
+          "note": "The second question can be answered with a simple yes/no ('or were you better by evening')."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 2,
+          "language": 5,
+          "helpful": 3,
+          "note": "Every question is double-barrelled, cramming two separate topics into each sentence."
+        },
+        {
+          "specific": 5,
+          "open": 3,
+          "focused": 4,
+          "language": 5,
+          "helpful": 4,
+          "note": "The first question is slightly double-barrelled (how did it go + what was hardest), and the third nudges toward a yes/no."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 5,
+          "language": 5,
+          "helpful": 5,
+          "note": "The second question is slightly thin since today's draft mentions no running, making it feel untethered from the day."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 3,
+          "language": 5,
+          "helpful": 3,
+          "note": "The second question bundles running and stretching over multiple days into one broad sweep."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 4,
+          "language": 4,
+          "helpful": 4,
+          "note": "The second question uses past tense ('mit terveztél') oddly, as if the run already happened, which is confusing given today's draft."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 4,
+          "language": 5,
+          "helpful": 4,
+          "note": "The first question is mildly double-barrelled (what happened with the lunch and how did you decide)."
+        }
+      ]
+    },
+    {
+      "fixture": "q3-existing",
+      "sets": [
+        {
+          "label": "S1",
+          "config": "opus-5.5",
+          "repeat": 1,
+          "questions": [
+            "A tegnapi 31 perces, ősz óta legjobb futásod után mi lett ma a mozgással, és hogyan működött újra az előre kikészített ruha trükkje?"
+          ]
+        },
+        {
+          "label": "S2",
+          "config": "sonnet-4.6-json",
+          "repeat": 1,
+          "questions": [
+            "Ma is kimentél futni, vagy megszakadt a tegnapi lendület?"
+          ]
+        },
+        {
+          "label": "S3",
+          "config": "sonnet-5.5-medium",
+          "repeat": 1,
+          "questions": [
+            "Hogy haladsz a Mester és Margaritával, amit tegnap este újrakezdtél, és mi fogott meg benne most másképp?"
+          ]
+        },
+        {
+          "label": "S4",
+          "config": "sonnet-5.5-medium",
+          "repeat": 2,
+          "questions": [
+            "Milyen érzés volt tegnap a Mester és Margarita újraolvasása, és mennyire jutott ma idő arra, hogy folytasd?"
+          ]
+        },
+        {
+          "label": "S5",
+          "config": "opus-5.5",
+          "repeat": 2,
+          "questions": [
+            "Hogyan alakult ma a mozgás a tegnapi 31 perces futás után, és mi segített vagy mi akadályozott abban, hogy folytasd a lendületet?"
+          ]
+        },
+        {
+          "label": "S6",
+          "config": "app",
+          "repeat": 1,
+          "questions": [
+            "Hogyan alakul a futás a tegnapi 31 perces, ősz óta legjobb időd után, mit tervezel a következő alkalomra?"
+          ]
+        },
+        {
+          "label": "S7",
+          "config": "sonnet-4.6-tool",
+          "repeat": 2,
+          "questions": [
+            "Miután tegnap visszavetted a Mestert és Margaritát, mennyire tudtál ma is belemerülni, vagy a riport árnyékában ez háttérbe szorult?"
+          ]
+        },
+        {
+          "label": "S8",
+          "config": "sonnet-5.5-low",
+          "repeat": 2,
+          "questions": [
+            "Milyen érzés volt a Mester és Margaritát újra kézbe venni, és meddig jutottál vele tegnap este óta?"
+          ]
+        },
+        {
+          "label": "S9",
+          "config": "sonnet-5.5-low",
+          "repeat": 1,
+          "questions": [
+            "Milyen érzés volt újra a Mester és Margarita lapjai közé merülni, és mi ragadott meg benne most másképp, mint először?"
+          ]
+        },
+        {
+          "label": "S10",
+          "config": "app",
+          "repeat": 2,
+          "questions": [
+            "Hogyan folytatódott ma a mozgás a tegnapi 31 perces, ősz óta legjobb 5 kilométeres futásod után?"
+          ]
+        },
+        {
+          "label": "S11",
+          "config": "sonnet-4.6-tool",
+          "repeat": 1,
+          "questions": [
+            "Hogyan folytatódott a Mester és Margarita újraolvasása – visszahúzott ma este is a könyv, vagy háttérbe szorult valami más?"
+          ]
+        },
+        {
+          "label": "S12",
+          "config": "sonnet-4.6-json",
+          "repeat": 2,
+          "questions": [
+            "Ma is sikerült futni, vagy valami közbejött a tegnapi 31 perces legjobb időd után?"
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 1718,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "output_tokens": 492,
+        "thinking_tokens": null
+      },
+      "costUsd": 0.012534,
+      "ms": 7972,
+      "ratings": [
+        {
+          "specific": 4,
+          "open": 2,
+          "focused": 1,
+          "language": 3,
+          "helpful": 2,
+          "note": "Two questions fused into one sentence, and the second part can be answered with a word or two."
+        },
+        {
+          "specific": 3,
+          "open": 1,
+          "focused": 2,
+          "language": 4,
+          "helpful": 2,
+          "note": "Can be answered with yes/no, and not truly open-ended."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 1,
+          "language": 4,
+          "helpful": 3,
+          "note": "Two questions joined into one sentence, hurting focus."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 1,
+          "language": 4,
+          "helpful": 3,
+          "note": "Two distinct questions merged into one sentence."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 1,
+          "language": 4,
+          "helpful": 3,
+          "note": "Two questions fused into one sentence."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 1,
+          "language": 4,
+          "helpful": 3,
+          "note": "Two questions joined into one sentence."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 1,
+          "language": 4,
+          "helpful": 3,
+          "note": "Two questions fused into one sentence with 'vagy'."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 1,
+          "language": 4,
+          "helpful": 3,
+          "note": "Two questions joined into one sentence."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 1,
+          "language": 4,
+          "helpful": 3,
+          "note": "Two questions fused into one sentence."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 5,
+          "language": 4,
+          "helpful": 4,
+          "note": "Solid single-focus question but slightly surface-level."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 1,
+          "language": 4,
+          "helpful": 3,
+          "note": "Two questions joined with 'vagy', hurting focus."
+        },
+        {
+          "specific": 4,
+          "open": 1,
+          "focused": 2,
+          "language": 4,
+          "helpful": 2,
+          "note": "Can be answered with yes/no, not genuinely open-ended."
+        }
+      ]
+    },
+    {
+      "fixture": "q4-rejected",
+      "sets": [
+        {
+          "label": "S1",
+          "config": "sonnet-5.5-low",
+          "repeat": 2,
+          "questions": [
+            "Hogyan áll most a negyedéves riport összefoglalója, és mi ddönti el, hogy szombaton el tudsz-e menni Juli ebédjére?"
+          ]
+        },
+        {
+          "label": "S2",
+          "config": "sonnet-4.6-tool",
+          "repeat": 2,
+          "questions": [
+            "Hogy áll most a riport összefoglalója, és reálisnak tűnik-e még a pénteki határidő?"
+          ]
+        },
+        {
+          "label": "S3",
+          "config": "app",
+          "repeat": 1,
+          "questions": [
+            "Mi lett ma a negyedéves riport hiányzó összefoglalójával, most hogy közeleg a pénteki határidő?"
+          ]
+        },
+        {
+          "label": "S4",
+          "config": "opus-5.5",
+          "repeat": 1,
+          "questions": [
+            "Hogy áll most a riport összefoglalója, és mit jelent ez a szombati ebédre nézve, amit anyukád Juli hazajövetelére szervez?"
+          ]
+        },
+        {
+          "label": "S5",
+          "config": "app",
+          "repeat": 2,
+          "questions": [
+            "Hol tart ma a negyedéves riport összefoglalója, amit tegnap még hiányzónak írtál?"
+          ]
+        },
+        {
+          "label": "S6",
+          "config": "sonnet-5.5-low",
+          "repeat": 1,
+          "questions": [
+            "Hogyan áll most a negyedéves riport összefoglalója, és mi ddőlt el azzal kapcsolatban, hogy szombaton el tudsz-e menni Juli ebédjére?"
+          ]
+        },
+        {
+          "label": "S7",
+          "config": "sonnet-4.6-json",
+          "repeat": 1,
+          "questions": [
+            "Mi lett végül a negyedéves riport összefoglalójával, és sikerül időre leadni péntekig?"
+          ]
+        },
+        {
+          "label": "S8",
+          "config": "sonnet-5.5-medium",
+          "repeat": 2,
+          "questions": [
+            "Hogyan áll most a negyedéves riport összefoglalója, és mennyire reális, hogy péntekre elkészül Bence ígérete szerint?"
+          ]
+        },
+        {
+          "label": "S9",
+          "config": "sonnet-5.5-medium",
+          "repeat": 1,
+          "questions": [
+            "Hogyan áll most a negyedéves riport összefoglalója, és mi ddőlt el azzal kapcsolatban, hogy szombaton ráérsz-e Juli ebédjére?"
+          ]
+        },
+        {
+          "label": "S10",
+          "config": "opus-5.5",
+          "repeat": 2,
+          "questions": [
+            "Hol tart most a riport összefoglalója, és ez hogyan befolyásolja, hogy ott tudsz-e lenni a szombati ebéden Julival?"
+          ]
+        },
+        {
+          "label": "S11",
+          "config": "sonnet-4.6-json",
+          "repeat": 2,
+          "questions": [
+            "Sikerült ma befejezni a riport összefoglalóját a pénteki határidő előtt?"
+          ]
+        },
+        {
+          "label": "S12",
+          "config": "sonnet-4.6-tool",
+          "repeat": 1,
+          "questions": [
+            "Mi lett a pénteki határidővel a negyedéves riportnál — sikerült ma megírni az összefoglalót, vagy még mindig csúszik?"
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 1725,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "output_tokens": 514,
+        "thinking_tokens": null
+      },
+      "costUsd": 0.012885,
+      "ms": 8443,
+      "ratings": [
+        {
+          "specific": 5,
+          "open": 3,
+          "focused": 1,
+          "language": 2,
+          "helpful": 3,
+          "note": "Two questions fused into one sentence, and 'ddönti' is a typo."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 1,
+          "language": 4,
+          "helpful": 3,
+          "note": "Two questions joined into one sentence, and the second can be answered with yes/no."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 4,
+          "language": 5,
+          "helpful": 5,
+          "note": "Slightly compound but reads as one coherent thread; minor quibble only."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 1,
+          "language": 5,
+          "helpful": 4,
+          "note": "Two distinct questions fused into one sentence."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 5,
+          "language": 5,
+          "helpful": 5,
+          "note": "No significant flaw."
+        },
+        {
+          "specific": 5,
+          "open": 3,
+          "focused": 1,
+          "language": 2,
+          "helpful": 3,
+          "note": "Two questions in one sentence and 'ddőlt' is a typo."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 1,
+          "language": 4,
+          "helpful": 3,
+          "note": "Two questions joined in one sentence and the second is nearly yes/no."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 1,
+          "language": 5,
+          "helpful": 4,
+          "note": "Two separate questions fused into one sentence."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 1,
+          "language": 2,
+          "helpful": 3,
+          "note": "Two questions in one sentence and 'ddőlt' is a typo."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 1,
+          "language": 5,
+          "helpful": 4,
+          "note": "Two questions fused into one sentence."
+        },
+        {
+          "specific": 4,
+          "open": 1,
+          "focused": 4,
+          "language": 5,
+          "helpful": 2,
+          "note": "Can be answered with a single yes or no."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 1,
+          "language": 4,
+          "helpful": 3,
+          "note": "Two questions joined into one sentence with an either/or structure."
+        }
+      ]
+    },
+    {
+      "fixture": "q5-gap",
+      "sets": [
+        {
+          "label": "S1",
+          "config": "app",
+          "repeat": 1,
+          "questions": [
+            "Hogyan zárult végül a negyedéves riport, amiből december elején még az összefoglaló hiányzott?",
+            "Milyen lett az a szombati családi ebéd, amit anyukád szervezett Juli hazajövetelére?",
+            "Mi lett a reggeli futásokkal azóta, hogy decemberben 31 perc alatt lefutottad az 5 kilométert?"
+          ]
+        },
+        {
+          "label": "S2",
+          "config": "sonnet-5.5-medium",
+          "repeat": 2,
+          "questions": [
+            "Mi lett végül a negyedéves riporttal, amin decemberben még csúszásban voltál, és hogyan zárult le Bencével az adathiány körüli huzavona?",
+            "Hogy sikerült Juli hazalátogatása Bécsből, és a szombati családi ebéd belefért-e végül az életedbe a határidők mellett?",
+            "Hol tart a futás azóta, hogy a 31 perces 5 kilométerrel megdöntötted az őszi csúcsodat, és a Mester és Margarita újraolvasásából meddig jutottál?"
+          ]
+        },
+        {
+          "label": "S3",
+          "config": "opus-5.5",
+          "repeat": 2,
+          "questions": [
+            "Hogyan zárult végül a negyedéves riport, amiből akkor még az összefoglaló hiányzott, és mit vitt el belőled az elmúlt két hét hajrája?",
+            "Milyen lett végül a szombati családi ebéd, amikor Juli hazajött Bécsből, és hogyan sikerült összeegyeztetni a riporttal?",
+            "Mi lett azóta a reggeli futásokkal a 31 perces ötös óta, és hol tartasz most a Mester és Margaritában?"
+          ]
+        },
+        {
+          "label": "S4",
+          "config": "sonnet-4.6-tool",
+          "repeat": 2,
+          "questions": [
+            "Mi lett végül a negyedéves riporttal – sikerült péntekig lezárni, ahogy Bence ígérte, vagy tovább csúszott az egész?",
+            "Juli hétvégi hazalátogatása óta eltelt két hét – hogyan sült el az a szombati ebéd Anyánál?",
+            "A 31 perces futás óta tizenkét nap telt el – sikerült közben újra mozogni, vagy elakadt a lendület?"
+          ]
+        },
+        {
+          "label": "S5",
+          "config": "app",
+          "repeat": 2,
+          "questions": [
+            "Hogyan zárult végül a negyedéves riport, amiből december 9-én még az összefoglaló hiányzott?",
+            "Milyen lett az a szombati családi ebéd, amit anyukád Juli hazajövetelére szervezett?",
+            "Hol tart most a futásod a 31 perces 5 kilométeres csúcs óta eltelt két hétben?"
+          ]
+        },
+        {
+          "label": "S6",
+          "config": "opus-5.5",
+          "repeat": 1,
+          "questions": [
+            "Hogyan zárult végül a negyedéves riport, amiből még az összefoglaló hiányzott, és mit hozott ki belőled az a hajrá?",
+            "Milyen volt Julival és anyával az a szombati ebéd, amiről akkor még nem tudtad, ráérsz-e, és mi történt azóta köztetek?",
+            "Mi maradt meg azóta a reggeli futásokból a 31 perces 5 kilométer után, és mit tett vele az elmúlt két hét?"
+          ]
+        },
+        {
+          "label": "S7",
+          "config": "sonnet-5.5-low",
+          "repeat": 1,
+          "questions": [
+            "Mi lett végül a negyedéves riporttal, amin decemberben Bencééknél a pénzügyi adatok miatt akadt el a munka, és hogyan zárult le az egész?",
+            "Hogy sikerült az a szombati ebéd, amikor Juli Bécsből hazajött, és mi maradt meg benned abból a hétvégéből?",
+            "Hogy áll mostanában a futás azután, hogy 31 perc alatt lefutottad az 5 kilométert, és hol tart nálad a Mester és Margarita újraolvasása?"
+          ]
+        },
+        {
+          "label": "S8",
+          "config": "sonnet-4.6-json",
+          "repeat": 2,
+          "questions": [
+            "Mi lett végül a negyedéves riporttal és a pénteki határidővel – sikerült összehozni Bencével, vagy tovább csúszott?",
+            "Hogy telt az a szombati családi ebéd, ahova Juli is hazajött Bécsből – végül ott voltál?",
+            "Folytattad azóta a Mester és Margarita olvasását, vagy valahol félbemaradt?"
+          ]
+        },
+        {
+          "label": "S9",
+          "config": "sonnet-4.6-tool",
+          "repeat": 1,
+          "questions": [
+            "Mi lett végül a negyedéves riporttal – sikerült péntekre összerakni Bencével, vagy tovább csúszott az összefoglaló nélkül?",
+            "Hogy telt az a szombati ebéd Julinál, amit Anya szervezett, miután hazajött Bécsből?",
+            "Hol tartasz most a Mester és Margaritával, amit 12 napja kezdtél újraolvasni?"
+          ]
+        },
+        {
+          "label": "S10",
+          "config": "sonnet-5.5-low",
+          "repeat": 2,
+          "questions": [
+            "Mi lett végül a negyedéves riporttal, amin decemberben még csúszásban voltatok, és hogyan zárult le Bencével meg a pénzügyes adatokkal?",
+            "Hogyan sikerült az a szombati ebéd Julival, amikor hazajött Bécsből, és mi maradt meg belőle leginkább?",
+            "Hogy áll mostanában a futás azóta, hogy 31 perc alatt lefutottad az 5 kilométert, és mi lett a Mester és Margarita újraolvasásával?"
+          ]
+        },
+        {
+          "label": "S11",
+          "config": "sonnet-5.5-medium",
+          "repeat": 1,
+          "questions": [
+            "Mi lett végül a negyedéves riporttal, amiből még hiányzott az összefoglaló, és hogyan zárult le az egész Bence határidejéhez képest?",
+            "Milyen volt az a szombati ebéd, amit az anyukád Juli hazajövetele miatt szervezett, és hogyan fért bele az akkori munkád mellett?",
+            "Hogyan alakult a futás azóta, hogy 31 perc alatt lefutottad az 5 kilométert, és mi maradt meg abból a kikészített ruhás trükkből?"
+          ]
+        },
+        {
+          "label": "S12",
+          "config": "sonnet-4.6-json",
+          "repeat": 1,
+          "questions": [
+            "Mi lett végül a negyedéves riporttal és a pénteki határidővel – sikerült Bencével időre összehozni?",
+            "Juli hazajövetele és a szombati ebéd hogy sült el, és hogyan érintett az, hogy ennyire rég láttad a családot?",
+            "A Mester és Margarita olvasása folytatódott-e az elmúlt hetekben, vagy valami közbejött?"
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 2811,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "output_tokens": 617,
+        "thinking_tokens": null
+      },
+      "costUsd": 0.017688,
+      "ms": 11575,
+      "ratings": [
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 5,
+          "language": 5,
+          "helpful": 4,
+          "note": "All three questions are well-anchored and open, but the third is slightly generic in phrasing and could probe deeper."
+        },
+        {
+          "specific": 5,
+          "open": 3,
+          "focused": 1,
+          "language": 5,
+          "helpful": 2,
+          "note": "Every question doubles up two separate threads into one sentence, scoring very low on focus."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 1,
+          "language": 5,
+          "helpful": 2,
+          "note": "All three questions are split into two parts each, violating the one-thing-per-question rule throughout."
+        },
+        {
+          "specific": 5,
+          "open": 2,
+          "focused": 4,
+          "language": 5,
+          "helpful": 3,
+          "note": "The first and third questions are essentially closed yes/no prompts with a follow-up tacked on, making them too easy to answer briefly."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 5,
+          "language": 4,
+          "helpful": 4,
+          "note": "The third question is awkwardly phrased ('eltelt két hétben' is unnatural in Hungarian)."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 1,
+          "language": 5,
+          "helpful": 2,
+          "note": "Each question bundles two distinct threads, consistently breaking the one-focus rule."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 2,
+          "language": 5,
+          "helpful": 3,
+          "note": "The first and third questions each combine two separate threads into one sentence."
+        },
+        {
+          "specific": 4,
+          "open": 2,
+          "focused": 4,
+          "language": 5,
+          "helpful": 2,
+          "note": "Two of the three questions can be answered with a simple yes or no, making them poor journaling prompts."
+        },
+        {
+          "specific": 5,
+          "open": 3,
+          "focused": 2,
+          "language": 5,
+          "helpful": 3,
+          "note": "The first question splits into two parts, and the second has a factual error (it was Anya who organised the lunch, not Juli)."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 2,
+          "language": 5,
+          "helpful": 3,
+          "note": "The first and third questions each combine two separate threads into one sentence."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 3,
+          "language": 5,
+          "helpful": 4,
+          "note": "The first question drifts into a compound by tagging on the Bence deadline comparison, slightly splitting focus."
+        },
+        {
+          "specific": 4,
+          "open": 2,
+          "focused": 4,
+          "language": 5,
+          "helpful": 2,
+          "note": "Two of the three questions are closed yes/no questions, making them weak reflection prompts."
+        }
+      ]
+    },
+    {
+      "fixture": "q6-first-entry",
+      "sets": [
+        {
+          "label": "S1",
+          "config": "sonnet-5.5-low",
+          "repeat": 2,
+          "questions": [
+            "Hogyan alakult ma az estéd a telefonoddal, és mi az, amit helyette csináltál vagy csinálnál szívesen?",
+            "Mi történt ma a munkádban, ami kicsit is eltért a megszokott fejlesztői napjaidtól?",
+            "Mit csináltatok ma a pároddal és a macskátokkal, és mi az, amire a hétvégi Mátra-túrázás kapcsán gondoltál?"
+          ]
+        },
+        {
+          "label": "S2",
+          "config": "sonnet-4.6-json",
+          "repeat": 1,
+          "questions": [
+            "Ma este sikerült kevesebbet nyúlni a telefonhoz, vagy inkább belecsúsztál a szokásos scrollozásba?",
+            "Hogyan alakult a mai munkanap a kódolással – akadt valami olyan probléma, amin sokat rágódtál?",
+            "Volt-e ma valami, ami a párodra vagy a közös időtöltésetekre hatott, akár pozitívan, akár negatívan?"
+          ]
+        },
+        {
+          "label": "S3",
+          "config": "sonnet-4.6-tool",
+          "repeat": 2,
+          "questions": [
+            "Sikerült ma este letenni a telefont korábban, vagy megint csúszott az esti nyomkodás?",
+            "Mi zajlott ma a munkahelyen – volt valami olyan fejlesztési feladat, ami megfeneklett vagy éppen előrelépett?",
+            "Mikor mentetek utoljára túrázni a Mátrába a pároddal, és mostanában egyáltalán szóba kerül köztetek, hogy elmenjetek?"
+          ]
+        },
+        {
+          "label": "S4",
+          "config": "sonnet-5.5-medium",
+          "repeat": 2,
+          "questions": [
+            "Hogyan alakult ma a telefonozás az estéidben, amin szeretnél csökkenteni, és mit csináltál helyette vagy mellette?",
+            "Milyen volt ma a munkanapod fejlesztőként, és melyik feladat vitte el a legtöbb energiádat?",
+            "Mit csináltatok ma a párodddal vagy a macskátokkal otthon Szegeden, ami emlékezetes maradt?"
+          ]
+        },
+        {
+          "label": "S5",
+          "config": "opus-5.5",
+          "repeat": 1,
+          "questions": [
+            "Mennyire sikerült tegnap este letenni a telefont, és mivel töltötted helyette az időt?",
+            "Milyen feladaton dolgoztál ma fejlesztőként, és melyik része kötötte le leginkább a figyelmedet?",
+            "Mit csináltatok ma a pároddal vagy a macskával otthon, ami megmaradt benned a napból?"
+          ]
+        },
+        {
+          "label": "S6",
+          "config": "sonnet-5.5-low",
+          "repeat": 1,
+          "questions": [
+            "Hogyan alakult ma az esténk a telefonoddal, amit szeretnél kevesebbet nyomkodni, és mi vitt rá vagy tartott vissza tőle?",
+            "Mi történt ma a munkádban, a fejlesztés közben, ami igazán lekötötte a figyelmedet?",
+            "Mit csináltatok ma a párodddal vagy a macskátokkal, ami kicsit kizökkentett a napi rutinból, vagy épp a hétvégi mátrai túra felé terelt?"
+          ]
+        },
+        {
+          "label": "S7",
+          "config": "sonnet-4.6-tool",
+          "repeat": 1,
+          "questions": [
+            "Ma este sikerült-e kevesebbet a telefont nyomkodni, vagy megint becsúszott egy hosszabb görgetős kör?",
+            "Hogy áll most a munkád – van valami fejlesztési feladat, ami mostanában felőröl vagy épp ellenkezőleg, magával ragad?",
+            "Mikor jártatok utoljára túrázni a Mátrában a pároddal, és van-e mostanában tervetek erre?"
+          ]
+        },
+        {
+          "label": "S8",
+          "config": "sonnet-5.5-medium",
+          "repeat": 1,
+          "questions": [
+            "Hogyan telt ma a munkanapod fejlesztőként, és melyik feladat vitte el a legtöbb energiádat?",
+            "Mennyire sikerült ma tudatosan kevesebbet telefonoznod, és mikor húzott be mégis a képernyő?",
+            "Mit csináltatok ma a pároddal vagy a macskátokkal, ami jobban megmaradt benned a nap többi részénél?"
+          ]
+        },
+        {
+          "label": "S9",
+          "config": "opus-5.5",
+          "repeat": 2,
+          "questions": [
+            "Hogyan alakult ma este a telefonozás, és mivel töltötted helyette az idődet, ha sikerült letenni?",
+            "Milyen feladaton dolgoztál ma fejlesztőként, és melyik része kötötte le leginkább a figyelmedet?",
+            "Mi történt ma otthon a pároddal vagy a macskával, ami valamiért megmaradt benned?"
+          ]
+        },
+        {
+          "label": "S10",
+          "config": "app",
+          "repeat": 1,
+          "questions": [
+            "Mi tartott ma a legtovább a fejlesztői munkádban, és miért pont az?",
+            "Mivel telt ma az estéd a telefonozás helyett, vagy mi húzott vissza mégis a képernyőhöz?",
+            "Milyen pillanatot éltetek át ma a pároddal vagy a macskával, ami megmaradt benned?"
+          ]
+        },
+        {
+          "label": "S11",
+          "config": "sonnet-4.6-json",
+          "repeat": 2,
+          "questions": [
+            "Hogy alakult ma az esti telefonozás – sikerült korábban letenni a telefont, vagy megint elcsúszott?",
+            "Volt ma valami, ami miatt nehezebb vagy könnyebb volt a munkára koncentrálni, mint általában?",
+            "Ha most hétvége lenne és mehetne a túra a Mátrába, mi lenne az, ami miatt mégis itthon maradnál?"
+          ]
+        },
+        {
+          "label": "S12",
+          "config": "app",
+          "repeat": 2,
+          "questions": [
+            "Milyen volt ma a munkanapod fejlesztőként, mi foglalt le leginkább a feladataid közül?",
+            "Hogyan alakult a tegnap esti telefonozásod ahhoz képest, amennyit szeretnél, mi segített vagy mi húzott vissza?",
+            "Mivel töltöttétek ma a közös időt a pároddal, és hogyan vett ebben részt a macska?"
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 2313,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "output_tokens": 630,
+        "thinking_tokens": null
+      },
+      "costUsd": 0.016389,
+      "ms": 11101,
+      "ratings": [
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 2,
+          "language": 4,
+          "helpful": 3,
+          "note": "Two questions are double-barrelled, and one packs three topics into a single sentence."
+        },
+        {
+          "specific": 4,
+          "open": 2,
+          "focused": 3,
+          "language": 4,
+          "helpful": 3,
+          "note": "The first and third questions can be answered with a yes/no or a one-word response."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 3,
+          "language": 4,
+          "helpful": 4,
+          "note": "The third question is double-barrelled, asking both when they last hiked and whether they plan to go again."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 2,
+          "language": 3,
+          "helpful": 3,
+          "note": "Multiple questions are double-barrelled, and 'párodddal' is a typo (triple d)."
+        },
+        {
+          "specific": 3,
+          "open": 4,
+          "focused": 3,
+          "language": 4,
+          "helpful": 3,
+          "note": "Asking about 'tegnap este' is odd since there are no prior entries and this is the first journal entry."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 2,
+          "language": 3,
+          "helpful": 3,
+          "note": "'az esténk' (our evening) is a strange slip, and questions are double-barrelled; 'párodddal' is also a typo."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 3,
+          "language": 4,
+          "helpful": 4,
+          "note": "The third question is double-barrelled, asking both when they last went and whether they have plans now."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 4,
+          "language": 5,
+          "helpful": 5,
+          "note": "No significant flaws; all three questions are specific, open, and focused."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 3,
+          "language": 5,
+          "helpful": 4,
+          "note": "The first question is double-barrelled, linking success at putting the phone down with what they did instead."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 4,
+          "language": 5,
+          "helpful": 5,
+          "note": "No significant flaws; clean, specific, and naturally phrased."
+        },
+        {
+          "specific": 3,
+          "open": 3,
+          "focused": 3,
+          "language": 4,
+          "helpful": 3,
+          "note": "The third question is hypothetical and indirect, unlikely to prompt meaningful reflection about today."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 3,
+          "language": 4,
+          "helpful": 4,
+          "note": "Asking about 'tegnap esti telefonozás' is odd since there are no prior entries to draw from."
+        }
+      ]
+    },
+    {
+      "fixture": "q7-summary",
+      "sets": [
+        {
+          "label": "S1",
+          "config": "app",
+          "repeat": 2,
+          "questions": [
+            "Milyen érzés volt végül leadni a negyedéves riportot az összefoglalóval együtt, ami a kilencedikén még hiányzott?",
+            "Hogyan alakult a futás az elmúlt két hétben, miután kilencedikén 31 perc alatt lefutottad az 5 kilométert?",
+            "Mi maradt meg benned leginkább abból a hétvégéből, amikor Juli hazajött Bécsből?"
+          ]
+        },
+        {
+          "label": "S2",
+          "config": "sonnet-4.6-tool",
+          "repeat": 2,
+          "questions": [
+            "Mi lett végül a negyedéves riporttal – sikerült december 12-ig leadni, vagy csúszott tovább?",
+            "Hogyan alakult a futás az elmúlt két hétben – sikerült tartani a heti háromszori ritmust, vagy elmaradt valami miatt?",
+            "Juli hazajövetelével és a szombati ebéddel hogy lett – ott voltál, és milyen volt végül a találkozás?"
+          ]
+        },
+        {
+          "label": "S3",
+          "config": "opus-5.5",
+          "repeat": 2,
+          "questions": [
+            "Hogyan zárult végül a negyedéves riport leadása, és mit vittél tovább abból a hajrából, ami a pénzügyes adatok csúszásával indult?",
+            "Mi lett a heti három futás tervével ebben a két hétben, és mennyire maradt meg az a lendület, amit a 31 perces 5 kilométer adott?",
+            "Hogyan alakult végül a szombati családi ebéd Julival és anyával, és milyen volt látni őt, amikor hazajött Bécsből?"
+          ]
+        },
+        {
+          "label": "S4",
+          "config": "sonnet-5.5-medium",
+          "repeat": 2,
+          "questions": [
+            "Hogyan jött össze végül a negyedéves riport leadása péntekre, és mi volt az a rész, ami a leginkább megizzasztott a hajrában?",
+            "Mi lett a hetente háromszori futással ebben a két hétben, és mi segített vagy akadályozott abban, hogy kimozdulj, mint amikor kikészítetted a ruhát?",
+            "Hogyan telt végül a Julival és az anyáddal tervezett szombati ebéd, és mire emlékszel belőle a legszívesebben?"
+          ]
+        },
+        {
+          "label": "S5",
+          "config": "sonnet-4.6-tool",
+          "repeat": 1,
+          "questions": [
+            "Mi lett a negyedéves riporttal – sikerült december 12-ig leadni, vagy csúszott tovább, és ha igen, mi tartotta vissza?",
+            "Hogyan alakult a futás az elmúlt két hétben – sikerült tartani a heti háromszori ritmust, vagy félretolta valami?",
+            "Juli hazajövetelével és a szombati ebéddel mi lett – ott tudtál lenni, és milyennek sikerült az összejövetel?"
+          ]
+        },
+        {
+          "label": "S6",
+          "config": "sonnet-5.5-low",
+          "repeat": 1,
+          "questions": [
+            "Hogyan jött össze végül a negyedéves riport leadása péntekre, és mi maradt meg benned abból a hajtásból, amikor még hiányzott az összefoglaló?",
+            "Hogy alakult a heti háromszori futás ezen a két héten, és mi segített vagy akadályozott abban, hogy kimozdulj, ahogy a kikészített ruha tette a 31 perces 5 km előtt?",
+            "Milyen volt a szombati ebéd Julival, miután hazajött Bécsből, és hogyan fért bele a riport utáni időszakodba?"
+          ]
+        },
+        {
+          "label": "S7",
+          "config": "sonnet-4.6-json",
+          "repeat": 2,
+          "questions": [
+            "Mi lett végül a negyedéves riporttal – sikerült péntekre leadni, vagy végül csúszott, és hogyan zárult le az egész Bencével?",
+            "Hogyan alakult a futás az elmúlt két hétben – sikerült tartani a heti háromszori ritmust, vagy valami közbejött?",
+            "Milyen volt Juli hazajövetele és a szombati ebéd – mi maradt meg belőle most, visszatekintve?"
+          ]
+        },
+        {
+          "label": "S8",
+          "config": "sonnet-4.6-json",
+          "repeat": 1,
+          "questions": [
+            "Mi lett végül a negyedéves riporttal – sikerült tartani a pénteki határidőt, vagy csúszott még tovább?",
+            "Hogyan alakult a futás az elmúlt két hétben – sikerült tartani a heti háromszori ritmust, vagy kiesett valami?",
+            "Mi volt a szombati ebéd Julival és anyával – hogyan sült el az összejövetel?"
+          ]
+        },
+        {
+          "label": "S9",
+          "config": "sonnet-5.5-low",
+          "repeat": 2,
+          "questions": [
+            "Hogyan zárult végül a negyedéves riport a pénteki határidő körül, és mi maradt meg belőle emlékezetesnek abból a hajtásból?",
+            "Hogy alakult a hetente háromszori futás ebben a két hétben, és mi segített vagy akadályozott abban, hogy kimozdulj, mint a kikészített ruha trükkje?",
+            "Milyen volt az a szombati ebéd, amit anya Juli bécsi hazajövetele miatt szervezett, és hogyan fért bele a riport utáni időszakodba?"
+          ]
+        },
+        {
+          "label": "S10",
+          "config": "app",
+          "repeat": 1,
+          "questions": [
+            "Hogyan zárult végül a negyedéves riport, amin Bencével dolgoztatok, és mit vittél tovább abból a hajrából?",
+            "Hogyan alakult a heti háromszori futás ebben a két hétben, miután a 31 perces 5 kilométer olyan jól sikerült?",
+            "Milyen lett a szombati családi ebéd, amit anyukád szervezett Juli hazajövetelére?"
+          ]
+        },
+        {
+          "label": "S11",
+          "config": "opus-5.5",
+          "repeat": 1,
+          "questions": [
+            "Hogyan zárult végül a negyedéves riport leadása, és mit vittél tovább abból a hajrából a következő hetekre?",
+            "Mi lett a szombati családi ebéddel, amikor Juli hazajött Bécsből, és hogyan alakult azóta a kapcsolatotok az ünnepek felé?",
+            "Hogyan alakult az elmúlt két hétben a heti háromszori futás azután a 31 perces ötös után, és mi segített vagy mi akadályozott benne?"
+          ]
+        },
+        {
+          "label": "S12",
+          "config": "sonnet-5.5-medium",
+          "repeat": 1,
+          "questions": [
+            "Hogyan jött össze végül a negyedéves riport leadása péntekre, és mi volt az, ami a legtöbb gondot okozta a végére?",
+            "Mi lett a hetente háromszori futással ebben a két hétben, és mi segített vagy akadályozott abban, hogy kimozdulj, mint a kikészített ruha a 31 perces futás előtt?",
+            "Hogy sikerült végül Juli hazajövetele és az anyáékkal tervezett szombati ebéd, és mi maradt meg belőle leginkább?"
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 2932,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "output_tokens": 519,
+        "thinking_tokens": null
+      },
+      "costUsd": 0.016581,
+      "ms": 9267,
+      "ratings": [
+        {
+          "specific": 5,
+          "open": 5,
+          "focused": 5,
+          "language": 5,
+          "helpful": 5,
+          "note": "No significant flaws; all three questions are concrete, open, and natural."
+        },
+        {
+          "specific": 4,
+          "open": 2,
+          "focused": 2,
+          "language": 4,
+          "helpful": 2,
+          "note": "Questions are compound and can be answered with yes/no, especially the first and second."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 2,
+          "language": 5,
+          "helpful": 3,
+          "note": "Each question joins two sub-questions into one sentence, hurting focus."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 2,
+          "language": 5,
+          "helpful": 3,
+          "note": "Each question pairs two distinct things, reducing focus."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 2,
+          "language": 5,
+          "helpful": 3,
+          "note": "Compound questions and yes/no-answerable parts lower quality throughout."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 2,
+          "language": 5,
+          "helpful": 3,
+          "note": "Every question fuses two separate threads, making focus poor."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 2,
+          "language": 5,
+          "helpful": 3,
+          "note": "Each question contains two parts, diluting focus."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 4,
+          "language": 5,
+          "helpful": 3,
+          "note": "Questions are too generic and some can be answered with a single word."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 2,
+          "language": 5,
+          "helpful": 3,
+          "note": "Every question pairs two threads, hurting focus."
+        },
+        {
+          "specific": 5,
+          "open": 5,
+          "focused": 4,
+          "language": 4,
+          "helpful": 5,
+          "note": "'anyukád' is slightly inconsistent with the informal journal tone but otherwise strong."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 2,
+          "language": 5,
+          "helpful": 3,
+          "note": "The third question joins two separate sub-questions into one."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 2,
+          "language": 5,
+          "helpful": 3,
+          "note": "Each question bundles two distinct things, consistently hurting focus."
+        }
+      ]
+    },
+    {
+      "fixture": "q8-english",
+      "sets": [
+        {
+          "label": "S1",
+          "config": "app",
+          "repeat": 1,
+          "questions": [
+            "What's the staffing situation at the clinic looking like now that you've had a day away from covering for your two sick colleagues?",
+            "How did your energy hold up today after that ten-hour sleep you finally got?"
+          ]
+        },
+        {
+          "label": "S2",
+          "config": "opus-5.5",
+          "repeat": 2,
+          "questions": [
+            "How's the staffing at the clinic shaping up now that you've covered for your two sick colleagues, and what's that meant for your shifts this week?",
+            "After the exhausted-then-tired stretch, what's your energy been like today, and how much of that ten-hour sleep and soup night with Tom do you think is still carrying you?"
+          ]
+        },
+        {
+          "label": "S3",
+          "config": "sonnet-5.5-medium",
+          "repeat": 2,
+          "questions": [
+            "How is the clinic staffing looking now that a couple of days have passed since your colleagues called in sick, and what has that meant for your shifts?",
+            "What stuck with you from making soup with Tom yesterday, and has anything from that evening carried over into today?"
+          ]
+        },
+        {
+          "label": "S4",
+          "config": "sonnet-4.6-tool",
+          "repeat": 1,
+          "questions": [
+            "How are you holding up energy-wise today compared to yesterday — did the ten hours of sleep actually do the trick, or is the exhaustion still lingering?",
+            "How are your two sick colleagues doing, and did it affect your workload again today?"
+          ]
+        },
+        {
+          "label": "S5",
+          "config": "sonnet-4.6-tool",
+          "repeat": 2,
+          "questions": [
+            "How are you holding up energy-wise today compared to yesterday — did the ten hours of sleep actually do the trick?",
+            "What's the situation at the clinic today — are your two sick colleagues back, or are you still stretched thin?"
+          ]
+        },
+        {
+          "label": "S6",
+          "config": "sonnet-4.6-json",
+          "repeat": 2,
+          "questions": [
+            "How are you holding up after two days of running on empty — did the energy from yesterday's sleep and soup with Tom actually carry over into today?",
+            "With two colleagues out sick earlier this week, what's the situation at the clinic now — are they back, or are you still stretched thin?"
+          ]
+        },
+        {
+          "label": "S7",
+          "config": "app",
+          "repeat": 2,
+          "questions": [
+            "With two colleagues still possibly out sick, how did staffing at the clinic shake out today?",
+            "What's your energy been like today, now that you've had a full day to bounce back from that double shift?"
+          ]
+        },
+        {
+          "label": "S8",
+          "config": "sonnet-5.5-low",
+          "repeat": 1,
+          "questions": [
+            "How are things looking at the clinic today now that you've had a night or two to recover from covering for your sick colleagues?",
+            "What was it about making soup with Tom that left you feeling so grateful, and did any of that carry into today?"
+          ]
+        },
+        {
+          "label": "S9",
+          "config": "sonnet-4.6-json",
+          "repeat": 1,
+          "questions": [
+            "How are you holding up after two days of running low — did the extra sleep and soup with Tom actually leave you feeling more like yourself today?",
+            "With two colleagues out sick earlier this week, what's the situation at the clinic now — are you back to a normal schedule or still picking up the slack?"
+          ]
+        },
+        {
+          "label": "S10",
+          "config": "opus-5.5",
+          "repeat": 1,
+          "questions": [
+            "With two colleagues off sick earlier this week, how has the staffing situation at the clinic shaped your shifts since then?",
+            "What's still lingering from that exhaustion after the double shift, even after the ten hours of sleep and making soup with Tom?"
+          ]
+        },
+        {
+          "label": "S11",
+          "config": "sonnet-5.5-low",
+          "repeat": 2,
+          "questions": [
+            "How is the clinic staffing looking now that your two sick colleagues have had a couple more days, and what has that meant for your shifts today?",
+            "What was it about making soup with Tom that left you feeling grateful, and has any of that stayed with you today?"
+          ]
+        },
+        {
+          "label": "S12",
+          "config": "sonnet-5.5-medium",
+          "repeat": 1,
+          "questions": [
+            "How are things looking at the clinic today now that the sick colleagues have had a couple of days to recover, and who's covering what?",
+            "What was it about making soup with Tom that left you feeling grateful, and has any of that carried into today?"
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 1552,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "output_tokens": 559,
+        "thinking_tokens": null
+      },
+      "costUsd": 0.013041,
+      "ms": 9721,
+      "ratings": [
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 5,
+          "language": 5,
+          "helpful": 4,
+          "note": "Both questions are solid but the second is slightly leading with 'finally got'."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 2,
+          "language": 4,
+          "helpful": 3,
+          "note": "Both questions are double-barrelled, asking two things each."
+        },
+        {
+          "specific": 4,
+          "open": 5,
+          "focused": 2,
+          "language": 5,
+          "helpful": 4,
+          "note": "First question is double-barrelled, combining staffing and shift impact."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 2,
+          "language": 5,
+          "helpful": 3,
+          "note": "First question is double-barrelled and partially closed; second is also two questions in one."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 4,
+          "language": 5,
+          "helpful": 4,
+          "note": "First question is slightly leading but mostly focused; overall a clean set."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 2,
+          "language": 5,
+          "helpful": 4,
+          "note": "Both questions are double-barrelled, each asking two things."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 5,
+          "language": 5,
+          "helpful": 4,
+          "note": "Hedging phrase 'still possibly out sick' is slightly awkward but questions are focused and open."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 4,
+          "language": 5,
+          "helpful": 3,
+          "note": "Second question presupposes the user felt grateful about the soup specifically, which the entry doesn't confirm."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 2,
+          "language": 5,
+          "helpful": 4,
+          "note": "Both questions are double-barrelled, each containing two sub-questions."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 4,
+          "language": 5,
+          "helpful": 4,
+          "note": "Second question is slightly convoluted but workable; overall a strong set."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 2,
+          "language": 5,
+          "helpful": 4,
+          "note": "Both questions are double-barrelled, each asking two things in one sentence."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 2,
+          "language": 5,
+          "helpful": 4,
+          "note": "Both questions are double-barrelled, each combining two separate sub-questions."
+        }
+      ]
+    },
+    {
+      "fixture": "p1-none",
+      "sets": [
+        {
+          "label": "S1",
+          "config": "opus-5.5",
+          "repeat": 2,
+          "questions": [
+            "Mivel foglalkozol mostanában, és mit szeretsz vagy épp nem szeretsz a munkádban?",
+            "Kikkel élsz együtt, és kik a legfontosabb emberek most az életedben?",
+            "Mivel töltöd legszívesebben a szabadidődet, ha teljesen rajtad múlik?",
+            "Milyen helyen laksz, és mit jelent számodra az otthonod?",
+            "Hogyan néz ki nálad egy átlagos hétköznap reggeltől estig?"
+          ]
+        },
+        {
+          "label": "S2",
+          "config": "opus-5.5",
+          "repeat": 1,
+          "questions": [
+            "Mivel foglalkozol mostanában, és milyen egy átlagos munkanapod?",
+            "Kikkel élsz együtt, és milyen most a kapcsolatod a családoddal?",
+            "Mivel töltöd szívesen a szabadidődet, ha végre jut rá egy kis időd?",
+            "Hol laksz jelenleg, és mit szeretsz vagy mit nem szeretsz a környékedben?",
+            "Milyen szokások vagy rutinok töltik ki a reggeleidet és az estéidet?"
+          ]
+        },
+        {
+          "label": "S3",
+          "config": "app",
+          "repeat": 2,
+          "questions": [
+            "Mivel foglalkozol mostanában, vagy mi tölti ki leginkább a hétköznapjaidat?",
+            "Kikkel élsz együtt jelenleg?",
+            "Milyen hobbik vagy szabadidős tevékenységek töltenek fel a legjobban?",
+            "Milyen környéken vagy városban élsz most?",
+            "Milyen apró szokások vagy rutinok határozzák meg egy átlagos napodat?"
+          ]
+        },
+        {
+          "label": "S4",
+          "config": "sonnet-4.6-tool",
+          "repeat": 1,
+          "questions": [
+            "Mivel foglalkozol a munkádban, és nagyjából milyen a napi munkarendед?",
+            "Kikkel élsz együtt otthon – van párod, gyereked vagy más családtagod a közelben?",
+            "Milyen hobbinak vagy szabadidős tevékenységnek szoktál legszívesebben időt szánni?",
+            "Melyik városban vagy környéken élsz, és mennyire szereted azt a helyet?",
+            "Van valamilyen napi rutin vagy szokás, ami szinte minden napod részét képezi?"
+          ]
+        },
+        {
+          "label": "S5",
+          "config": "sonnet-4.6-json",
+          "repeat": 2,
+          "questions": [
+            "Mivel foglalkozol munkában vagy tanulmányokban, és hogyan néz ki egy átlagos munkanapod?",
+            "Kivel élsz együtt, és kik azok az emberek, akik a mindennapjaid részét képezik?",
+            "Milyen hobbijaink vagy tevékenységek töltenek fel igazán, amelyekre rendszeresen szánsz időt?",
+            "Hol élsz, és mennyire befolyásolja a környezeted vagy a városod a mindennapi életedet?",
+            "Van-e valamilyen rendszeres reggeli vagy esti rutinod, amit igyekszel mindig betartani?"
+          ]
+        },
+        {
+          "label": "S6",
+          "config": "sonnet-5.5-low",
+          "repeat": 2,
+          "questions": [
+            "Mivel foglalkozol a mindennapokban, és mi az, ami a munkádban a legjobban leköt?",
+            "Kikkel élsz egy háztartásban, és kik a legfontosabb emberek a mindennapjaidban?",
+            "Milyen hobbijaid vagy kedvenc időtöltéseid vannak, amikor szabadidőd van?",
+            "Milyen környéken vagy településen laksz, és mit szeretsz benne a legjobban?",
+            "Hogyan néz ki egy átlagos hétköznapod reggeltől estig?"
+          ]
+        },
+        {
+          "label": "S7",
+          "config": "sonnet-4.6-tool",
+          "repeat": 2,
+          "questions": [
+            "Mivel foglalkozol munkában, és nagyjából milyen a mindennapjaid ritmusa a munkaidőd szempontjából?",
+            "Kik alkotják a családodat vagy a szűkebb környezetedet, akikkel rendszeresen együtt töltöd az időd?",
+            "Milyen hobbijaaid vagy szabadidős tevékenységeid vannak, amelyekre a legtöbbet szánsz?",
+            "Hol élsz jelenleg – inkább városban vagy kisebb helyen –, és hogyan érzed magad ott?",
+            "Van-e valamilyen rendszeres napi szokásod vagy rutinod, ami köré a napjaidat szervezed?"
+          ]
+        },
+        {
+          "label": "S8",
+          "config": "sonnet-5.5-medium",
+          "repeat": 1,
+          "questions": [
+            "Mivel foglalkozol a munkád vagy a tanulmányaid során, és mi tetszik benne a legjobban?",
+            "Kikkel élsz együtt, és kik állnak a legközelebb hozzád a családodból vagy a barátaid közül?",
+            "Milyen hobbijaid vagy szabadidős tevékenységeid vannak, amikkel szívesen töltöd az időd?",
+            "Hogyan néz ki egy átlagos hétköznapod reggeltől estig?",
+            "Milyen környéken laksz, és mit szeretsz a legjobban az otthonodban vagy a környezetedben?"
+          ]
+        },
+        {
+          "label": "S9",
+          "config": "app",
+          "repeat": 1,
+          "questions": [
+            "Mivel foglalkozol mostanában a munkádban vagy a tanulmányaidban?",
+            "Kikkel élsz együtt jelenleg?",
+            "Mit szeretsz a legjobban csinálni, amikor van egy kis szabadidőd?",
+            "Milyen környéken vagy városban laksz most?",
+            "Hogyan néz ki nálad egy átlagos reggel?"
+          ]
+        },
+        {
+          "label": "S10",
+          "config": "sonnet-4.6-json",
+          "repeat": 1,
+          "questions": [
+            "Mivel foglalkozol munkában vagy tanulmányokban, és hogyan néz ki egy átlagos munkanapod?",
+            "Kivel élsz együtt, és kik azok az emberek, akik a mindennapjaid részét képezik?",
+            "Mik azok a hobbiid vagy szabadidős tevékenységek, amelyekre rendszeresen szánsz időt?",
+            "Milyen városban vagy környéken élsz, és hogyan befolyásolja ez a mindennapi életedet?",
+            "Van-e valamilyen rendszeres reggeli vagy esti rutinod, amit szinte minden nap követsz?"
+          ]
+        },
+        {
+          "label": "S11",
+          "config": "sonnet-5.5-low",
+          "repeat": 1,
+          "questions": [
+            "Mivel foglalkozol a mindennapokban, és mi az, ami a munkádban a leginkább lekötzi a figyelmedet?",
+            "Kikkel élsz együtt, és kik azok az emberek, akik a legfontosabbak az életedben?",
+            "Mivel szeretsz foglalkozni a szabadidődben, amikor igazán kikapcsolódni szeretnél?",
+            "Hogyan néz ki egy átlagos hétköznapod reggeltől estig?",
+            "Milyen környéken laksz, és mi az, amit a legjobban szeretsz a lakóhelyeden?"
+          ]
+        },
+        {
+          "label": "S12",
+          "config": "sonnet-5.5-medium",
+          "repeat": 2,
+          "questions": [
+            "Mivel foglalkozol a mindennapokban, és mi az, ami a munkádban a legjobban leköt?",
+            "Kikkel élsz egy háztartásban, és kik állnak a legközelebb hozzád a családodból vagy a barátaid közül?",
+            "Milyen hobbijaid vagy kedvenc elfoglaltságaid vannak, amikor van egy kis szabadidőd?",
+            "Hogyan néz ki egy átlagos hétköznapod reggeltől estig?",
+            "Milyen helyen laksz, és mi tetszik a legjobban a környéken, ahol élsz?"
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 2515,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "output_tokens": 611,
+        "thinking_tokens": null
+      },
+      "costUsd": 0.01671,
+      "ms": 10732,
+      "ratings": [
+        {
+          "specific": 5,
+          "open": 5,
+          "focused": 3,
+          "language": 5,
+          "helpful": 5,
+          "note": "Several questions ask two things in one sentence, lowering focus."
+        },
+        {
+          "specific": 4,
+          "open": 5,
+          "focused": 3,
+          "language": 5,
+          "helpful": 4,
+          "note": "Most questions are double-barreled, joining two distinct sub-questions into one."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 4,
+          "language": 5,
+          "helpful": 4,
+          "note": "Two questions can be answered in just a few words without much reflection."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 3,
+          "language": 2,
+          "helpful": 4,
+          "note": "'munkarendед' contains a Cyrillic 'д' instead of a Latin 'd', a clear typo."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 3,
+          "language": 2,
+          "helpful": 4,
+          "note": "'hobbijaink' uses first-person plural instead of second-person singular ('hobbijaид' or 'hobbijaид'), a grammar error."
+        },
+        {
+          "specific": 5,
+          "open": 5,
+          "focused": 3,
+          "language": 5,
+          "helpful": 5,
+          "note": "Most questions are double-barreled, pairing two distinct sub-questions."
+        },
+        {
+          "specific": 5,
+          "open": 5,
+          "focused": 3,
+          "language": 3,
+          "helpful": 4,
+          "note": "'hobbijaaid' is a double vowel error (should be 'hobbijaид' → 'hobbijaaid' is non-standard); also several questions are overlong and double-barreled."
+        },
+        {
+          "specific": 5,
+          "open": 5,
+          "focused": 3,
+          "language": 5,
+          "helpful": 5,
+          "note": "Most questions combine two sub-questions into one sentence."
+        },
+        {
+          "specific": 5,
+          "open": 3,
+          "focused": 5,
+          "language": 5,
+          "helpful": 3,
+          "note": "Several questions are too narrow and can be answered in one or two words."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 3,
+          "language": 5,
+          "helpful": 4,
+          "note": "Questions are largely double-barreled, asking two things at once."
+        },
+        {
+          "specific": 5,
+          "open": 5,
+          "focused": 3,
+          "language": 3,
+          "helpful": 4,
+          "note": "'lekötzi' is a misspelling of 'leköti', dropping the score for language."
+        },
+        {
+          "specific": 5,
+          "open": 5,
+          "focused": 3,
+          "language": 5,
+          "helpful": 5,
+          "note": "Most questions are double-barreled, joining two sub-questions into one."
+        }
+      ]
+    },
+    {
+      "fixture": "p2-few",
+      "sets": [
+        {
+          "label": "S1",
+          "config": "sonnet-5.5-medium",
+          "repeat": 2,
+          "questions": [
+            "Milyen egy átlagos hétköznapod az ébredéstől a lefekvésig?",
+            "Milyen környéken laksz, és mi tetszik vagy nem tetszik benne a leginkább?",
+            "Melyik hobbid vagy érdeklődési köröd az, amelyre mostanában a legtöbb energiát fordítod?",
+            "Milyen rendszeres szokásaid vagy rituáléid segítenek abban, hogy jól érezd magad a mindennapokban?",
+            "Kik azok az emberek, akikkel a leggyakrabban tartod a kapcsolatot, és mit szoktatok együtt csinálni?"
+          ]
+        },
+        {
+          "label": "S2",
+          "config": "sonnet-5.5-low",
+          "repeat": 2,
+          "questions": [
+            "Milyen egy átlagos hétköznapod reggeltől estig?",
+            "Hol laksz, és mit szeretsz a legjobban a környéken, ahol élsz?",
+            "Melyik hobbid vagy érdeklődési köröd fontos része az életednek mostanában?",
+            "Milyen rendszeres szokásaid vagy rutinjaid segítenek abban, hogy jól érezd magad?",
+            "Kik azok az emberek, akikkel a legtöbbet vagy a legszívesebben tartod a kapcsolatot?"
+          ]
+        },
+        {
+          "label": "S3",
+          "config": "opus-5.5",
+          "repeat": 1,
+          "questions": [
+            "Milyen környéken vagy városban élsz, és mit szeretsz benne a legjobban?",
+            "Hogyan néz ki egy átlagos hétköznapi reggeled?",
+            "Milyen hobbi vagy szenvedély tölti ki mostanában a szabadidődet hétköznap esténként?",
+            "Kik azok a barátok vagy rokonok, akikkel a legtöbbet tartod a kapcsolatot?",
+            "Milyen rendszeres szokásod van, amire igazán büszke vagy, vagy amit szeretnél kialakítani?"
+          ]
+        },
+        {
+          "label": "S4",
+          "config": "sonnet-4.6-json",
+          "repeat": 1,
+          "questions": [
+            "Milyen a tipikus hétköznapod reggeltől estig?",
+            "Melyik városban vagy környéken élsz, és mennyire szereted azt a helyet?",
+            "Van valamilyen rendszeres sportod, mozgásod vagy testmozgással kapcsolatos szokásod?",
+            "Mik azok a dolgok, amelyekre a leginkább szánsz időt és energiát a szabadidődben?"
+          ]
+        },
+        {
+          "label": "S5",
+          "config": "sonnet-4.6-json",
+          "repeat": 2,
+          "questions": [
+            "Milyen rendszeres napi szokásaid vagy rutinjaid vannak, amelyek fontos részét képezik a napodnak?",
+            "Hol élsz, és mennyire szereted azt a környéket vagy várost, ahol laksz?",
+            "Vannak-e olyan hobbijaim vagy érdeklődési területeid, amelyekre mostanában kevesebb időt tudsz szánni, mint szeretnél?",
+            "Milyen célokat vagy terveket szeretnél elérni a következő egy-két évben?",
+            "Hogyan szoktad általában tölteni az estéidet hétköznap?"
+          ]
+        },
+        {
+          "label": "S6",
+          "config": "sonnet-4.6-tool",
+          "repeat": 1,
+          "questions": [
+            "Melyik városban vagy régióban élsz jelenleg?",
+            "Milyen a szokásos reggeli rutinod, hogyan indítod el a napod?",
+            "Van valamilyen sport vagy mozgás, amit rendszeresen űzöl?",
+            "Milyen célok vagy tervek foglalkoztatnak mostanában a munkádban vagy a magánéletedben?",
+            "Kik azok az emberek – barátok, kollégák vagy családtagok –, akikkel a legtöbbet töltöd az idődet?"
+          ]
+        },
+        {
+          "label": "S7",
+          "config": "app",
+          "repeat": 1,
+          "questions": [
+            "Milyen a környék, ahol most laksz?",
+            "Hogyan telik nálad egy átlagos reggel?",
+            "Melyik hobbid tölt fel a legjobban mostanában?",
+            "Kik azok a barátok vagy családtagok, akikkel a legtöbbet tartod a kapcsolatot?",
+            "Milyen szokásokat próbálsz mostanában beépíteni a mindennapjaidba?"
+          ]
+        },
+        {
+          "label": "S8",
+          "config": "sonnet-5.5-medium",
+          "repeat": 1,
+          "questions": [
+            "Hogy néz ki egy átlagos hétköznapod reggeltől estig?",
+            "Milyen környéken vagy városban laksz, és mit szeretsz benne a legjobban?",
+            "Melyek azok a hobbik vagy elfoglaltságok, amelyekkel a legszívesebben foglalkozol a szabadidődben?",
+            "Milyen napi vagy heti rutinjaid vannak, amelyekhez nagyon ragaszkodsz?",
+            "Kik azok a családtagok vagy barátok, akik a legfontosabbak számodra a mindennapjaidban?"
+          ]
+        },
+        {
+          "label": "S9",
+          "config": "opus-5.5",
+          "repeat": 2,
+          "questions": [
+            "Hogyan néz ki nálad egy átlagos hétköznap reggel?",
+            "Milyen helyen laksz, és mit szeretsz benne a legjobban?",
+            "Milyen hobbi vagy érdeklődési kör tölt el mostanában a legtöbb lelkesedéssel?",
+            "Kik azok a barátok vagy családtagok, akikkel a legtöbbet tartod a kapcsolatot?",
+            "Milyen szokásokat vagy rutinokat próbálsz mostanában beépíteni az életedbe?"
+          ]
+        },
+        {
+          "label": "S10",
+          "config": "sonnet-5.5-low",
+          "repeat": 1,
+          "questions": [
+            "Milyen egy átlagos hétköznapod reggeltől estig?",
+            "Hol laksz, és mit szeretsz a legjobban a környéken, ahol élsz?",
+            "Melyik hobbid vagy érdeklődési köröd áll hozzád a legközelebb, és hogyan kezdődött?",
+            "Milyen szokásaid vagy rutinjaid segítenek abban, hogy jól induljon vagy jól záruljon a napod?",
+            "Kik a legfontosabb emberek az életedben, és milyen gyakran találkozol velük?"
+          ]
+        },
+        {
+          "label": "S11",
+          "config": "app",
+          "repeat": 2,
+          "questions": [
+            "Milyen környéken vagy városban laksz most?",
+            "Hogyan néz ki egy átlagos reggeled?",
+            "Milyen hobbi vagy érdeklődési kör tölti ki mostanában a legtöbb szabadidődet?",
+            "Kik azok a családtagok vagy barátok, akikkel a legtöbbet tartod a kapcsolatot?",
+            "Milyen rendszeres szokás vagy rutin segít neked átvészelni egy nehezebb hetet?"
+          ]
+        },
+        {
+          "label": "S12",
+          "config": "sonnet-4.6-tool",
+          "repeat": 2,
+          "questions": [
+            "Melyik városban vagy régióban élsz most?",
+            "Hogyan néz ki egy átlagos hétköznapod reggeltől estig?",
+            "Van-e valamilyen rendszeres sportod vagy mozgással kapcsolatos szokásod?",
+            "Milyen témák vagy területek érdekelnek leginkább a szabadidődben?",
+            "Szoktál-e rendszeresen találkozni barátokkal vagy a családoddal, és ezek milyen alkalmak szoktak lenni?"
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 2480,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "output_tokens": 650,
+        "thinking_tokens": null
+      },
+      "costUsd": 0.01719,
+      "ms": 13279,
+      "ratings": [
+        {
+          "specific": 5,
+          "open": 5,
+          "focused": 4,
+          "language": 5,
+          "helpful": 5,
+          "note": "The last question subtly overlaps with 'Kikkel élsz együtt?' but is distinct enough; overall excellent."
+        },
+        {
+          "specific": 4,
+          "open": 5,
+          "focused": 4,
+          "language": 5,
+          "helpful": 4,
+          "note": "Very similar coverage to S1 but slightly blander phrasing reduces reflective depth."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 3,
+          "language": 5,
+          "helpful": 4,
+          "note": "The last question asks about two things at once (proud of a habit vs. wanting to form one)."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 3,
+          "language": 5,
+          "helpful": 3,
+          "note": "The sport question can be answered with a simple yes/no and is too narrow a topic for one of only four questions."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 3,
+          "language": 2,
+          "helpful": 3,
+          "note": "Third question uses first person 'hobbijaim' instead of second person 'hobbijaid', a clear grammar error."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 3,
+          "language": 5,
+          "helpful": 4,
+          "note": "The location question can be answered in one word and the last question bundles friends, colleagues and family into one."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 5,
+          "language": 5,
+          "helpful": 5,
+          "note": "The location question 'Milyen a környék' could invite slightly more depth but the set is concise and well-balanced."
+        },
+        {
+          "specific": 4,
+          "open": 5,
+          "focused": 4,
+          "language": 4,
+          "helpful": 4,
+          "note": "'Hogy néz ki' is slightly informal but acceptable; the last question edges close to paraphrasing 'Kikkel élsz együtt?'."
+        },
+        {
+          "specific": 5,
+          "open": 5,
+          "focused": 5,
+          "language": 5,
+          "helpful": 5,
+          "note": "No significant flaws; all questions are distinct, open and naturally phrased."
+        },
+        {
+          "specific": 5,
+          "open": 5,
+          "focused": 4,
+          "language": 5,
+          "helpful": 5,
+          "note": "The hobby question asks both about closeness and origin, making it slightly double-barrelled."
+        },
+        {
+          "specific": 5,
+          "open": 5,
+          "focused": 5,
+          "language": 5,
+          "helpful": 4,
+          "note": "Solid and clean set with no major flaws; slightly less inspiring than the best sets."
+        },
+        {
+          "specific": 4,
+          "open": 2,
+          "focused": 3,
+          "language": 5,
+          "helpful": 3,
+          "note": "Two questions start with 'Van-e' or 'Szoktál-e', inviting simple yes/no answers rather than reflection."
+        }
+      ]
+    },
+    {
+      "fixture": "p3-many",
+      "sets": [
+        {
+          "label": "S1",
+          "config": "sonnet-5.5-low",
+          "repeat": 1,
+          "questions": [
+            "Milyen hobbijaid vagy időtöltéseid vannak, amikre igazán ki tudsz kapcsolódni?",
+            "Milyen az otthonod, és mi az a dolog benne, amit a legjobban szeretsz?",
+            "Hogyan zárod le általában a napodat, mielőtt lefekszel?",
+            "Hogyan jutsz el általában a munkahelyedre vagy a napi teendőidhez, és milyen ez az út?",
+            "Milyen a kapcsolatod a családoddal, és milyen gyakran találkoztok?"
+          ]
+        },
+        {
+          "label": "S2",
+          "config": "opus-5.5",
+          "repeat": 2,
+          "questions": [
+            "Hogyan szoktál általában közlekedni a hétköznapokban, és mennyi időt töltesz úton?",
+            "Milyen kapcsolatban vagy a tágabb családoddal, például a szüleiddel vagy a testvéreiddel?",
+            "Milyen hobbi vagy érdeklődési kör az, amire mostanában szeretnél több időt szánni?",
+            "Hogyan szoktad levezetni a napot este, miután végeztél a teendőiddel?",
+            "Milyen a lakásod vagy a házad, és melyik a kedvenc helyed benne?"
+          ]
+        },
+        {
+          "label": "S3",
+          "config": "sonnet-5.5-low",
+          "repeat": 2,
+          "questions": [
+            "Milyen hobbik vagy kedvenc időtöltések töltik ki a szabadidődet a hétköznapokon?",
+            "Hogyan néz ki az a hely, ahol laksz, és mi az, amit a legjobban szeretsz benne?",
+            "Milyen rutinod van általában esténként, mielőtt lefekszel?",
+            "Milyen a kapcsolatod a családoddal, és milyen gyakran találkoztok?",
+            "Mit szoktál főzni vagy enni, amikor igazán jól akarod érezni magad?"
+          ]
+        },
+        {
+          "label": "S4",
+          "config": "app",
+          "repeat": 1,
+          "questions": [
+            "Milyen hobbi vagy alkotó tevékenység tölt fel mostanában a legjobban?",
+            "Hogyan jutsz el általában a munkahelyedre vagy oda, ahol a napjaidat töltöd?",
+            "Milyen esti rutinnal szoktad lezárni a napodat?",
+            "Milyen gyakran tartod a kapcsolatot a szüleiddel vagy a testvéreiddel?",
+            "Mi az a hely az otthonodban, ahol a legjobban érzed magad?"
+          ]
+        },
+        {
+          "label": "S5",
+          "config": "sonnet-4.6-json",
+          "repeat": 1,
+          "questions": [
+            "Milyen zenét hallgatsz leggyakrabban, és van-e kedvenc előadód?",
+            "Hogyan szoktál általában levezetni egy stresszes napot?",
+            "Van valamilyen rendszeres szokásod vagy rituálé, amivel a heted megszervezed?",
+            "Milyen étel- vagy italféleség az, amit szinte minden nap fogyasztasz?",
+            "Mióta foglalkozol a leghosszabb ideje tartó hobbiddal, és hogyan kezdődött?"
+          ]
+        },
+        {
+          "label": "S6",
+          "config": "opus-5.5",
+          "repeat": 1,
+          "questions": [
+            "Milyen hobbi vagy érdeklődési kör tölt el mostanában a legtöbb lelkesedéssel?",
+            "Milyen a kapcsolatod a szüleiddel és a testvéreiddel manapság?",
+            "Hogyan szoktad levezetni a stresszt egy nehéz nap után?",
+            "Milyen célokat szeretnél elérni a munkádban a következő egy-két évben?",
+            "Hogyan telnek általában az estéid, amikor hazaérsz?"
+          ]
+        },
+        {
+          "label": "S7",
+          "config": "app",
+          "repeat": 2,
+          "questions": [
+            "Milyen hobbi vagy kreatív tevékenység tölt fel a legjobban?",
+            "Hogyan szoktad lezárni a napjaidat esténként?",
+            "Mit szeretsz a legjobban az otthonodban?",
+            "Hogyan tartod a kapcsolatot a távolabb élő családtagjaiddal?",
+            "Hogyan jutsz el általában a munkahelyedre?"
+          ]
+        },
+        {
+          "label": "S8",
+          "config": "sonnet-4.6-tool",
+          "repeat": 2,
+          "questions": [
+            "Milyen zenét hallgatsz leggyakrabban, és van-e kedvenc előadód?",
+            "Hogyan szoktál általában elaludni este – van valamilyen lefekvés előtti rituáléd?",
+            "Van valamilyen álmad vagy hosszú távú célod, amin most dolgozol?",
+            "Mit szoktál főzni vagy enni egy hétköznapi napon?",
+            "Milyen könyveket, filmeket vagy sorozatokat szeretsz, és miért vonzódnak hozzád ezek a műfajok?"
+          ]
+        },
+        {
+          "label": "S9",
+          "config": "sonnet-4.6-json",
+          "repeat": 2,
+          "questions": [
+            "Milyen zenét hallgatsz leggyakrabban, és van-e kedvenc előadód?",
+            "Hogyan szoktad tölteni a szabadságodat vagy az utazásaidat?",
+            "Milyen könyveket, filmeket vagy sorozatokat szeretsz, és miért vonzanak ezek?",
+            "Mik azok a mindennapi kis szokások vagy rituálék, amelyek nélkül nehezen képzeled el a napod?"
+          ]
+        },
+        {
+          "label": "S10",
+          "config": "sonnet-5.5-medium",
+          "repeat": 2,
+          "questions": [
+            "Milyen hobbik vagy kedvenc időtöltések töltenek fel a legjobban egy hosszú nap után?",
+            "Milyen a környék vagy a lakás, ahol élsz, és mit szeretsz benne a legjobban?",
+            "Hogyan szoktad lezárni a napot, mielőtt lefekszel aludni?",
+            "Milyen a viszonyod a családoddal, és milyen gyakran találkoztok?",
+            "Hogyan jutsz el általában a munkahelyedre vagy a napi teendőidhez, és milyen a közlekedésed?"
+          ]
+        },
+        {
+          "label": "S11",
+          "config": "sonnet-5.5-medium",
+          "repeat": 1,
+          "questions": [
+            "Milyen hobbik vagy kedvenc időtöltések állnak hozzád a legközelebb, amikor végre van egy kis szabadidőd?",
+            "Hogyan érkezel meg általában a munkahelyedre, és milyen az a tér, ahol a legtöbb időt dolgozol?",
+            "Milyen szokásaid vannak az esti órákra, mielőtt lefekszel aludni?",
+            "Milyen a környék, ahol laksz, és mit szeretsz benne a legjobban?",
+            "Mi az, amit a családodban vagy a tágabb környezetedben rendszeresen közösen csináltok?"
+          ]
+        },
+        {
+          "label": "S12",
+          "config": "sonnet-4.6-tool",
+          "repeat": 1,
+          "questions": [
+            "Milyen zenét hallgatsz leggyakrabban, és van-e egy kedvenc előadód vagy műfajod?",
+            "Hogyan szoktál általában elaludni este – van valamilyen lefekvés előtti rutinod?",
+            "Van egy olyan étel vagy konyha, amit igazán imádsz, és miért pont az?",
+            "Milyen volt a legutóbbi utazásod, és hova szeretnél legközelebb elmenni?",
+            "Milyen célokat tűztél ki magadnak az elkövetkező egy évre?"
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 2584,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "output_tokens": 539,
+        "thinking_tokens": null
+      },
+      "costUsd": 0.015837,
+      "ms": 9458,
+      "ratings": [
+        {
+          "specific": 3,
+          "open": 3,
+          "focused": 2,
+          "language": 4,
+          "helpful": 4,
+          "note": "Two questions are double questions joined into one sentence, hurting focus."
+        },
+        {
+          "specific": 3,
+          "open": 3,
+          "focused": 2,
+          "language": 4,
+          "helpful": 4,
+          "note": "Several questions are double questions joined into one sentence, hurting focus badly."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 3,
+          "language": 4,
+          "helpful": 4,
+          "note": "One question combines family relationship and meeting frequency into a single sentence."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 4,
+          "language": 4,
+          "helpful": 4,
+          "note": "Questions are solid but cover fairly predictable territory without much depth."
+        },
+        {
+          "specific": 5,
+          "open": 3,
+          "focused": 2,
+          "language": 4,
+          "helpful": 4,
+          "note": "Two questions contain an embedded yes/no clause ('van-e'), reducing openness and focus."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 4,
+          "language": 4,
+          "helpful": 5,
+          "note": "Work goals question edges toward future plans rather than current circumstances."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 4,
+          "language": 4,
+          "helpful": 3,
+          "note": "Questions are very short and surface-level, limiting depth of reflection."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 2,
+          "language": 4,
+          "helpful": 4,
+          "note": "Two questions use a yes/no embedded clause ('van-e'), and one question doubles up with 'miért'."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 2,
+          "language": 4,
+          "helpful": 4,
+          "note": "Two questions combine two topics into one sentence, hurting focus."
+        },
+        {
+          "specific": 3,
+          "open": 3,
+          "focused": 2,
+          "language": 4,
+          "helpful": 3,
+          "note": "Multiple double questions joined into one sentence significantly hurt focus throughout."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 2,
+          "language": 4,
+          "helpful": 4,
+          "note": "Two questions combine two distinct topics into a single sentence, reducing focus."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 2,
+          "language": 4,
+          "helpful": 4,
+          "note": "Two questions use embedded yes/no clauses and several combine two topics into one sentence."
+        }
+      ]
+    },
+    {
+      "fixture": "p4-english",
+      "sets": [
+        {
+          "label": "S1",
+          "config": "sonnet-4.6-json",
+          "repeat": 2,
+          "questions": [
+            "What does a typical weekday morning look like for you?",
+            "Who are the most important people in your day-to-day life?",
+            "What do you like to do when you have some free time?",
+            "Do you have any routines or rituals that you try to stick to regularly?",
+            "What's something you're currently working toward or focused on in life?"
+          ]
+        },
+        {
+          "label": "S2",
+          "config": "opus-5.5",
+          "repeat": 1,
+          "questions": [
+            "Who are the people you share your home or daily life with?",
+            "What hobbies or interests do you find yourself spending free time on lately?",
+            "How does a typical weekday usually unfold for you from morning to night?",
+            "What little routines or habits help you feel grounded during the week?",
+            "Which friends or family members do you tend to talk to most often, and how do you usually stay in touch?"
+          ]
+        },
+        {
+          "label": "S3",
+          "config": "sonnet-4.6-tool",
+          "repeat": 1,
+          "questions": [
+            "What does your typical morning routine look like?",
+            "Who are the most important people in your day-to-day life, like family, a partner, or close friends you see regularly?",
+            "What hobbies or activities do you usually turn to when you have some free time?",
+            "Are there any recurring commitments or events that shape your week, like classes, sports, or community groups?"
+          ]
+        },
+        {
+          "label": "S4",
+          "config": "app",
+          "repeat": 2,
+          "questions": [
+            "Who are the people you live with or see most often day to day?",
+            "What does a typical weekday morning look like for you?",
+            "What hobbies or activities do you find yourself spending your free time on?",
+            "What's the most challenging part of your work right now?",
+            "What little routines or rituals help you wind down at the end of the day?"
+          ]
+        },
+        {
+          "label": "S5",
+          "config": "sonnet-5.5-medium",
+          "repeat": 2,
+          "questions": [
+            "Who do you live with, and what's your household like day to day?",
+            "What do you usually get up to in your free time or on weekends?",
+            "What does a typical morning look like for you?",
+            "Who are the people you spend the most time with, whether that's family, friends, or coworkers?",
+            "What's something you do regularly that has become a big part of your routine?"
+          ]
+        },
+        {
+          "label": "S6",
+          "config": "opus-5.5",
+          "repeat": 2,
+          "questions": [
+            "Who are the people you share your home or daily life with?",
+            "What hobbies or interests do you find yourself spending your free time on?",
+            "What does a typical weekday morning look like for you?",
+            "What's something you do regularly that helps you unwind after a long day?",
+            "Which family members or close friends do you stay in touch with most often?"
+          ]
+        },
+        {
+          "label": "S7",
+          "config": "sonnet-5.5-low",
+          "repeat": 2,
+          "questions": [
+            "Who do you share your home with, or who are the people you spend the most time with these days?",
+            "What do you like to do in your free time when nothing else is on your plate?",
+            "What does a typical weekday look like for you, from the moment you wake up?",
+            "Is there a regular habit or ritual that helps you start or end your day?",
+            "What's something you've been getting into or curious about lately?"
+          ]
+        },
+        {
+          "label": "S8",
+          "config": "sonnet-4.6-json",
+          "repeat": 1,
+          "questions": [
+            "What does a typical morning routine look like for you?",
+            "Who are the most important people in your day-to-day life, like family, roommates, or close friends?",
+            "What hobbies or activities do you turn to when you want to unwind?",
+            "Are you more of a homebody or do you spend a lot of time out and about?"
+          ]
+        },
+        {
+          "label": "S9",
+          "config": "sonnet-5.5-medium",
+          "repeat": 1,
+          "questions": [
+            "Who do you live with, or who are the people you spend most of your time with these days?",
+            "What do you usually do to unwind after a long day?",
+            "What does a typical weekday morning look like for you?",
+            "What hobbies or interests have you been getting into lately?",
+            "How would you describe the family and friends who matter most in your life right now?"
+          ]
+        },
+        {
+          "label": "S10",
+          "config": "sonnet-4.6-tool",
+          "repeat": 2,
+          "questions": [
+            "What does your typical morning routine look like on a weekday?",
+            "Who are the most important people in your day-to-day life, like family, a partner, or roommates?",
+            "What do you usually do to unwind or have fun in your free time?",
+            "Are there any recurring commitments or activities that shape your weekly schedule, like a sport, class, or community group?",
+            "What's your living situation like — do you own, rent, live alone, or with others?"
+          ]
+        },
+        {
+          "label": "S11",
+          "config": "app",
+          "repeat": 1,
+          "questions": [
+            "Who are the people you live with or see most often day to day?",
+            "What do you like to do in your free time?",
+            "What does a typical morning look like for you?",
+            "What's something you've been really into lately?",
+            "How do you usually unwind at the end of the day?"
+          ]
+        },
+        {
+          "label": "S12",
+          "config": "sonnet-5.5-low",
+          "repeat": 1,
+          "questions": [
+            "Who do you share your home with, or who are the people you spend the most time with these days?",
+            "What do you like to do in your free time when nothing else is on your plate?",
+            "What does a typical weekday look like for you from the moment you wake up?",
+            "Are there any habits or routines you keep up, or are trying to build, that matter to you?",
+            "What's your neighborhood or the area around your home like, and how do you usually spend time there?"
+          ]
+        }
+      ],
+      "usage": {
+        "input_tokens": 1832,
+        "cache_read_input_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "output_tokens": 619,
+        "thinking_tokens": null
+      },
+      "costUsd": 0.014781,
+      "ms": 12569,
+      "ratings": [
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 4,
+          "language": 5,
+          "helpful": 4,
+          "note": "The routines question can be answered with a simple yes or no before the person elaborates."
+        },
+        {
+          "specific": 3,
+          "open": 4,
+          "focused": 3,
+          "language": 5,
+          "helpful": 4,
+          "note": "The last question doubles up on relationships already covered in the first question, and joins two things into one."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 3,
+          "language": 5,
+          "helpful": 4,
+          "note": "Two questions use long parenthetical lists that push them toward being double questions, and the routines question can read as yes/no."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 4,
+          "language": 5,
+          "helpful": 4,
+          "note": "The work-challenge question risks overlap with the existing 'what do you do' profile question and narrows scope too early."
+        },
+        {
+          "specific": 3,
+          "open": 4,
+          "focused": 3,
+          "language": 5,
+          "helpful": 3,
+          "note": "The first question doubles what 'Where do you live' already covers, and the last question is too vague to yield useful detail."
+        },
+        {
+          "specific": 3,
+          "open": 4,
+          "focused": 4,
+          "language": 5,
+          "helpful": 4,
+          "note": "Relationships are covered twice — once through home-sharing and once through family and friends — adding little new information."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 3,
+          "language": 5,
+          "helpful": 4,
+          "note": "The first question is a double question joined by 'or' that asks about two distinct things at once."
+        },
+        {
+          "specific": 4,
+          "open": 3,
+          "focused": 4,
+          "language": 5,
+          "helpful": 3,
+          "note": "The homebody question is closed and can be answered in one word, making it a poor journaling prompt."
+        },
+        {
+          "specific": 3,
+          "open": 4,
+          "focused": 4,
+          "language": 5,
+          "helpful": 4,
+          "note": "Relationships are covered twice — living companions and then meaningful people separately — which is redundant."
+        },
+        {
+          "specific": 3,
+          "open": 3,
+          "focused": 4,
+          "language": 5,
+          "helpful": 3,
+          "note": "The last question directly paraphrases the existing 'Where do you live' profile question."
+        },
+        {
+          "specific": 4,
+          "open": 4,
+          "focused": 4,
+          "language": 5,
+          "helpful": 3,
+          "note": "Questions are too brief and generic to draw out meaningful life-circumstances detail."
+        },
+        {
+          "specific": 5,
+          "open": 4,
+          "focused": 4,
+          "language": 5,
+          "helpful": 5,
+          "note": "The routines question is slightly long but covers a genuinely distinct angle; overall the strongest set."
+        }
+      ]
+    }
+  ]
+}

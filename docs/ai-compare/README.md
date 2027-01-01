@@ -117,3 +117,23 @@ is the mean of the five criteria over the 24 sets of each configuration (`report
 - The one-ask rule moved "focused" from 2.6 to 4.5 (Opus judge) and 2.5 to 4.3 (Sonnet judge), and "helpful"
   with it, from 3.6 to 4.1 and 4.2. "Focused" is the criterion the rule aims at, so its rise is expected; the
   rise in "helpful" is the part that says the questions got better.
+
+## 2027-01-01: Opus 5.6 replaces Opus 5.5
+
+Opus 5.6 came out at Opus 5.5's prices. Both ran the app's current prompts with the app's settings
+(`run.ts app 2` and `run.ts opus-5.6-app 2`, 40 calls each, every one answered), and both judges rated only
+these two configurations (`judge.ts <judge> app opus-5.6-app`: four sets per case, so the scores cannot be set
+beside the table above). The 2026-12-11 `app` run and both earlier judgment files are in `results/superseded/`.
+
+| | Opus 5.5 (`app`) | Opus 5.6 (`opus-5.6-app`) |
+|---|---|---|
+| Cost of the 40 calls | $0.2261 | $0.1865 |
+| Median / 90th percentile time | 2836 / 5791 ms | 1996 / 2977 ms |
+| Output tokens, thinking included | 6688 | 4628 |
+| Judge Sonnet 4.6 (overall, 24 sets each) | 4.32 | 4.62 |
+| Judge Opus 5.5 (overall, 24 sets each) | 4.23 | 4.53 |
+
+Opus 5.6 is cheaper, faster and rated higher by both judges, the Opus 5.5 judge included, which would favour
+its own text if anything. The app moved to it. Its largest call used 252 output tokens in all, well inside the
+2048-token thinking allowance. Opus 5.6 can end a structured answer with `schema_enforcement_failed`; the app
+logs that as `schema_failed`.

@@ -47,6 +47,9 @@ export type AiFailure =
   | 'truncated'
   /** No text came back. */
   | 'no_answer'
+  /** The model could not hold its reply to the schema
+   *  (`stop_reason: schema_enforcement_failed`, Opus 5.6); a resend can succeed. */
+  | 'schema_failed'
   /** The text was not JSON, or not the JSON the request accepts. */
   | 'validation_failed';
 
@@ -141,7 +144,8 @@ export async function askStructured<Output extends z.ZodObject>(
     output_tokens: message.usage.output_tokens,
     thinking_tokens: message.usage.output_tokens_details?.thinking_tokens ?? null,
   };
-  const stopReason = message.stop_reason ?? null;
+  // A string, not the SDK's union: it may lag behind the stop reasons the API sends.
+  const stopReason: string | null = message.stop_reason ?? null;
   // A thinking model puts thinking blocks first; the answer is the text.
   const text = message.content
     .flatMap((b) => (b.type === 'text' ? [b.text] : []))
@@ -150,6 +154,7 @@ export async function askStructured<Output extends z.ZodObject>(
 
   if (stopReason === 'refusal') return fail('refused', message.stop_details ?? text);
   if (stopReason === 'max_tokens') return fail('truncated', text);
+  if (stopReason === 'schema_enforcement_failed') return fail('schema_failed', text);
   if (!text) return fail('no_answer', message.content);
 
   let json: unknown;

@@ -50,6 +50,11 @@ const CONFIGS: Record<string, Config> = {
     options: { maxTokens: THINKING_MAX_TOKENS },
     note: 'Adaptive thinking at the default effort (medium).',
   },
+  'opus-5.6-app': {
+    model: 'claude-opus-5-6',
+    options: 'app',
+    note: 'Opus 5.6 with the settings the app sends (askOptionsFor), to weigh the move from Opus 5.5.',
+  },
   app: {
     model: QUESTIONS_MODEL,
     options: 'app',

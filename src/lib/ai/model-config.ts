@@ -4,16 +4,17 @@
 
 import type { AiRequest, AskOptions } from '@/lib/ai/ask';
 
-export const QUESTIONS_MODEL = 'claude-opus-5-5';
+export const QUESTIONS_MODEL = 'claude-opus-5-6';
 
-/** Opus 5.5's default, set explicitly so a change of default cannot move it. */
+/** Opus 5.6's default, set explicitly so a change of default cannot move it. */
 const EFFORT = 'medium';
 
 /**
  * Tokens the model may spend thinking, on top of each request's answer
- * budget: Opus 5.5 always may think, and `max_tokens` caps thinking and the
- * answer together. In the comparison no call used more than 488 in all, and
- * an emotion suggestion, with an answer budget of 256, used up to 410.
+ * budget: Opus 5.6 always may think, and `max_tokens` caps thinking and the
+ * answer together. In the 2027-01-01 comparison no Opus 5.6 call used more
+ * than 252 in all; on 2026-12-11 a Sonnet 5.5 emotion suggestion, with an
+ * answer budget of 256, used 410.
  */
 const THINKING_ALLOWANCE = 2048;
 
