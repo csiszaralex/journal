@@ -10,6 +10,7 @@ import { DICTATION_LANGUAGE, MAX_UPLOAD_BYTES } from '@/lib/dictation/config';
 import { limitDictation } from '@/lib/rate-limit';
 import { RECORDING_FIELD_MAX_LENGTH, RECORDING_SOURCES, recordingExtension } from '@/lib/recordings/config';
 import { AUDIO_DIR, writeAudio } from '@/lib/recordings/store';
+import { transcribeFailureMessage } from '@/lib/recordings/transcribe-failure';
 import { transcribeRecording } from '@/lib/recordings/transcribe-recording';
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
@@ -36,12 +37,8 @@ function failed(
   reason: 'not-configured' | 'quota' | 'failed',
   extra: Record<string, unknown> = {},
 ) {
-  const failure = {
-    'not-configured': { message: d.errors.api.dictationNotConfigured, status: 503 },
-    quota: { message: d.errors.api.dictationQuota, status: 503 },
-    failed: { message: d.errors.api.dictationFailed, status: 502 },
-  }[reason];
-  return NextResponse.json({ error: failure.message, ...extra }, { status: failure.status });
+  const status = reason === 'failed' ? 502 : 503;
+  return NextResponse.json({ error: transcribeFailureMessage(d.errors.api, reason), ...extra }, { status });
 }
 
 /**
@@ -118,7 +115,7 @@ export const POST = withSession(
     const outcome = await transcribeRecording(recordingId, 'transcript');
     if (!outcome.ok) {
       if (outcome.reason === 'missing') {
-        return NextResponse.json({ error: d.errors.api.recordingMissing, missing: true }, { status: 404 });
+        return NextResponse.json({ error: transcribeFailureMessage(d.errors.api, 'missing'), missing: true }, { status: 404 });
       }
       return failed(d, outcome.reason, { recordingId });
     }

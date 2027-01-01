@@ -6,7 +6,8 @@ import type { EmphasisedSentence } from '../emphasis';
  * the export buttons.
  *
  * The subpages the grid links to are NOT here — each has its own area
- * (`sessions`, `devices`, `profile`, `tags`, `auditLog`, `aiLog`). Only the labels on the
+ * (`sessions`, `devices`, `profile`, `tags`, `auditLog`, `aiLog`,
+ * `recordings`). Only the labels on the
  * cards that open them are, because those words are read on this page and a
  * card is free to be shorter than the heading it leads to.
  *
@@ -46,6 +47,7 @@ export const settings = {
     categories: 'Categories',
     auditLog: 'Audit log',
     aiLog: 'AI log',
+    recordings: 'Recordings',
   },
 
   /** The headings that divide the page below the grid. */

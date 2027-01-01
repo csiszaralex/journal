@@ -15,6 +15,7 @@ import { nav } from './nav';
 import { offline } from './offline';
 import { profile } from './profile';
 import { push } from './push';
+import { recordings } from './recordings';
 import { search } from './search';
 import { sessions } from './sessions';
 import { settings } from './settings';
@@ -39,6 +40,7 @@ export const hu: Dictionary = {
   offline,
   profile,
   push,
+  recordings,
   search,
   sessions,
   settings,

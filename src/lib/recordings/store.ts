@@ -22,6 +22,11 @@ const ORPHAN_GRACE_MS = 60 * 60 * 1000;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Whether `id` has the form of a recording id (a UUID), the check audioPath makes. */
+export function isRecordingId(id: string): boolean {
+  return UUID.test(id);
+}
+
 function isRecordingExt(ext: string): boolean {
   return (RECORDING_EXTENSIONS as readonly string[]).includes(ext);
 }

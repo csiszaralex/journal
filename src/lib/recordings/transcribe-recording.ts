@@ -11,11 +11,12 @@ import { transcriptCorrectionRequest } from '@/lib/ai/prompts/transcript';
 import { askLogged, transcribeLogged } from '@/lib/ai-log/logged';
 import { CORRECTION_TIMEOUT_MS, DICTATION_CORRECTION, DICTATION_LANGUAGE } from '@/lib/dictation/config';
 import { audioExists, audioPath, AUDIO_DIR } from './store';
+import type { TranscribeFailure } from './transcribe-failure';
 
 export type TranscribeOutcome =
   | { ok: true; text: string; corrected: boolean }
   /** `missing`: no row with this id, or its file is gone. */
-  | { ok: false; reason: 'missing' | 'not-configured' | 'quota' | 'failed' };
+  | { ok: false; reason: TranscribeFailure };
 
 /**
  * The corrected text, or null when the step is skipped, fails or runs past

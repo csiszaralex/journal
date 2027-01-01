@@ -45,6 +45,7 @@ export default async function SettingsPage() {
         <SettingsCard emoji='🎨' label={d.settings.cards.categories} href='/settings/categories' />
         <SettingsCard emoji='📋' label={d.settings.cards.auditLog} href='/settings/audit-log' />
         <SettingsCard emoji='🤖' label={d.settings.cards.aiLog} href='/settings/ai-log' />
+        <SettingsCard emoji='🎙️' label={d.settings.cards.recordings} href='/settings/recordings' />
       </div>
 
       <section className='space-y-3'>

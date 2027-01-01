@@ -19,6 +19,7 @@ export const settings: Settings = {
     categories: 'Kategóriák',
     auditLog: 'Eseménynapló',
     aiLog: 'AI napló',
+    recordings: 'Felvételek',
   },
 
   sections: {
