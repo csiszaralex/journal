@@ -129,12 +129,14 @@ export async function askLogged<Output extends z.ZodObject>(
 }
 
 /** `transcribe`, logged. The audio itself is never stored, only its length
- *  and size. `not-configured` writes no row: no request was sent. */
+ *  and size. `meta` is route detail kept on the row; a failure's status and
+ *  error are added to it. `not-configured` writes no row: no request was sent. */
 export async function transcribeLogged(
   feature: 'dictation-preview' | 'dictation-final',
   audio: Blob,
   filename: string,
   language: string,
+  meta?: Record<string, unknown>,
 ): Promise<ScribeResult> {
   const startedAt = Date.now();
   const result = await transcribe(audio, filename, language);
@@ -160,6 +162,7 @@ export async function transcribeLogged(
         audio_ms: result.audioMs,
         credits: cost.credits,
         cost_usd: cost.usd,
+        meta: metaJson(meta),
       };
     });
   } else {
@@ -167,6 +170,7 @@ export async function transcribeLogged(
       ...base,
       outcome: result.reason,
       meta: metaJson({
+        ...meta,
         ...(result.status !== undefined && { status: result.status }),
         ...(result.error !== undefined && { error: result.error }),
       }),

@@ -33,6 +33,7 @@ export const errors: Errors = {
     dictationNotConfigured: 'A diktálás nincs beállítva a szerveren.',
     dictationQuota: 'Elfogyott a havi diktálási keret.',
     dictationFailed: 'Nem sikerült leírni a felvételt. Próbáld újra.',
+    recordingMissing: 'A felvétel már nem érhető el.',
 
     invalidSubscription: 'Érvénytelen feliratkozás',
     missingEndpoint: 'Hiányzik a végpont',

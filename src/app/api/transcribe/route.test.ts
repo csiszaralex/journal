@@ -1,12 +1,17 @@
+import { randomUUID } from 'node:crypto';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { sql } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { listAuditLogs } from '@/db/queries/audit';
 import { setBooleanSetting } from '@/db/queries/settings';
-import { aiCalls } from '@/db/schema';
+import { aiCalls, recordings } from '@/db/schema';
 import { dictionaryFor } from '@/i18n/dictionary';
 import { DICTATION_CORRECTION, MAX_UPLOAD_BYTES } from '@/lib/dictation/config';
+import { RECORDING_FIELD_MAX_LENGTH } from '@/lib/recordings/config';
+import { AUDIO_DIR } from '@/lib/recordings/store';
 
 // The route runs for real against this file's in-memory database; the session,
 // the request language, Scribe and the Anthropic client are replaced.
@@ -34,6 +39,9 @@ vi.mock('@/lib/dictation/scribe', async (importOriginal) => ({
 const route = await import('./route');
 const errors = dictionaryFor('en').errors.api;
 
+/** An invented recording id. */
+const ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
+
 function jsonAnswer(answer: unknown) {
   return {
     content: [{ type: 'text', text: JSON.stringify(answer) }],
@@ -42,11 +50,29 @@ function jsonAnswer(answer: unknown) {
   };
 }
 
-function upload(fields: { file?: Blob | null; mode?: string; name?: string } = {}) {
+type UploadFields = {
+  file?: Blob | null;
+  mode?: string;
+  name?: string;
+  recordingId?: string;
+  journalDate?: string;
+  field?: string;
+  source?: string;
+};
+
+/** A post; a final one names a fresh recording unless `recordingId` is given. */
+function upload(fields: UploadFields = {}) {
   const form = new FormData();
   const file = fields.file === undefined ? new Blob(['audio'], { type: 'audio/webm' }) : fields.file;
   if (file) form.append('file', file, fields.name ?? 'chunk.webm');
-  form.append('mode', fields.mode ?? 'final');
+  const mode = fields.mode ?? 'final';
+  form.append('mode', mode);
+  if (mode === 'final') {
+    form.append('recordingId', fields.recordingId ?? randomUUID());
+    form.append('journalDate', fields.journalDate ?? '2027-01-01');
+    form.append('field', fields.field ?? 'text');
+    form.append('source', fields.source ?? 'dictation');
+  }
   return route.POST(
     new NextRequest('http://localhost:3000/api/transcribe', {
       method: 'POST',
@@ -69,6 +95,9 @@ beforeEach(() => {
   create.mockReset();
   transcribe.mockReset();
   db.delete(aiCalls).run();
+  db.delete(recordings).run();
+  // AUDIO_DIR is this process's temp folder (the database is in memory).
+  rmSync(AUDIO_DIR, { recursive: true, force: true });
   setBooleanSetting(DICTATION_CORRECTION, true);
   vi.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -79,9 +108,10 @@ describe('POST /api/transcribe', () => {
     create.mockResolvedValue(jsonAnswer({ text: 'fixed' }));
     const res = await upload();
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ text: 'fixed', corrected: true });
+    const body = await res.json();
+    expect(body).toEqual({ text: 'fixed', corrected: true, recordingId: expect.any(String) });
     expect(create.mock.calls[0][0].messages).toEqual([{ role: 'user', content: 'raw' }]);
-    expect(transcribe).toHaveBeenCalledWith(expect.any(Blob), 'chunk.webm', 'hu');
+    expect(transcribe).toHaveBeenCalledWith(expect.any(Blob), `${body.recordingId}.webm`, 'hu');
   });
 
   it('final with correction: logs the transcription and the correction, and writes no audit line', async () => {
@@ -112,14 +142,14 @@ describe('POST /api/transcribe', () => {
     create.mockRejectedValueOnce(Object.assign(new Error('Request was aborted.'), { name: 'APIUserAbortError' }));
     const res = await upload();
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ text: 'raw', corrected: false });
+    expect(await res.json()).toMatchObject({ text: 'raw', corrected: false });
   });
 
   it('final, correction off: returns the raw text without calling Claude', async () => {
     setBooleanSetting(DICTATION_CORRECTION, false);
     transcribe.mockResolvedValue({ ok: true, text: 'raw', audioMs: null });
     const res = await upload();
-    expect(await res.json()).toEqual({ text: 'raw', corrected: false });
+    expect(await res.json()).toMatchObject({ text: 'raw', corrected: false });
     expect(create).not.toHaveBeenCalled();
   });
 
@@ -152,12 +182,12 @@ describe('POST /api/transcribe', () => {
     });
     let res = await upload();
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ text: 'raw', corrected: false });
+    expect(await res.json()).toMatchObject({ text: 'raw', corrected: false });
 
     create.mockRejectedValueOnce(new Error('network'));
     res = await upload();
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ text: 'raw', corrected: false });
+    expect(await res.json()).toMatchObject({ text: 'raw', corrected: false });
     // The correction's own row records that it failed.
     expect(calls().filter((c) => c.feature === 'dictation-correction').map((c) => c.outcome)).toEqual([
       'validation_failed',
@@ -168,7 +198,7 @@ describe('POST /api/transcribe', () => {
   it('empty speech: returns an empty text without calling Claude', async () => {
     transcribe.mockResolvedValue({ ok: true, text: '', audioMs: null });
     const res = await upload();
-    expect(await res.json()).toEqual({ text: '', corrected: false });
+    expect(await res.json()).toMatchObject({ text: '', corrected: false });
     expect(create).not.toHaveBeenCalled();
   });
 
@@ -234,9 +264,9 @@ describe('POST /api/transcribe', () => {
     expect(logged).not.toContain('raw');
   });
 
-  it('bad requests: no file, an unknown mode and a JSON body are each 400', async () => {
+  it('bad requests: a preview with no file, an unknown mode and a JSON body are each 400', async () => {
     for (const res of [
-      await upload({ file: null }),
+      await upload({ file: null, mode: 'preview' }),
       await upload({ mode: 'other' }),
       await route.POST(
         new NextRequest('http://localhost:3000/api/transcribe', {
@@ -259,9 +289,9 @@ describe('POST /api/transcribe', () => {
   ])('Scribe %s: answers %i with its message', async (reason, status, message) => {
     transcribe.mockResolvedValue({ ok: false, reason, status: 500 });
     const before = auditCount();
-    const res = await upload();
+    const res = await upload({ recordingId: ID });
     expect(res.status).toBe(status);
-    expect(await res.json()).toEqual({ error: message });
+    expect(await res.json()).toEqual({ error: message, recordingId: ID });
     expect(auditCount()).toBe(before);
     // Not configured: no request went out, so there is no row.
     expect(calls()).toHaveLength(reason === 'not-configured' ? 0 : 1);
@@ -269,8 +299,132 @@ describe('POST /api/transcribe', () => {
 
   it('Scribe failed: the dictation-final row records the reason and status', async () => {
     transcribe.mockResolvedValue({ ok: false, reason: 'quota', status: 429 });
-    await upload();
-    expect(calls()).toMatchObject([{ feature: 'dictation-final', outcome: 'quota', meta: JSON.stringify({ status: 429 }) }]);
+    await upload({ recordingId: ID });
+    expect(calls()).toMatchObject([
+      {
+        feature: 'dictation-final',
+        outcome: 'quota',
+        meta: JSON.stringify({ recordingId: ID, target: 'transcript', status: 429 }),
+      },
+    ]);
+  });
+});
+
+describe('POST /api/transcribe, the kept recording', () => {
+  function rows() {
+    return db.select().from(recordings).all();
+  }
+  function files() {
+    return existsSync(AUDIO_DIR) ? readdirSync(AUDIO_DIR) : [];
+  }
+  /** Invented bytes, not speech. */
+  const bytes = () => new Blob([new Uint8Array([1, 2, 3, 4])], { type: 'audio/webm' });
+
+  it('a new id with a file: keeps the row and the file, then transcribes', async () => {
+    setBooleanSetting(DICTATION_CORRECTION, false);
+    transcribe.mockResolvedValue({ ok: true, text: 'raw', audioMs: 1500 });
+    const res = await upload({ recordingId: ID, file: bytes(), name: 'Rec.WEBM', journalDate: '2026-12-31', field: 'q1', source: 'upload' });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ text: 'raw', corrected: false, recordingId: ID });
+    expect(rows()).toMatchObject([
+      {
+        id: ID,
+        journal_date: '2026-12-31',
+        field: 'q1',
+        source: 'upload',
+        mime: 'audio/webm',
+        ext: 'webm',
+        bytes: 4,
+        audio_ms: 1500,
+        transcript: 'raw',
+        corrected: false,
+        retranscript: null,
+      },
+    ]);
+    expect(files()).toEqual([`${ID}.webm`]);
+    const sent: Blob = transcribe.mock.calls[0][0];
+    expect(new Uint8Array(await sent.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3, 4]));
+  });
+
+  it('the same post again: one row and one file, Scribe gets the stored file, the first transcript stays', async () => {
+    setBooleanSetting(DICTATION_CORRECTION, false);
+    transcribe.mockResolvedValueOnce({ ok: true, text: 'first', audioMs: null });
+    await upload({ recordingId: ID, file: bytes() });
+    transcribe.mockResolvedValueOnce({ ok: true, text: 'second', audioMs: null });
+    const res = await upload({ recordingId: ID, file: new Blob([new Uint8Array([9, 9])]), name: 'other.ogg' });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ text: 'second', corrected: false, recordingId: ID });
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toMatchObject({ ext: 'webm', bytes: 4, transcript: 'first' });
+    expect(files()).toEqual([`${ID}.webm`]);
+    const sent: Blob = transcribe.mock.calls[1][0];
+    expect(new Uint8Array(await sent.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3, 4]));
+    expect(transcribe.mock.calls[1][1]).toBe(`${ID}.webm`);
+  });
+
+  it('an existing id with no file: transcribes the stored file', async () => {
+    setBooleanSetting(DICTATION_CORRECTION, false);
+    transcribe.mockResolvedValueOnce({ ok: false, reason: 'failed', status: 500 });
+    await upload({ recordingId: ID, file: bytes() });
+    transcribe.mockResolvedValueOnce({ ok: true, text: 'raw', audioMs: null });
+    const res = await upload({ recordingId: ID, file: null });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ text: 'raw', corrected: false, recordingId: ID });
+    expect(rows()[0].transcript).toBe('raw');
+    expect(transcribe.mock.calls[1][1]).toBe(`${ID}.webm`);
+  });
+
+  it('an unknown id with no file: 404 missing, without calling Scribe', async () => {
+    const res = await upload({ recordingId: ID, file: null });
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: errors.recordingMissing, missing: true });
+    expect(transcribe).not.toHaveBeenCalled();
+  });
+
+  it('a row whose file is gone: 404 missing', async () => {
+    transcribe.mockResolvedValueOnce({ ok: false, reason: 'failed', status: 500 });
+    await upload({ recordingId: ID, file: bytes() });
+    rmSync(join(AUDIO_DIR, `${ID}.webm`));
+    const res = await upload({ recordingId: ID, file: null });
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ error: errors.recordingMissing, missing: true });
+    expect(transcribe).toHaveBeenCalledTimes(1);
+  });
+
+  it.each<[string, UploadFields]>([
+    ['a path as the id', { recordingId: '../x' }],
+    ['no id', { recordingId: '' }],
+    ['an unknown extension', { name: 'a.exe' }],
+    ['a name with no extension', { name: 'recording' }],
+    ['an impossible day', { journalDate: '2027-13-40' }],
+    ['a day that does not exist', { journalDate: '2027-02-30' }],
+    ['an empty field', { field: '' }],
+    ['a too long field', { field: 'x'.repeat(RECORDING_FIELD_MAX_LENGTH + 1) }],
+    ['an unknown source', { source: 'other' }],
+  ])('%s: 400 with nothing written', async (_, fields) => {
+    const res = await upload({ recordingId: ID, file: bytes(), ...fields });
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: errors.invalidRequestBody });
+    expect(rows()).toEqual([]);
+    expect(files()).toEqual([]);
+    expect(transcribe).not.toHaveBeenCalled();
+  });
+
+  it('Scribe fails: 502 with the id, the row is kept with no transcript', async () => {
+    transcribe.mockResolvedValue({ ok: false, reason: 'failed', status: 500 });
+    const res = await upload({ recordingId: ID, file: bytes() });
+    expect(res.status).toBe(502);
+    expect(await res.json()).toEqual({ error: errors.dictationFailed, recordingId: ID });
+    expect(rows()).toMatchObject([{ id: ID, transcript: null }]);
+    expect(files()).toEqual([`${ID}.webm`]);
+  });
+
+  it('preview: keeps nothing', async () => {
+    transcribe.mockResolvedValue({ ok: true, text: 'raw', audioMs: null });
+    const res = await upload({ mode: 'preview', file: bytes() });
+    expect(await res.json()).toEqual({ text: 'raw', corrected: false });
+    expect(rows()).toEqual([]);
+    expect(files()).toEqual([]);
   });
 });
 

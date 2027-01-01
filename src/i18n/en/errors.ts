@@ -78,6 +78,8 @@ export const errors = {
     dictationNotConfigured: 'Dictation is not set up on the server.',
     dictationQuota: "This month's dictation allowance is used up.",
     dictationFailed: 'The recording could not be transcribed. Try again.',
+    /** A final transcription whose kept recording (row or file) is not there. */
+    recordingMissing: 'The recording is no longer available.',
 
     /** The subscribe and unsubscribe routes' rejected payloads. */
     invalidSubscription: 'Invalid subscription',

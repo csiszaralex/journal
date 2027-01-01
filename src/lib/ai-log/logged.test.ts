@@ -203,6 +203,15 @@ describe('transcribeLogged', () => {
     expect(rows()[0]).toMatchObject({ outcome: 'failed', meta: JSON.stringify({ error: 'TimeoutError' }) });
   });
 
+  it('keeps meta on the row, on success and merged with a failure', async () => {
+    const meta = { recordingId: '0f8fad5b-d9cb-469f-a165-70867728950e', target: 'transcript' };
+    fetchMock.mockResolvedValueOnce(Response.json({ text: 'Szia' }));
+    await transcribeLogged('dictation-final', audio, 'a.webm', 'hu', meta);
+    fetchMock.mockResolvedValueOnce(new Response('boom', { status: 500 }));
+    await transcribeLogged('dictation-final', audio, 'a.webm', 'hu', meta);
+    expect(rows().map((r) => r.meta)).toEqual([JSON.stringify(meta), JSON.stringify({ ...meta, status: 500 })]);
+  });
+
   it('writes no row when Scribe is not configured: nothing was sent', async () => {
     mockEnv.ELEVENLABS_API_KEY = undefined;
     expect(await transcribeLogged('dictation-final', audio, 'a.webm', 'hu')).toEqual({ ok: false, reason: 'not-configured' });
