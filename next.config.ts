@@ -21,6 +21,9 @@ const contentSecurityPolicy = [
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
+  // blob: for readDurationMs (src/lib/dictation/upload.ts), which reads an
+  // uploaded file's length through an <audio> element.
+  "media-src 'self' blob:",
   "font-src 'self'",
   `connect-src 'self'${isDev ? ' ws:' : ''}`,
   "worker-src 'self'",
