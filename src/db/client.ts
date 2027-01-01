@@ -4,9 +4,7 @@ import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import { join } from "path";
 import { withMigrationLock } from "./migration-lock";
 import * as schema from "./schema";
-import { env } from "@/env";
-
-const DB_PATH = (env.DATABASE_URL ?? "file:./data/journal.db").replace("file:", "");
+import { DB_PATH } from "./path";
 
 const sqlite = new Database(DB_PATH);
 
