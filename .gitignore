@@ -43,6 +43,8 @@ data/*.db-journal
 data/*.db-shm
 data/*.db-wal
 data/*.migrate-lock
+# Kept dictation audio (src/lib/recordings/store.ts): the owner's voice, never committed
+data/audio/
 .env
 .env.local
 .env.*.local
