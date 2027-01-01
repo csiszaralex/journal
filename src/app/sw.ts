@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import { defaultCache } from '@serwist/next/worker';
 import type { PrecacheEntry, SerwistGlobalConfig } from 'serwist';
-import { BackgroundSyncQueue, Serwist } from 'serwist';
+import { BackgroundSyncQueue, NetworkOnly, Serwist } from 'serwist';
 import { APP_NAME } from '@/lib/brand';
 import { notificationTag } from '@/lib/push-payload';
 import { SW_FLUSH_MESSAGE, SW_QUEUE_FLUSHED_MESSAGE, SW_SIGN_OUT_MESSAGE } from '@/lib/sw-messages';
@@ -62,6 +62,12 @@ const serwist = new Serwist({
           return Response.json({ ok: true, offline: true }, { status: 202 });
         }
       },
+    },
+    {
+      // Kept recordings and their audio are private: defaultCache's GET rule
+      // for /api/ (NetworkFirst into the `apis` cache) would keep a copy.
+      matcher: ({ sameOrigin, url }) => sameOrigin && url.pathname.startsWith('/api/recordings/'),
+      handler: new NetworkOnly(),
     },
     ...defaultCache,
   ],
