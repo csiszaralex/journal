@@ -5,7 +5,9 @@
 // rates each set on the criteria below. Two judges from different models are
 // run, since a model may favour text like its own.
 //
-//   pnpm exec tsx --env-file=.env.local scripts/ai-compare/judge.ts <judge>
+//   pnpm exec tsx --env-file=.env.local scripts/ai-compare/judge.ts <judge> [config ...]
+//
+// With configs named, only those runs are judged (default: every result file).
 //
 // Writes docs/ai-compare/judgments/<judge>.json; it spends real money and
 // counts against the same cap as run.ts.
@@ -91,10 +93,10 @@ function seededShuffle<T>(items: T[], seed: string): T[] {
 }
 
 async function main() {
-  const [judgeId] = process.argv.slice(2);
+  const [judgeId, ...only] = process.argv.slice(2);
   const judge = JUDGES[judgeId];
   if (!judge) {
-    console.error(`Usage: judge.ts <${Object.keys(JUDGES).join('|')}>`);
+    console.error(`Usage: judge.ts <${Object.keys(JUDGES).join('|')}> [config ...]`);
     process.exit(2);
   }
   if (!process.env.ANTHROPIC_API_KEY) {
@@ -110,7 +112,8 @@ async function main() {
 
   const runs = readdirSync(RESULTS_DIR)
     .filter((name) => name.endsWith('.json'))
-    .map((name) => JSON.parse(readFileSync(join(RESULTS_DIR, name), 'utf8')) as RunFile);
+    .map((name) => JSON.parse(readFileSync(join(RESULTS_DIR, name), 'utf8')) as RunFile)
+    .filter((run) => only.length === 0 || only.includes(run.config));
   const client = new Anthropic();
   const file: JudgmentFile = { judge: judgeId, model: judge.model, startedAt: new Date().toISOString(), records: [] };
   let spent = spentSoFar();
