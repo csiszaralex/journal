@@ -75,3 +75,15 @@ export function useReportDictationBusy(busy: boolean): void {
     return report();
   }, [busy, report]);
 }
+
+const RecordingDayContext = createContext<string | null>(null);
+
+/** The journal day (yyyy-MM-dd) a recording dictated inside is kept under: the form's day. */
+export function RecordingDayProvider({ day, children }: { day: string; children: React.ReactNode }) {
+  return <RecordingDayContext.Provider value={day}>{children}</RecordingDayContext.Provider>;
+}
+
+/** The day set by the nearest RecordingDayProvider, or null outside one. */
+export function useRecordingDay(): string | null {
+  return useContext(RecordingDayContext);
+}

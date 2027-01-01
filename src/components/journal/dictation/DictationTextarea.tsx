@@ -13,6 +13,8 @@ export type DictationTextareaProps = Omit<ComponentProps<'textarea'>, 'value' | 
   onChange: (next: string) => void;
   /** Also the limit the dictated text is cut to. */
   maxLength?: number;
+  /** The field a kept recording is filed under: 'text' for the main field, the question for an answer. */
+  recordingField: string;
 };
 
 /** Textarea's own text box: its padding and font size. The mirror and the measurer copy it. */
@@ -36,6 +38,7 @@ export function DictationTextarea({
   value,
   onChange,
   maxLength,
+  recordingField,
   className,
   ref,
   onScroll,
@@ -48,7 +51,7 @@ export function DictationTextarea({
   const measureRef = useRef<HTMLDivElement>(null);
   const markerRef = useRef<HTMLSpanElement>(null);
   const controlsRef = useRef<HTMLDivElement>(null);
-  const field = useDictationField({ value, onChange, targetRef: innerRef, maxLength });
+  const field = useDictationField({ value, onChange, targetRef: innerRef, maxLength, recordingField });
   const { display, locked } = field;
   const strip = showsStrip(field.controls.state);
   const [cornerPad, setCornerPad] = useState(false);

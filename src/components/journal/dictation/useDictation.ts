@@ -14,9 +14,11 @@ import {
   MAX_UPLOAD_BYTES,
   STOP_TAIL_MS,
 } from '@/lib/dictation/config';
+import { finalPostBody } from '@/lib/dictation/final-post';
 import { normalizeLevel, smoothLevel } from '@/lib/dictation/level';
 import { createPauseDetector, type PauseDetector } from '@/lib/dictation/pauses';
 import { recordingLimitMs } from '@/lib/dictation/recording-limit';
+import type { RecordingSource } from '@/lib/recordings/config';
 
 export type DictationState = 'idle' | 'recording' | 'transcribing' | 'failed';
 
@@ -29,6 +31,11 @@ export interface UseDictationOptions {
    * a state update at that rate would re-render the whole field.
    */
   onLevel?: (level: number) => void;
+  /**
+   * What the final post names the recording with: its journal day and the
+   * field it was dictated into. Read when each post is made.
+   */
+  recording: { journalDate: string; field: string };
 }
 
 export interface UseDictation {
@@ -148,13 +155,19 @@ function levelDbfs(analyser: AnalyserNode, samples: Float32Array<ArrayBuffer>): 
 
 type PostResult =
   | { ok: true; text: string; corrected: boolean }
-  | { ok: false; status: number; error: string | null }
+  /** `missing`: the route keeps no audio under the id (a post without the file, see retry). */
+  | { ok: false; status: number; error: string | null; missing: boolean }
   | { ok: false; status: 0; error: null; network: true };
 
-async function postAudio(blob: Blob, ext: string, mode: 'preview' | 'final'): Promise<PostResult> {
+/** A preview chunk's body: the audio and the mode, nothing kept on the server. */
+function previewPostBody(blob: Blob, ext: string): FormData {
   const body = new FormData();
   body.append('file', blob, `recording.${ext}`);
-  body.append('mode', mode);
+  body.append('mode', 'preview');
+  return body;
+}
+
+async function postAudio(body: FormData, mode: 'preview' | 'final'): Promise<PostResult> {
   // Only the final post has a deadline: past it the recording is kept for
   // retry. A preview answer that never comes costs nothing.
   const signal = mode === 'final' ? AbortSignal.timeout(FINAL_POST_TIMEOUT_MS) : undefined;
@@ -173,13 +186,30 @@ async function postAudio(blob: Blob, ext: string, mode: 'preview' | 'final'): Pr
   }
   const obj = (typeof json === 'object' && json !== null ? json : {}) as Record<string, unknown>;
   if (!res.ok) {
-    return { ok: false, status: res.status, error: typeof obj.error === 'string' ? obj.error : null };
+    return {
+      ok: false,
+      status: res.status,
+      error: typeof obj.error === 'string' ? obj.error : null,
+      missing: res.status === 404 && obj.missing === true,
+    };
   }
   return {
     ok: true,
     text: typeof obj.text === 'string' ? obj.text : '',
     corrected: obj.corrected === true,
   };
+}
+
+/**
+ * A finished recording on its way to the route, kept after a failed post so
+ * retry() can send it again under the same id.
+ */
+interface PendingRecording {
+  blob: Blob;
+  ext: string;
+  /** Made once per recording; the route keeps the audio under it. */
+  id: string;
+  source: RecordingSource;
 }
 
 /** Everything that lives only while one recording runs. */
@@ -202,7 +232,7 @@ interface Session {
   released: boolean;
 }
 
-export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions): UseDictation {
+export function useDictation({ preview, onFinal, onLevel, recording }: UseDictationOptions): UseDictation {
   const d = useI18n();
   const supported = useSyncExternalStore(noSubscription, isSupported, () => false);
 
@@ -217,19 +247,21 @@ export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions)
   const sendingRef = useRef(false);
   const mountedRef = useRef(false);
   /** The last final recording, kept after a failed post so retry() can resend it. */
-  const pendingRef = useRef<{ blob: Blob; ext: string } | null>(null);
+  const pendingRef = useRef<PendingRecording | null>(null);
   /** Preview texts by chunk number, so a slow earlier answer fills its own slot. */
   const chunkTextsRef = useRef<string[]>([]);
   /** Bumped per recording and on final success; a preview answer from another generation is dropped. */
   const generationRef = useRef(0);
 
-  // The latest callback and dictionary, for answers that arrive after a re-render.
+  // The latest callbacks, recording names and dictionary, for answers that arrive after a re-render.
   const onFinalRef = useRef(onFinal);
   const onLevelRef = useRef(onLevel);
+  const recordingRef = useRef(recording);
   const dRef = useRef(d);
   useEffect(() => {
     onFinalRef.current = onFinal;
     onLevelRef.current = onLevel;
+    recordingRef.current = recording;
     dRef.current = d;
   });
 
@@ -259,7 +291,13 @@ export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions)
     [releaseOwner],
   );
 
-  const sendFinal = useCallback(async (blob: Blob, ext: string) => {
+  /**
+   * Posts a finished recording. A new one goes with its audio; a retry goes
+   * without it first (the route already keeps it when the earlier post got that
+   * far) and once more with it when the route answers that it keeps none.
+   */
+  const sendFinal = useCallback(async (pending: PendingRecording, retrying: boolean) => {
+    const { blob, ext } = pending;
     setError(null);
     // A recording the route would refuse every time (413 over the limit, an
     // empty one Scribe cannot read) is not kept for a retry that cannot work:
@@ -279,10 +317,23 @@ export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions)
       setError(unsendable);
       return;
     }
-    pendingRef.current = { blob, ext };
+    pendingRef.current = pending;
     setState('transcribing');
     sendingRef.current = true;
-    const result = await postAudio(blob, ext, 'final');
+    const post = (withFile: boolean) =>
+      postAudio(
+        finalPostBody({
+          id: pending.id,
+          ...recordingRef.current,
+          source: pending.source,
+          file: withFile ? { blob, name: `recording.${ext}` } : undefined,
+        }),
+        'final',
+      );
+    let result = await post(!retrying);
+    if (retrying && !result.ok && !('network' in result) && result.missing && mountedRef.current) {
+      result = await post(true);
+    }
     sendingRef.current = false;
     if (!mountedRef.current) return;
     const dict = dRef.current;
@@ -310,7 +361,7 @@ export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions)
 
   const postChunk = useCallback((blob: Blob, ext: string, index: number, generation: number) => {
     // Silent on failure: the preview is only feedback, the final post is what counts.
-    void postAudio(blob, ext, 'preview').then((result) => {
+    void postAudio(previewPostBody(blob, ext), 'preview').then((result) => {
       if (!mountedRef.current || generation !== generationRef.current || !result.ok) return;
       const texts = chunkTextsRef.current;
       texts[index] = result.text.trim();
@@ -542,7 +593,15 @@ export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions)
         release(session);
         if (session.discard || !mountedRef.current) return;
         const type = full.mimeType || format.type;
-        void sendFinal(new Blob(parts, { type }), extensionOf(type ?? '', format.ext));
+        void sendFinal(
+          {
+            blob: new Blob(parts, { type }),
+            ext: extensionOf(type ?? '', format.ext),
+            id: crypto.randomUUID(),
+            source: 'dictation',
+          },
+          false,
+        );
       };
 
       sessionRef.current = session;
@@ -577,7 +636,7 @@ export function useDictation({ preview, onFinal, onLevel }: UseDictationOptions)
   const retry = useCallback(() => {
     const pending = pendingRef.current;
     if (!pending || sendingRef.current || sessionRef.current) return;
-    void sendFinal(pending.blob, pending.ext);
+    void sendFinal(pending, true);
   }, [sendFinal]);
 
   const dismiss = useCallback(() => {

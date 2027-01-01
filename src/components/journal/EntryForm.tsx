@@ -22,7 +22,7 @@ import { EntryDateNav } from './EntryDateNav';
 import { ScoreRow } from './ScoreRow';
 import { EntryQuestions } from './EntryQuestions';
 import { DictationTextarea } from './dictation/DictationTextarea';
-import { useDictationBusy } from './dictation/DictationProvider';
+import { RecordingDayProvider, useDictationBusy } from './dictation/DictationProvider';
 import { useEntryQuestions } from './useEntryQuestions';
 import { useEntryDraft } from './useEntryDraft';
 import { SummaryPeriodField } from './SummaryPeriodField';
@@ -424,23 +424,27 @@ export function EntryForm({
         </div>
       )}
 
-      {/* Textarea */}
-      <DictationTextarea
-        ref={textRef}
-        name='text'
-        value={state.textValue}
-        onChange={(text) => dispatch({ type: 'SET_TEXT', text })}
-        maxLength={ENTRY_TEXT_MAX_LENGTH}
-        aria-label={d.entry.form.textLabel(isSummary)}
-        placeholder={
-          (!isSummary && !isEdit && dailyPrompt) || d.common.entryTextPlaceholder
-        }
-        className='min-h-35 resize-none bg-muted/20 text-base leading-relaxed placeholder:text-muted-foreground/70 focus-visible:bg-muted/40'
-      />
+      {/* The dictated fields: a kept recording belongs to the form's day. */}
+      <RecordingDayProvider day={state.entryDate}>
+        {/* Textarea */}
+        <DictationTextarea
+          ref={textRef}
+          name='text'
+          recordingField='text'
+          value={state.textValue}
+          onChange={(text) => dispatch({ type: 'SET_TEXT', text })}
+          maxLength={ENTRY_TEXT_MAX_LENGTH}
+          aria-label={d.entry.form.textLabel(isSummary)}
+          placeholder={
+            (!isSummary && !isEdit && dailyPrompt) || d.common.entryTextPlaceholder
+          }
+          className='min-h-35 resize-none bg-muted/20 text-base leading-relaxed placeholder:text-muted-foreground/70 focus-visible:bg-muted/40'
+        />
 
-      {/* AI questions */}
-      <EntryQuestions {...questionsProps} dictating={dictating} />
-      <ConfirmDialog {...confirmProps} />
+        {/* AI questions */}
+        <EntryQuestions {...questionsProps} dictating={dictating} />
+        <ConfirmDialog {...confirmProps} />
+      </RecordingDayProvider>
 
       {/* Mood and energy */}
       <ScoreRow

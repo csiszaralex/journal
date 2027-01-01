@@ -23,6 +23,7 @@ function AnswerField({
   onChange,
   onKeyDown,
   placeholder,
+  question,
   ref,
 }: {
   value: string;
@@ -30,6 +31,8 @@ function AnswerField({
   onKeyDown: (e: KeyboardEvent<HTMLTextAreaElement>) => void;
   /** Falls back to the default text when the question has none. */
   placeholder?: string;
+  /** The question it answers; a dictated recording is filed under it. */
+  question: string;
   ref: Ref<HTMLTextAreaElement>;
 }) {
   const d = useI18n();
@@ -42,6 +45,7 @@ function AnswerField({
       onKeyDown={onKeyDown}
       placeholder={placeholder ?? d.entry.questions.answerPlaceholder}
       maxLength={QA_ANSWER_MAX_LENGTH}
+      recordingField={question}
       className='resize-y'
     />
   );
@@ -361,6 +365,7 @@ export function EntryQuestions({
               onChange={(next) => onAnswerChange(idx, next)}
               onKeyDown={(e) => onAnswerKeyDown(e, idx)}
               placeholder={pair.placeholder}
+              question={pair.question}
             />
           </div>
         );

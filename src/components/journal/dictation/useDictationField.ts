@@ -5,12 +5,14 @@
 // split and the final insertion with the caret placed after it.
 // DictationTextarea is a shell over it; a single-line input could be another.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { toast } from 'sonner';
 import { useI18n } from '@/i18n/provider';
+import { journalToday } from '@/lib/date';
 import { captureAt, isFieldBusy, isFieldLocked, splitPreview, type FieldSelection, type PreviewParts } from '@/lib/dictation/field';
+import { recordingFieldLabel } from '@/lib/dictation/final-post';
 import { insertDictation } from '@/lib/dictation/insert';
-import { useDictationAvailability, useReportDictationBusy } from './DictationProvider';
+import { useDictationAvailability, useRecordingDay, useReportDictationBusy } from './DictationProvider';
 import { useDictation, type DictationState } from './useDictation';
 
 type TextField = HTMLTextAreaElement | HTMLInputElement;
@@ -20,6 +22,8 @@ export interface UseDictationFieldOptions {
   onChange: (next: string) => void;
   targetRef: RefObject<TextField | null>;
   maxLength?: number;
+  /** The field the kept recording is filed under: 'text' for the main field, the question for an answer. */
+  recordingField: string;
 }
 
 export interface DictationControls {
@@ -53,9 +57,21 @@ export interface UseDictationField {
   onFocus(): void;
 }
 
-export function useDictationField({ value, onChange, targetRef, maxLength }: UseDictationFieldOptions): UseDictationField {
+export function useDictationField({
+  value,
+  onChange,
+  targetRef,
+  maxLength,
+  recordingField,
+}: UseDictationFieldOptions): UseDictationField {
   const d = useI18n();
   const { enabled, preview, correction } = useDictationAvailability();
+  // Outside a RecordingDayProvider the recording belongs to today's journal day.
+  const journalDate = useRecordingDay() ?? journalToday();
+  const recording = useMemo(
+    () => ({ journalDate, field: recordingFieldLabel(recordingField) }),
+    [journalDate, recordingField],
+  );
 
   // The final text arrives asynchronously: read the value as it is then.
   const valueRef = useRef(value);
@@ -142,6 +158,7 @@ export function useDictationField({ value, onChange, targetRef, maxLength }: Use
     preview,
     onFinal,
     onLevel,
+    recording,
   });
 
   useEffect(() => {
