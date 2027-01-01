@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import cron from "node-cron";
+import { DB_PATH } from "../db/path";
 import { listSubscriptions } from "../db/queries/subscriptions";
 import { purgeRecordings } from "../lib/recordings/store";
 import { getPromptCount } from "../lib/daily-prompt";
@@ -37,7 +38,6 @@ async function runTick() {
   }
 }
 
-const DB_PATH = env.DATABASE_URL.replace("file:", "");
 console.log(JSON.stringify({
   evt: "worker.boot",
   dbPath: DB_PATH,
